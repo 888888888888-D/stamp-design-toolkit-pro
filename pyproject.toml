@@ -1,0 +1,189 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "stamp-design-toolkit-pro"
+version = "2.0.0"
+description = "冲压设计辅助工具箱 Pro - 面向冲压模具设计工程师的专业辅助工具"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "Stamp Design Team"}
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Manufacturing",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+
+dependencies = [
+    "flask>=3.0.0",
+    "pywebview>=5.0.0",
+    "werkzeug>=3.0.0",
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "pandas>=2.0.0",
+    "httpx>=0.25.0",
+    "ezdxf>=1.1.0",
+    "openpyxl>=3.1.0",
+    "fpdf2>=2.7.0",
+    "python-docx>=0.8.11",
+    "PyMuPDF>=1.23.0",
+    "cryptography>=41.0.0",
+    "Pillow>=12.3.0",  # 安全基线（PYSEC-2026-2253..2257/3451..3453）
+    "shapely>=2.0.0",
+    "PyYAML>=6.0",
+    "reportlab>=4.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.1.0",
+    "black>=23.0.0",
+    "mypy>=1.8.0",
+    "bandit>=1.7.0",
+    "pre-commit>=3.5.0",
+    "pip-audit>=2.6.0",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [
+    ".venv",
+    "build",
+    "dist",
+    "_data",
+    "_data_tmp",
+]
+
+[tool.ruff.lint]
+# 启用规则：E(pycodestyle errors) / W(pycodestyle warnings) / F(pyflakes) / I(isort)
+select = ["E", "W", "F", "I"]
+ignore = [
+    "E501",   # 行宽由 black 控制，ruff 不重复检查
+    "E731",   # 允许 lambda 赋值（项目内常用）
+]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]   # 允许 __init__.py 中未使用的导入（重导出）
+"tests/*" = ["E402"]       # 测试文件允许模块导入后再加代码
+
+[tool.ruff.lint.isort]
+known-first-party = ["core", "backend", "webapp", "config", "app"]
+
+[tool.black]
+line-length = 120
+target-version = ["py310", "py311", "py312"]
+extend-exclude = '''
+/(
+    \.venv
+  | build
+  | dist
+  | _data
+  | _data_tmp
+)/
+'''
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short --strict-markers"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+markers = [
+    "unit: 单元测试，纯函数/单类，零外部依赖",
+    "integration: 集成测试，多模块协作",
+    "e2e: 端到端测试，覆盖 Web 路由/CLI 入口",
+    "slow: 标记为慢测试，可用 -m 'not slow' 排除",
+]
+
+[tool.coverage.run]
+source = ["core", "backend", "webapp", "app"]
+omit = [
+    "*/__init__.py",
+    "*/_test_*.py",
+    "app/resources/*",
+    "*/tests/*",
+]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+precision = 2
+# 基线覆盖率（任务七建立测试体系时锁定）。
+# 当前整体 ~10%，核心模块（expression_parser 96% / config_manager 87% / database 60% /
+# calculation_engine 61%）已达 P0 目标的下限。
+# 后续任务（数据库拆分、terminal_ 模块重组）应同步补充对应测试，逐步提升到：
+#   - 阶段 1：fail_under = 20 （覆盖主要业务模块后）
+#   - 阶段 2：fail_under = 40 （覆盖 P0/P1 全部模块后）
+#   - 阶段 3：fail_under = 60 （整体目标，覆盖 80% 业务代码后）
+fail_under = 9
+
+[tool.bandit]
+exclude_dirs = [
+    ".venv",
+    "build",
+    "dist",
+    "_data",
+    "_data_tmp",
+    "tests",
+]
+skips = [
+    "B101",  # 允许 assert（测试和调试使用）
+    "B311",  # 允许 random.default（非安全场景）
+]
+
+# ============================================================
+# mypy 渐进式类型检查（任务八）
+# ------------------------------------------------------------
+# 策略：渐进式启用，不强制全部代码加类型注解
+#   - 启用基础检查（语法错误、未定义变量、参数签名不匹配）
+#   - 关闭严格模式（不要求 100% 注解覆盖率）
+#   - 允许 Any 类型（避免对动态代码大量改动）
+#   - 仅作为参考工具，CI 中不阻塞构建
+#
+# 用法：
+#   mypy core/             # 检查 core 目录
+#   mypy webapp/           # 检查 webapp 目录
+#   mypy --strict backend/ # 严格模式检查特定模块（实验性）
+# ============================================================
+[tool.mypy]
+python_version = "3.10"
+# 渐进式：仅检查语法/未定义/签名错误，不要求全覆盖
+strict = false
+# 允许无类型注解的函数（渐进式核心配置）
+allow_untyped_defs = true
+allow_incomplete_defs = true
+# 对动态代码宽容
+allow_any_generics = true
+warn_return_any = false
+# 启用实用警告
+warn_unused_ignores = true
+warn_redundant_casts = true
+warn_unreachable = true
+# 排除路径（与 ruff/black 保持一致）
+exclude = [
+    "^\\.venv/",
+    "^build/",
+    "^dist/",
+    "^_data/",
+    "^_data_tmp/",
+    "^web/static/",        # 前端静态资源
+    "^tools/",             # 一次性脚本（构建工具）
+    "^tests/",
+]
+# 第三方库无类型存根时静默
+ignore_missing_imports = true
+
+# 严格检查的模块（已类型化的核心模块可启用）
+[[tool.mypy.overrides]]
+module = ["core.sql_security", "core.pagination", "core.calc_cache"]
+strict = true

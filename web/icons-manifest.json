@@ -1,0 +1,2027 @@
+{
+  "version": "1.25.0",
+  "generated_at": "2026-07-24T23:46:10+08:00",
+  "total_scanned": 194,
+  "total_fetched": 194,
+  "total_missing": 0,
+  "icons": [
+    {
+      "name": "activity",
+      "fetched": true,
+      "sources": [
+        "web/pages/die_life.html:250",
+        "web/pages/die_life.html:4",
+        "web/pages/material.html:236",
+        "web/pages/settings.html:195",
+        "web/pages/terminal_design.html:120",
+        "web/static/js/pages/ai_settings.js:46"
+      ]
+    },
+    {
+      "name": "alert-circle",
+      "fetched": true,
+      "sources": [
+        "web/pages/die_life.html:181",
+        "web/pages/engineering.html:106",
+        "web/pages/engineering.html:145",
+        "web/pages/stamping_expert.html:192",
+        "web/pages/terminal_toolbox.html:196",
+        "web/pages/terminal_toolbox.html:99"
+      ]
+    },
+    {
+      "name": "alert-octagon",
+      "fetched": true,
+      "sources": [
+        "web/pages/project.html:44",
+        "web/static/js/smart_presets.js:453"
+      ]
+    },
+    {
+      "name": "alert-triangle",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:100",
+        "web/pages/health_check.html:89",
+        "web/pages/mold_3d.html:159",
+        "web/pages/notification_center.html:122",
+        "web/pages/settings.html:129",
+        "web/pages/system_admin.html:82",
+        "web/static/js/app.bundle.js:1338",
+        "web/static/js/app.bundle.js:667",
+        "web/static/js/components.js:583",
+        "web/static/js/pages/ai_chat.js:38",
+        "web/static/js/pages/health_check.js:29",
+        "web/static/js/pages/statistics.js:84",
+        "web/static/js/smart_presets.js:115",
+        "web/static/js/smart_presets.js:454"
+      ]
+    },
+    {
+      "name": "align-vertical-justify-center",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1271",
+        "web/static/js/smart_presets.js:33"
+      ]
+    },
+    {
+      "name": "archive",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:53"
+      ]
+    },
+    {
+      "name": "area-chart",
+      "fetched": true,
+      "sources": [
+        "web/pages/statistics.html:76"
+      ]
+    },
+    {
+      "name": "arrow-down-to-line",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/die_life.js:38",
+        "web/static/js/pages/project.js:32"
+      ]
+    },
+    {
+      "name": "arrow-left",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:12"
+      ]
+    },
+    {
+      "name": "arrow-left-right",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:131",
+        "web/pages/business_integration.html:173"
+      ]
+    },
+    {
+      "name": "arrow-right",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:53"
+      ]
+    },
+    {
+      "name": "arrow-right-circle",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:58"
+      ]
+    },
+    {
+      "name": "atom",
+      "fetched": true,
+      "sources": [
+        "web/pages/engineering.html:126",
+        "web/pages/stamping_expert.html:144",
+        "web/pages/terminal_toolbox.html:118"
+      ]
+    },
+    {
+      "name": "award",
+      "fetched": true,
+      "sources": [
+        "web/pages/stamping_expert.html:248",
+        "web/pages/stamping_expert.html:4",
+        "web/static/js/pages/statistics.js:83"
+      ]
+    },
+    {
+      "name": "bar-chart",
+      "fetched": true,
+      "sources": [
+        "web/pages/statistics.html:43"
+      ]
+    },
+    {
+      "name": "bar-chart-3",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:266",
+        "web/pages/dashboard.html:108",
+        "web/pages/dashboard.html:94",
+        "web/pages/history.html:40",
+        "web/pages/statistics.html:115",
+        "web/pages/statistics.html:157",
+        "web/pages/statistics.html:4",
+        "web/pages/statistics.html:72",
+        "web/static/js/app.bundle.js:292",
+        "web/static/js/components.js:21",
+        "web/static/js/pages/health_check.js:28"
+      ]
+    },
+    {
+      "name": "bell",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:119",
+        "web/pages/notification_center.html:4",
+        "web/static/js/pages/dashboard.js:219",
+        "web/templates/index.html:142"
+      ]
+    },
+    {
+      "name": "bell-off",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:141",
+        "web/pages/notification_center.html:50"
+      ]
+    },
+    {
+      "name": "book",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:157"
+      ]
+    },
+    {
+      "name": "book-open",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:139",
+        "web/pages/ai_chat.html:166",
+        "web/pages/ai_settings.html:139",
+        "web/static/js/pages/help_center.js:25"
+      ]
+    },
+    {
+      "name": "bot",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:104",
+        "web/pages/ai_chat.html:56",
+        "web/static/js/pages/ai_settings.js:36"
+      ]
+    },
+    {
+      "name": "box",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:44",
+        "web/pages/mold_3d.html:198",
+        "web/pages/mold_3d.html:4",
+        "web/pages/statistics.html:32",
+        "web/static/js/app.bundle.js:1292",
+        "web/static/js/pages/ai_chat.js:32",
+        "web/static/js/pages/cad_tools.js:29",
+        "web/static/js/pages/cad_tools.js:41",
+        "web/static/js/pages/die_life.js:39",
+        "web/static/js/pages/engineering.js:161",
+        "web/static/js/pages/engineering.js:171",
+        "web/static/js/pages/statistics.js:82",
+        "web/static/js/smart_presets.js:469",
+        "web/static/js/smart_presets.js:63"
+      ]
+    },
+    {
+      "name": "braces",
+      "fetched": true,
+      "sources": [
+        "web/pages/export_center.html:34"
+      ]
+    },
+    {
+      "name": "brain",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/ai_settings.js:38"
+      ]
+    },
+    {
+      "name": "bug",
+      "fetched": true,
+      "sources": [
+        "web/pages/settings.html:119"
+      ]
+    },
+    {
+      "name": "cable",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1289",
+        "web/static/js/app.bundle.js:1295",
+        "web/static/js/app.bundle.js:1311",
+        "web/static/js/app.bundle.js:1318",
+        "web/static/js/pages/engineering.js:158",
+        "web/static/js/pages/engineering.js:164",
+        "web/static/js/smart_presets.js:376",
+        "web/static/js/smart_presets.js:385",
+        "web/static/js/smart_presets.js:390",
+        "web/static/js/smart_presets.js:405",
+        "web/static/js/smart_presets.js:60",
+        "web/static/js/smart_presets.js:66",
+        "web/static/js/smart_presets.js:84",
+        "web/static/js/smart_presets.js:93"
+      ]
+    },
+    {
+      "name": "calculator",
+      "fetched": true,
+      "sources": [
+        "(builtin-fallback)",
+        "web/pages/business_integration.html:252",
+        "web/pages/engineering.html:4",
+        "web/pages/export_center.html:136",
+        "web/pages/quotation.html:233",
+        "web/pages/stamping_expert.html:36",
+        "web/pages/statistics.html:35",
+        "web/static/js/pages/business_integration.js:264",
+        "web/static/js/pages/dashboard.js:218",
+        "web/static/js/pages/dashboard.js:37",
+        "web/static/js/pages/health_check.js:27",
+        "web/static/js/pages/help_center.js:15",
+        "web/static/js/pages/statistics.js:87"
+      ]
+    },
+    {
+      "name": "calendar",
+      "fetched": true,
+      "sources": [
+        "web/pages/history.html:95",
+        "web/pages/project.html:120",
+        "web/pages/statistics.html:87",
+        "web/static/js/pages/statistics.js:88"
+      ]
+    },
+    {
+      "name": "calendar-clock",
+      "fetched": true,
+      "sources": [
+        "web/pages/project.html:332",
+        "web/pages/project.html:37",
+        "web/pages/statistics.html:103"
+      ]
+    },
+    {
+      "name": "calendar-days",
+      "fetched": true,
+      "sources": [
+        "web/pages/history.html:90",
+        "web/pages/statistics.html:91"
+      ]
+    },
+    {
+      "name": "calendar-range",
+      "fetched": true,
+      "sources": [
+        "web/pages/statistics.html:95"
+      ]
+    },
+    {
+      "name": "check",
+      "fetched": true,
+      "sources": [
+        "web/pages/notification_center.html:68",
+        "web/pages/stamping_expert.html:271",
+        "web/pages/terminal_design.html:84"
+      ]
+    },
+    {
+      "name": "check-circle",
+      "fetched": true,
+      "sources": [
+        "web/pages/cad_tools.html:115",
+        "web/pages/dashboard.html:246",
+        "web/pages/die_life.html:258",
+        "web/pages/engineering.html:245",
+        "web/pages/health_check.html:109",
+        "web/pages/mold_3d.html:189",
+        "web/pages/mold_3d.html:209",
+        "web/pages/mold_3d.html:69",
+        "web/pages/notification_center.html:117",
+        "web/pages/progressive_die.html:229",
+        "web/pages/project.html:75",
+        "web/pages/quotation.html:40",
+        "web/pages/stamping_expert.html:289",
+        "web/pages/terminal_design.html:298",
+        "web/pages/terminal_toolbox.html:271",
+        "web/static/js/app.bundle.js:666",
+        "web/static/js/components.js:582",
+        "web/static/js/pages/ai_settings.js:47",
+        "web/static/js/smart_presets.js:416",
+        "web/static/js/smart_presets.js:456"
+      ]
+    },
+    {
+      "name": "check-square",
+      "fetched": true,
+      "sources": [
+        "web/pages/cad_tools.html:90",
+        "web/pages/engineering.html:177",
+        "web/pages/engineering.html:201",
+        "web/pages/progressive_die.html:170",
+        "web/pages/stamping_expert.html:186",
+        "web/pages/system_admin.html:154",
+        "web/pages/system_admin.html:23",
+        "web/pages/terminal_design.html:227",
+        "web/pages/terminal_toolbox.html:184"
+      ]
+    },
+    {
+      "name": "chevron-down",
+      "fetched": true,
+      "sources": [
+        "web/pages/cad_tools.html:34",
+        "web/pages/cad_tools.html:63",
+        "web/pages/engineering.html:125",
+        "web/pages/engineering.html:86",
+        "web/pages/material.html:200",
+        "web/pages/material.html:235",
+        "web/pages/material.html:258",
+        "web/pages/mold_3d.html:27",
+        "web/pages/mold_3d.html:50",
+        "web/pages/stamping_expert.html:112",
+        "web/pages/stamping_expert.html:143",
+        "web/pages/stamping_expert.html:35",
+        "web/pages/stamping_expert.html:58",
+        "web/pages/statistics.html:56",
+        "web/pages/terminal_design.html:119",
+        "web/pages/terminal_design.html:64",
+        "web/pages/terminal_toolbox.html:117",
+        "web/pages/terminal_toolbox.html:81"
+      ]
+    },
+    {
+      "name": "chevron-left",
+      "fetched": true,
+      "sources": [
+        "web/pages/history.html:183"
+      ]
+    },
+    {
+      "name": "chevron-right",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:170",
+        "web/pages/engineering.html:228",
+        "web/pages/history.html:192"
+      ]
+    },
+    {
+      "name": "circle",
+      "fetched": true,
+      "sources": [
+        "(builtin-fallback)",
+        "web/static/js/smart_presets.js:398"
+      ]
+    },
+    {
+      "name": "circle-dot",
+      "fetched": true,
+      "sources": [
+        "web/pages/material.html:46",
+        "web/static/js/pages/engineering.js:169",
+        "web/static/js/smart_presets.js:399"
+      ]
+    },
+    {
+      "name": "circle-off",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1265",
+        "web/static/js/smart_presets.js:23"
+      ]
+    },
+    {
+      "name": "circuit-board",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:375",
+        "web/static/js/smart_presets.js:384"
+      ]
+    },
+    {
+      "name": "clipboard",
+      "fetched": true,
+      "sources": [
+        "web/pages/project.html:65",
+        "web/static/js/smart_presets.js:413"
+      ]
+    },
+    {
+      "name": "clock",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:15",
+        "web/pages/history.html:52",
+        "web/pages/project.html:359",
+        "web/pages/quotation.html:36",
+        "web/templates/index.html:193"
+      ]
+    },
+    {
+      "name": "code",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/ai_chat.js:40"
+      ]
+    },
+    {
+      "name": "columns-2",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1272",
+        "web/static/js/smart_presets.js:34"
+      ]
+    },
+    {
+      "name": "copy",
+      "fetched": true,
+      "sources": [
+        "web/pages/cad_tools.html:95",
+        "web/pages/die_life.html:174",
+        "web/pages/engineering.html:182",
+        "web/pages/stamping_expert.html:238",
+        "web/pages/terminal_design.html:232",
+        "web/pages/terminal_toolbox.html:189"
+      ]
+    },
+    {
+      "name": "corner-down-right",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1301",
+        "web/static/js/pages/engineering.js:175",
+        "web/static/js/smart_presets.js:72"
+      ]
+    },
+    {
+      "name": "corner-up-right",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1300",
+        "web/static/js/pages/engineering.js:174",
+        "web/static/js/smart_presets.js:71"
+      ]
+    },
+    {
+      "name": "cpu",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:29",
+        "web/pages/drawing_management.html:54",
+        "web/static/js/pages/ai_chat.js:35"
+      ]
+    },
+    {
+      "name": "crosshair",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:393",
+        "web/static/js/smart_presets.js:408"
+      ]
+    },
+    {
+      "name": "cylinder",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/cad_tools.js:35",
+        "web/static/js/pages/engineering.js:170"
+      ]
+    },
+    {
+      "name": "database",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:21",
+        "web/pages/backup.html:36",
+        "web/pages/material.html:181",
+        "web/pages/material.html:337",
+        "web/pages/settings.html:185",
+        "web/pages/settings.html:20",
+        "web/static/js/pages/dashboard.js:44",
+        "web/static/js/pages/health_check.js:25",
+        "web/static/js/smart_presets.js:422",
+        "web/static/js/smart_presets.js:430",
+        "web/static/js/smart_presets.js:446",
+        "web/static/js/smart_presets.js:478"
+      ]
+    },
+    {
+      "name": "database-backup",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:173",
+        "web/pages/backup.html:4",
+        "web/static/js/app.bundle.js:302",
+        "web/static/js/components.js:31"
+      ]
+    },
+    {
+      "name": "dollar-sign",
+      "fetched": true,
+      "sources": [
+        "web/pages/statistics.html:26",
+        "web/static/js/pages/ai_chat.js:34",
+        "web/static/js/pages/business_integration.js:259",
+        "web/static/js/pages/statistics.js:67",
+        "web/static/js/pages/statistics.js:72"
+      ]
+    },
+    {
+      "name": "download",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:147",
+        "web/pages/drawing_management.html:212",
+        "web/pages/drawing_management.html:96",
+        "web/pages/export_center.html:96",
+        "web/pages/history.html:15",
+        "web/pages/material.html:12",
+        "web/pages/progressive_die.html:175"
+      ]
+    },
+    {
+      "name": "droplet",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1266",
+        "web/static/js/smart_presets.js:24"
+      ]
+    },
+    {
+      "name": "droplets",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1267",
+        "web/static/js/smart_presets.js:25"
+      ]
+    },
+    {
+      "name": "edit-2",
+      "fetched": true,
+      "sources": [
+        "web/pages/material.html:119",
+        "web/pages/material.html:154",
+        "web/pages/project.html:173",
+        "web/pages/quotation.html:87"
+      ]
+    },
+    {
+      "name": "edit-3",
+      "fetched": true,
+      "sources": [
+        "web/pages/material.html:286",
+        "web/pages/project.html:411",
+        "web/pages/quotation.html:323"
+      ]
+    },
+    {
+      "name": "eraser",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:61"
+      ]
+    },
+    {
+      "name": "eye",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:145",
+        "web/pages/history.html:162",
+        "web/pages/material.html:116",
+        "web/pages/project.html:172",
+        "web/pages/quotation.html:86",
+        "web/static/js/smart_presets.js:464"
+      ]
+    },
+    {
+      "name": "eye-off",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:161"
+      ]
+    },
+    {
+      "name": "factory",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:424",
+        "web/static/js/smart_presets.js:431"
+      ]
+    },
+    {
+      "name": "feather",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/ai_settings.js:40"
+      ]
+    },
+    {
+      "name": "file",
+      "fetched": true,
+      "sources": [
+        "web/pages/export_center.html:37",
+        "web/pages/terminal_design.html:203"
+      ]
+    },
+    {
+      "name": "file-box",
+      "fetched": true,
+      "sources": [
+        "web/pages/mold_3d.html:28"
+      ]
+    },
+    {
+      "name": "file-down",
+      "fetched": true,
+      "sources": [
+        "web/pages/export_center.html:4",
+        "web/static/js/app.bundle.js:297",
+        "web/static/js/components.js:26"
+      ]
+    },
+    {
+      "name": "file-edit",
+      "fetched": true,
+      "sources": [
+        "web/pages/quotation.html:32"
+      ]
+    },
+    {
+      "name": "file-image",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:116",
+        "web/pages/drawing_management.html:157",
+        "web/pages/drawing_management.html:4",
+        "web/pages/export_center.html:72",
+        "web/pages/terminal_design.html:192",
+        "web/static/js/app.bundle.js:283",
+        "web/static/js/components.js:12",
+        "web/static/js/pages/dashboard.js:217",
+        "web/static/js/pages/dashboard.js:42"
+      ]
+    },
+    {
+      "name": "file-output",
+      "fetched": true,
+      "sources": [
+        "web/pages/export_center.html:18",
+        "web/pages/export_center.html:92"
+      ]
+    },
+    {
+      "name": "file-plus",
+      "fetched": true,
+      "sources": [
+        "web/pages/export_center.html:176"
+      ]
+    },
+    {
+      "name": "file-question",
+      "fetched": true,
+      "sources": [
+        "(builtin-fallback)"
+      ]
+    },
+    {
+      "name": "file-search",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:95"
+      ]
+    },
+    {
+      "name": "file-spreadsheet",
+      "fetched": true,
+      "sources": [
+        "web/pages/export_center.html:28"
+      ]
+    },
+    {
+      "name": "file-text",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:206",
+        "web/pages/drawing_management.html:209",
+        "web/pages/export_center.html:110",
+        "web/pages/export_center.html:173",
+        "web/pages/export_center.html:31",
+        "web/pages/help_center.html:49",
+        "web/pages/material.html:189",
+        "web/pages/settings.html:182",
+        "web/pages/system_admin.html:17",
+        "web/pages/system_admin.html:58",
+        "web/static/js/pages/ai_chat.js:39",
+        "web/static/js/pages/ai_settings.js:48",
+        "web/static/js/pages/help_center.js:18",
+        "web/static/js/pages/help_center.js:28",
+        "web/static/js/smart_presets.js:438",
+        "web/static/js/smart_presets.js:481"
+      ]
+    },
+    {
+      "name": "file-type",
+      "fetched": true,
+      "sources": [
+        "web/pages/export_center.html:40"
+      ]
+    },
+    {
+      "name": "filter",
+      "fetched": true,
+      "sources": [
+        "web/pages/statistics.html:57"
+      ]
+    },
+    {
+      "name": "flask-conical",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:415"
+      ]
+    },
+    {
+      "name": "flip-horizontal-2",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1273",
+        "web/static/js/smart_presets.js:35"
+      ]
+    },
+    {
+      "name": "folder",
+      "fetched": true,
+      "sources": [
+        "(builtin-fallback)",
+        "web/static/js/smart_presets.js:440",
+        "web/templates/index.html:182"
+      ]
+    },
+    {
+      "name": "folder-kanban",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:231",
+        "web/pages/business_integration.html:310",
+        "web/pages/dashboard.html:152",
+        "web/pages/export_center.html:121",
+        "web/pages/export_center.html:57",
+        "web/pages/project.html:4",
+        "web/static/js/app.bundle.js:290",
+        "web/static/js/components.js:19",
+        "web/static/js/pages/business_integration.js:261",
+        "web/static/js/pages/dashboard.js:215",
+        "web/static/js/smart_presets.js:463"
+      ]
+    },
+    {
+      "name": "folder-open",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:64",
+        "web/pages/cad_tools.html:75",
+        "web/pages/export_center.html:166",
+        "web/pages/export_center.html:85",
+        "web/pages/mold_3d.html:18",
+        "web/pages/mold_3d.html:39"
+      ]
+    },
+    {
+      "name": "folder-output",
+      "fetched": true,
+      "sources": [
+        "web/pages/cad_tools.html:64"
+      ]
+    },
+    {
+      "name": "folder-plus",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:174"
+      ]
+    },
+    {
+      "name": "folder-x",
+      "fetched": true,
+      "sources": [
+        "web/pages/settings.html:188"
+      ]
+    },
+    {
+      "name": "frame",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1297",
+        "web/static/js/app.bundle.js:1313",
+        "web/static/js/pages/engineering.js:166",
+        "web/static/js/smart_presets.js:392",
+        "web/static/js/smart_presets.js:407",
+        "web/static/js/smart_presets.js:68",
+        "web/static/js/smart_presets.js:86"
+      ]
+    },
+    {
+      "name": "gem",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1307",
+        "web/static/js/app.bundle.js:1337",
+        "web/static/js/pages/engineering.js:181",
+        "web/static/js/smart_presets.js:114",
+        "web/static/js/smart_presets.js:78"
+      ]
+    },
+    {
+      "name": "git-branch",
+      "fetched": true,
+      "sources": [
+        "web/pages/terminal_design.html:287",
+        "web/pages/terminal_design.html:4",
+        "web/static/js/app.bundle.js:1302",
+        "web/static/js/app.bundle.js:285",
+        "web/static/js/components.js:14",
+        "web/static/js/pages/ai_chat.js:33",
+        "web/static/js/pages/engineering.js:176",
+        "web/static/js/pages/engineering.js:186",
+        "web/static/js/smart_presets.js:73"
+      ]
+    },
+    {
+      "name": "git-commit-horizontal",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:39",
+        "web/pages/progressive_die.html:201",
+        "web/pages/progressive_die.html:217",
+        "web/static/js/app.bundle.js:1322",
+        "web/static/js/pages/die_life.js:37",
+        "web/static/js/pages/terminal_toolbox.js:56",
+        "web/static/js/smart_presets.js:97"
+      ]
+    },
+    {
+      "name": "git-commit-vertical",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1323",
+        "web/static/js/smart_presets.js:98"
+      ]
+    },
+    {
+      "name": "git-compare",
+      "fetched": true,
+      "sources": [
+        "web/pages/stamping_expert.html:258"
+      ]
+    },
+    {
+      "name": "globe",
+      "fetched": true,
+      "sources": [
+        "web/pages/settings.html:65"
+      ]
+    },
+    {
+      "name": "grid",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:224",
+        "web/pages/terminal_toolbox.html:28"
+      ]
+    },
+    {
+      "name": "grid-3x3",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:73",
+        "web/pages/material.html:71",
+        "web/pages/statistics.html:99",
+        "web/static/js/app.bundle.js:1274",
+        "web/static/js/smart_presets.js:36",
+        "web/static/js/smart_presets.js:473"
+      ]
+    },
+    {
+      "name": "hammer",
+      "fetched": true,
+      "sources": [
+        "web/pages/terminal_design.html:181",
+        "web/pages/terminal_design.html:308",
+        "web/static/js/pages/cad_tools.js:23",
+        "web/templates/index.html:43"
+      ]
+    },
+    {
+      "name": "hard-drive",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:22",
+        "web/pages/settings.html:27",
+        "web/pages/settings.html:46",
+        "web/static/js/pages/ai_settings.js:41",
+        "web/static/js/smart_presets.js:447",
+        "web/static/js/smart_presets.js:479"
+      ]
+    },
+    {
+      "name": "heart-pulse",
+      "fetched": true,
+      "sources": [
+        "web/pages/health_check.html:4",
+        "web/pages/settings.html:224",
+        "web/static/js/app.bundle.js:300",
+        "web/static/js/components.js:29"
+      ]
+    },
+    {
+      "name": "help-circle",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:4",
+        "web/static/js/app.bundle.js:301",
+        "web/static/js/components.js:30",
+        "web/static/js/pages/help_center.js:19",
+        "web/static/js/pages/help_center.js:30"
+      ]
+    },
+    {
+      "name": "hexagon",
+      "fetched": true,
+      "sources": [
+        "web/pages/material.html:50"
+      ]
+    },
+    {
+      "name": "history",
+      "fetched": true,
+      "sources": [
+        "web/pages/engineering.html:211",
+        "web/pages/export_center.html:67",
+        "web/pages/history.html:4",
+        "web/pages/quotation.html:119",
+        "web/pages/terminal_design.html:38",
+        "web/pages/terminal_toolbox.html:243"
+      ]
+    },
+    {
+      "name": "image",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:146",
+        "web/pages/drawing_management.html:95"
+      ]
+    },
+    {
+      "name": "inbox",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:160",
+        "web/pages/ai_settings.html:194",
+        "web/pages/backup.html:160",
+        "web/pages/business_integration.html:214",
+        "web/pages/business_integration.html:326",
+        "web/pages/business_integration.html:354",
+        "web/pages/engineering.html:232",
+        "web/pages/history.html:174",
+        "web/pages/history.html:221",
+        "web/pages/material.html:327",
+        "web/pages/material.html:357",
+        "web/pages/notification_center.html:24",
+        "web/pages/project.html:127",
+        "web/pages/project.html:182",
+        "web/pages/stamping_expert.html:278",
+        "web/pages/system_admin.html:107",
+        "web/pages/terminal_design.html:214",
+        "web/pages/terminal_toolbox.html:259",
+        "web/pages/terminal_toolbox.html:43"
+      ]
+    },
+    {
+      "name": "info",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:206",
+        "web/pages/backup.html:69",
+        "web/pages/business_integration.html:381",
+        "web/pages/cad_tools.html:114",
+        "web/pages/cad_tools.html:54",
+        "web/pages/die_life.html:259",
+        "web/pages/engineering.html:248",
+        "web/pages/history.html:260",
+        "web/pages/material.html:175",
+        "web/pages/material.html:201",
+        "web/pages/mold_3d.html:114",
+        "web/pages/mold_3d.html:208",
+        "web/pages/notification_center.html:112",
+        "web/pages/progressive_die.html:230",
+        "web/pages/settings.html:124",
+        "web/pages/stamping_expert.html:292",
+        "web/pages/system_admin.html:77",
+        "web/pages/terminal_design.html:297",
+        "web/pages/terminal_design.html:65",
+        "web/pages/terminal_toolbox.html:272",
+        "web/static/js/pages/help_center.js:31",
+        "web/static/js/smart_presets.js:455"
+      ]
+    },
+    {
+      "name": "kanban",
+      "fetched": true,
+      "sources": [
+        "web/pages/project.html:82"
+      ]
+    },
+    {
+      "name": "key",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:208"
+      ]
+    },
+    {
+      "name": "keyboard",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/help_center.js:29"
+      ]
+    },
+    {
+      "name": "languages",
+      "fetched": true,
+      "sources": [
+        "web/pages/settings.html:60"
+      ]
+    },
+    {
+      "name": "layers",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:29",
+        "web/pages/history.html:80",
+        "web/pages/material.html:34",
+        "web/pages/progressive_die.html:4",
+        "web/pages/project.html:60",
+        "web/pages/quotation.html:256",
+        "web/pages/quotation.html:28",
+        "web/pages/system_admin.html:72",
+        "web/static/js/pages/ai_chat.js:30",
+        "web/static/js/pages/dashboard.js:39",
+        "web/static/js/pages/die_life.js:40",
+        "web/static/js/pages/project.js:29",
+        "web/static/js/smart_presets.js:472"
+      ]
+    },
+    {
+      "name": "layout-dashboard",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:5",
+        "web/static/js/app.bundle.js:279",
+        "web/static/js/components.js:8",
+        "web/templates/index.html:61"
+      ]
+    },
+    {
+      "name": "layout-grid",
+      "fetched": true,
+      "sources": [
+        "web/pages/project.html:201",
+        "web/static/js/pages/ai_chat.js:36"
+      ]
+    },
+    {
+      "name": "layout-template",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:21",
+        "web/pages/progressive_die.html:191"
+      ]
+    },
+    {
+      "name": "lightbulb",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:31",
+        "web/pages/mold_3d.html:181"
+      ]
+    },
+    {
+      "name": "line-chart",
+      "fetched": true,
+      "sources": [
+        "web/pages/statistics.html:68"
+      ]
+    },
+    {
+      "name": "link",
+      "fetched": true,
+      "sources": [
+        "web/pages/progressive_die.html:133",
+        "web/pages/progressive_die.html:157",
+        "web/pages/stamping_expert.html:169",
+        "web/pages/stamping_expert.html:70",
+        "web/pages/terminal_design.html:142",
+        "web/pages/terminal_design.html:151",
+        "web/pages/terminal_design.html:97",
+        "web/static/js/smart_presets.js:373",
+        "web/static/js/smart_presets.js:382"
+      ]
+    },
+    {
+      "name": "list",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:119",
+        "web/pages/drawing_management.html:66",
+        "web/pages/engineering.html:44",
+        "web/pages/history.html:134",
+        "web/pages/material.html:64",
+        "web/pages/project.html:85",
+        "web/pages/quotation.html:55",
+        "web/pages/statistics.html:130"
+      ]
+    },
+    {
+      "name": "loader",
+      "fetched": true,
+      "sources": [
+        "web/pages/project.html:23",
+        "web/pages/project.html:70",
+        "web/static/js/smart_presets.js:414"
+      ]
+    },
+    {
+      "name": "loader-2",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:212",
+        "web/pages/ai_settings.html:217",
+        "web/pages/backup.html:107",
+        "web/pages/backup.html:185",
+        "web/pages/backup.html:73",
+        "web/pages/business_integration.html:54",
+        "web/pages/cad_tools.html:120",
+        "web/pages/die_life.html:16",
+        "web/pages/die_life.html:267",
+        "web/pages/engineering.html:16",
+        "web/pages/engineering.html:257",
+        "web/pages/export_center.html:177",
+        "web/pages/export_center.html:97",
+        "web/pages/health_check.html:13",
+        "web/pages/mold_3d.html:215",
+        "web/pages/mold_3d.html:220",
+        "web/pages/progressive_die.html:16",
+        "web/pages/progressive_die.html:238",
+        "web/pages/project.html:333",
+        "web/pages/settings.html:231",
+        "web/pages/stamping_expert.html:16",
+        "web/pages/stamping_expert.html:301",
+        "web/pages/terminal_design.html:182",
+        "web/pages/terminal_design.html:257",
+        "web/pages/terminal_design.html:309",
+        "web/pages/terminal_toolbox.html:16",
+        "web/pages/terminal_toolbox.html:280"
+      ]
+    },
+    {
+      "name": "lock",
+      "fetched": true,
+      "sources": [
+        "web/pages/system_admin.html:117",
+        "web/pages/system_admin.html:142",
+        "web/pages/system_admin.html:20"
+      ]
+    },
+    {
+      "name": "log-in",
+      "fetched": true,
+      "sources": [
+        "web/pages/system_admin.html:146"
+      ]
+    },
+    {
+      "name": "log-out",
+      "fetched": true,
+      "sources": [
+        "web/pages/system_admin.html:145"
+      ]
+    },
+    {
+      "name": "mail",
+      "fetched": true,
+      "sources": [
+        "web/pages/notification_center.html:63"
+      ]
+    },
+    {
+      "name": "map-pin",
+      "fetched": true,
+      "sources": [
+        "web/templates/index.html:177"
+      ]
+    },
+    {
+      "name": "maximize",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1330",
+        "web/static/js/pages/engineering.js:184",
+        "web/static/js/smart_presets.js:105"
+      ]
+    },
+    {
+      "name": "maximize-2",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1331",
+        "web/static/js/pages/engineering.js:185",
+        "web/static/js/smart_presets.js:106"
+      ]
+    },
+    {
+      "name": "menu",
+      "fetched": true,
+      "sources": [
+        "web/templates/index.html:106"
+      ]
+    },
+    {
+      "name": "message-circle",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:33",
+        "web/static/js/pages/ai_settings.js:37"
+      ]
+    },
+    {
+      "name": "message-square",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:22",
+        "web/pages/ai_settings.html:173",
+        "web/static/js/pages/ai_chat.js:28"
+      ]
+    },
+    {
+      "name": "message-square-plus",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:44"
+      ]
+    },
+    {
+      "name": "monitor",
+      "fetched": true,
+      "sources": [
+        "web/pages/settings.html:93"
+      ]
+    },
+    {
+      "name": "moon",
+      "fetched": true,
+      "sources": [
+        "web/pages/settings.html:77",
+        "web/static/js/pages/ai_settings.js:39"
+      ]
+    },
+    {
+      "name": "mouse-pointer-click",
+      "fetched": true,
+      "sources": [
+        "web/pages/engineering.html:164",
+        "web/pages/material.html:296",
+        "web/pages/terminal_toolbox.html:175"
+      ]
+    },
+    {
+      "name": "network",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:4"
+      ]
+    },
+    {
+      "name": "package",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:245",
+        "web/pages/export_center.html:131",
+        "web/pages/export_center.html:52",
+        "web/pages/material.html:127",
+        "web/pages/material.html:163",
+        "web/pages/material.html:4",
+        "web/pages/quotation.html:242",
+        "web/pages/stamping_expert.html:59",
+        "web/static/js/pages/health_check.js:26",
+        "web/static/js/smart_presets.js:441"
+      ]
+    },
+    {
+      "name": "package-x",
+      "fetched": true,
+      "sources": [
+        "web/pages/progressive_die.html:147",
+        "web/pages/stamping_expert.html:84",
+        "web/pages/terminal_toolbox.html:146"
+      ]
+    },
+    {
+      "name": "panel-left-close",
+      "fetched": true,
+      "sources": [
+        "web/templates/index.html:94"
+      ]
+    },
+    {
+      "name": "pause-circle",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:417"
+      ]
+    },
+    {
+      "name": "pen-line",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/engineering.js:190"
+      ]
+    },
+    {
+      "name": "pen-tool",
+      "fetched": true,
+      "sources": [
+        "web/pages/cad_tools.html:4",
+        "web/pages/export_center.html:141",
+        "web/static/js/app.bundle.js:282",
+        "web/static/js/app.bundle.js:306",
+        "web/static/js/components.js:11",
+        "web/static/js/components.js:37",
+        "web/static/js/pages/cad_tools.js:17",
+        "web/static/js/pages/help_center.js:16",
+        "web/static/js/pages/help_center.js:26",
+        "web/static/js/smart_presets.js:462"
+      ]
+    },
+    {
+      "name": "percent",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/statistics.js:73"
+      ]
+    },
+    {
+      "name": "play",
+      "fetched": true,
+      "sources": [
+        "web/pages/cad_tools.html:119",
+        "web/pages/die_life.html:15",
+        "web/pages/die_life.html:266",
+        "web/pages/engineering.html:15",
+        "web/pages/engineering.html:256",
+        "web/pages/progressive_die.html:15",
+        "web/pages/progressive_die.html:237",
+        "web/pages/terminal_toolbox.html:15",
+        "web/pages/terminal_toolbox.html:279"
+      ]
+    },
+    {
+      "name": "plug",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:211",
+        "web/static/js/app.bundle.js:1290",
+        "web/static/js/app.bundle.js:1296",
+        "web/static/js/app.bundle.js:1312",
+        "web/static/js/app.bundle.js:1319",
+        "web/static/js/pages/engineering.js:159",
+        "web/static/js/pages/engineering.js:165",
+        "web/static/js/smart_presets.js:372",
+        "web/static/js/smart_presets.js:381",
+        "web/static/js/smart_presets.js:391",
+        "web/static/js/smart_presets.js:406",
+        "web/static/js/smart_presets.js:61",
+        "web/static/js/smart_presets.js:67",
+        "web/static/js/smart_presets.js:85",
+        "web/static/js/smart_presets.js:94"
+      ]
+    },
+    {
+      "name": "plug-zap",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:385",
+        "web/pages/business_integration.html:55"
+      ]
+    },
+    {
+      "name": "plus",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:12",
+        "web/pages/ai_settings.html:144",
+        "web/pages/business_integration.html:136",
+        "web/pages/dashboard.html:16",
+        "web/pages/drawing_management.html:215",
+        "web/pages/material.html:19",
+        "web/pages/project.html:15",
+        "web/pages/quotation.html:15"
+      ]
+    },
+    {
+      "name": "plus-circle",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:184",
+        "web/pages/backup.html:74",
+        "web/pages/project.html:30"
+      ]
+    },
+    {
+      "name": "puzzle",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:49"
+      ]
+    },
+    {
+      "name": "receipt",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:238",
+        "web/pages/business_integration.html:338",
+        "web/pages/dashboard.html:185",
+        "web/pages/export_center.html:126",
+        "web/pages/export_center.html:62",
+        "web/pages/quotation.html:277",
+        "web/pages/quotation.html:4",
+        "web/pages/quotation.html:96",
+        "web/static/js/pages/business_integration.js:262",
+        "web/static/js/pages/dashboard.js:216",
+        "web/static/js/pages/dashboard.js:41",
+        "web/static/js/smart_presets.js:439"
+      ]
+    },
+    {
+      "name": "rectangle-horizontal",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:471"
+      ]
+    },
+    {
+      "name": "refresh-cw",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:179",
+        "web/pages/backup.html:180",
+        "web/pages/backup.html:29",
+        "web/pages/business_integration.html:12",
+        "web/pages/dashboard.html:13",
+        "web/pages/drawing_management.html:12",
+        "web/pages/engineering.html:216",
+        "web/pages/health_check.html:12",
+        "web/pages/history.html:12",
+        "web/pages/notification_center.html:12",
+        "web/pages/project.html:12",
+        "web/pages/quotation.html:12",
+        "web/pages/statistics.html:15",
+        "web/pages/terminal_design.html:15",
+        "web/pages/terminal_design.html:256",
+        "web/static/js/pages/ai_chat.js:31"
+      ]
+    },
+    {
+      "name": "refrigerator",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1291",
+        "web/static/js/pages/engineering.js:160",
+        "web/static/js/smart_presets.js:62"
+      ]
+    },
+    {
+      "name": "repeat",
+      "fetched": true,
+      "sources": [
+        "web/pages/history.html:165",
+        "web/pages/history.html:266"
+      ]
+    },
+    {
+      "name": "rocket",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/help_center.js:14",
+        "web/static/js/pages/help_center.js:24"
+      ]
+    },
+    {
+      "name": "rotate-ccw",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:209",
+        "web/pages/backup.html:108",
+        "web/pages/backup.html:148",
+        "web/pages/cad_tools.html:12",
+        "web/pages/die_life.html:12",
+        "web/pages/die_life.html:263",
+        "web/pages/engineering.html:12",
+        "web/pages/engineering.html:253",
+        "web/pages/progressive_die.html:12",
+        "web/pages/progressive_die.html:234",
+        "web/pages/settings.html:228",
+        "web/pages/stamping_expert.html:12",
+        "web/pages/stamping_expert.html:297",
+        "web/pages/terminal_design.html:12",
+        "web/pages/terminal_design.html:175",
+        "web/pages/terminal_design.html:302",
+        "web/pages/terminal_toolbox.html:12",
+        "web/pages/terminal_toolbox.html:276",
+        "web/static/js/app.bundle.js:1327",
+        "web/static/js/smart_presets.js:102"
+      ]
+    },
+    {
+      "name": "rotate-cw",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1326",
+        "web/static/js/pages/terminal_toolbox.js:57",
+        "web/static/js/smart_presets.js:101"
+      ]
+    },
+    {
+      "name": "ruler",
+      "fetched": true,
+      "sources": [
+        "web/pages/engineering.html:87",
+        "web/pages/stamping_expert.html:113",
+        "web/pages/terminal_toolbox.html:82"
+      ]
+    },
+    {
+      "name": "save",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:216",
+        "web/pages/business_integration.html:391",
+        "web/pages/engineering.html:185",
+        "web/pages/material.html:290",
+        "web/pages/project.html:418",
+        "web/pages/quotation.html:330",
+        "web/pages/settings.html:232",
+        "web/pages/system_admin.html:49"
+      ]
+    },
+    {
+      "name": "scissors",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:34",
+        "web/static/js/pages/die_life.js:36"
+      ]
+    },
+    {
+      "name": "scroll-text",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:183"
+      ]
+    },
+    {
+      "name": "search",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:23",
+        "web/pages/history.html:68",
+        "web/pages/mold_3d.html:77"
+      ]
+    },
+    {
+      "name": "search-x",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:62"
+      ]
+    },
+    {
+      "name": "send",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:129",
+        "web/pages/notification_center.html:140",
+        "web/pages/notification_center.html:144",
+        "web/pages/notification_center.html:95"
+      ]
+    },
+    {
+      "name": "server",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:423",
+        "web/templates/index.html:188"
+      ]
+    },
+    {
+      "name": "settings",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:15",
+        "web/pages/settings.html:14",
+        "web/pages/settings.html:218",
+        "web/pages/settings.html:4",
+        "web/pages/system_admin.html:14",
+        "web/pages/system_admin.html:31",
+        "web/pages/system_admin.html:46",
+        "web/static/js/pages/health_check.js:24",
+        "web/templates/index.html:147"
+      ]
+    },
+    {
+      "name": "settings-2",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:4",
+        "web/pages/business_integration.html:49",
+        "web/static/js/app.bundle.js:295",
+        "web/static/js/components.js:24",
+        "web/static/js/smart_presets.js:448"
+      ]
+    },
+    {
+      "name": "shield",
+      "fetched": true,
+      "sources": [
+        "web/pages/die_life.html:41",
+        "web/pages/material.html:38",
+        "web/pages/system_admin.html:144",
+        "web/pages/system_admin.html:4",
+        "web/static/js/app.bundle.js:1305",
+        "web/static/js/app.bundle.js:1335",
+        "web/static/js/pages/engineering.js:179",
+        "web/static/js/smart_presets.js:112",
+        "web/static/js/smart_presets.js:76"
+      ]
+    },
+    {
+      "name": "shield-check",
+      "fetched": true,
+      "sources": [
+        "web/pages/material.html:42",
+        "web/pages/mold_3d.html:136",
+        "web/pages/mold_3d.html:210",
+        "web/pages/mold_3d.html:219",
+        "web/static/js/app.bundle.js:1306",
+        "web/static/js/app.bundle.js:1336",
+        "web/static/js/pages/ai_chat.js:37",
+        "web/static/js/pages/engineering.js:180",
+        "web/static/js/pages/engineering.js:189",
+        "web/static/js/smart_presets.js:113",
+        "web/static/js/smart_presets.js:461",
+        "web/static/js/smart_presets.js:77"
+      ]
+    },
+    {
+      "name": "shopping-cart",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/statistics.js:68"
+      ]
+    },
+    {
+      "name": "sliders",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_settings.html:18",
+        "web/pages/ai_settings.html:88",
+        "web/pages/cad_tools.html:35",
+        "web/pages/die_life.html:73",
+        "web/pages/material.html:259",
+        "web/pages/mold_3d.html:51",
+        "web/pages/settings.html:108",
+        "web/pages/settings.html:17",
+        "web/pages/stamping_expert.html:27",
+        "web/pages/terminal_design.html:55",
+        "web/pages/terminal_toolbox.html:55"
+      ]
+    },
+    {
+      "name": "sliders-horizontal",
+      "fetched": true,
+      "sources": [
+        "web/pages/engineering.html:70",
+        "web/pages/progressive_die.html:27"
+      ]
+    },
+    {
+      "name": "sparkles",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:116",
+        "web/pages/ai_chat.html:4",
+        "web/pages/ai_chat.html:68",
+        "web/pages/business_integration.html:259",
+        "web/pages/business_integration.html:388",
+        "web/pages/dashboard.html:50",
+        "web/pages/project.html:415",
+        "web/pages/quotation.html:327",
+        "web/pages/stamping_expert.html:15",
+        "web/pages/stamping_expert.html:233",
+        "web/pages/stamping_expert.html:300",
+        "web/pages/terminal_design.html:178",
+        "web/pages/terminal_design.html:251",
+        "web/pages/terminal_design.html:305",
+        "web/static/js/pages/ai_settings.js:35",
+        "web/static/js/pages/dashboard.js:38",
+        "web/static/js/pages/dashboard.js:43",
+        "web/static/js/pages/help_center.js:17",
+        "web/static/js/pages/help_center.js:27",
+        "web/static/js/smart_presets.js:480",
+        "web/templates/index.html:137",
+        "web/templates/index.html:221"
+      ]
+    },
+    {
+      "name": "square",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/project.js:31",
+        "web/static/js/smart_presets.js:470"
+      ]
+    },
+    {
+      "name": "square-stack",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/project.js:30"
+      ]
+    },
+    {
+      "name": "star",
+      "fetched": true,
+      "sources": [
+        "web/pages/history.html:205",
+        "web/static/js/pages/statistics.js:89"
+      ]
+    },
+    {
+      "name": "sun",
+      "fetched": true,
+      "sources": [
+        "web/pages/history.html:85",
+        "web/pages/settings.html:85"
+      ]
+    },
+    {
+      "name": "table",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:76",
+        "web/pages/material.html:74"
+      ]
+    },
+    {
+      "name": "tag",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:148",
+        "web/pages/drawing_management.html:97",
+        "web/pages/quotation.html:270",
+        "web/templates/index.html:172"
+      ]
+    },
+    {
+      "name": "target",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:400"
+      ]
+    },
+    {
+      "name": "terminal",
+      "fetched": true,
+      "sources": [
+        "web/pages/terminal_design.html:270"
+      ]
+    },
+    {
+      "name": "thumbs-down",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:186"
+      ]
+    },
+    {
+      "name": "thumbs-up",
+      "fetched": true,
+      "sources": [
+        "web/pages/help_center.html:185"
+      ]
+    },
+    {
+      "name": "trash-2",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:39",
+        "web/pages/ai_settings.html:156",
+        "web/pages/ai_settings.html:178",
+        "web/pages/backup.html:151",
+        "web/pages/business_integration.html:164",
+        "web/pages/drawing_management.html:149",
+        "web/pages/drawing_management.html:98",
+        "web/pages/history.html:18",
+        "web/pages/history.html:263",
+        "web/pages/material.html:120",
+        "web/pages/material.html:155",
+        "web/pages/project.html:174",
+        "web/pages/quotation.html:88",
+        "web/pages/settings.html:176",
+        "web/pages/system_admin.html:63"
+      ]
+    },
+    {
+      "name": "trending-down",
+      "fetched": true,
+      "sources": [
+        "web/pages/dashboard.html:80",
+        "web/static/js/pages/statistics.js:74"
+      ]
+    },
+    {
+      "name": "trending-up",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:293",
+        "web/pages/dashboard.html:80",
+        "web/pages/die_life.html:169",
+        "web/pages/history.html:28",
+        "web/pages/quotation.html:263",
+        "web/pages/statistics.html:23",
+        "web/static/js/pages/business_integration.js:260",
+        "web/static/js/pages/dashboard.js:220",
+        "web/static/js/pages/statistics.js:69"
+      ]
+    },
+    {
+      "name": "undo-dot",
+      "fetched": true,
+      "sources": [
+        "web/pages/backup.html:84"
+      ]
+    },
+    {
+      "name": "upload",
+      "fetched": true,
+      "sources": [
+        "web/pages/drawing_management.html:15",
+        "web/pages/material.html:15",
+        "web/pages/mold_3d.html:214",
+        "web/static/js/pages/cad_tools.js:45"
+      ]
+    },
+    {
+      "name": "user-check",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/statistics.js:78"
+      ]
+    },
+    {
+      "name": "user-circle",
+      "fetched": true,
+      "sources": [
+        "web/templates/index.html:151",
+        "web/templates/index.html:86"
+      ]
+    },
+    {
+      "name": "user-plus",
+      "fetched": true,
+      "sources": [
+        "web/static/js/pages/statistics.js:79"
+      ]
+    },
+    {
+      "name": "users",
+      "fetched": true,
+      "sources": [
+        "web/pages/business_integration.html:367",
+        "web/pages/statistics.html:29",
+        "web/static/js/pages/business_integration.js:263",
+        "web/static/js/pages/statistics.js:77",
+        "web/static/js/smart_presets.js:433"
+      ]
+    },
+    {
+      "name": "warehouse",
+      "fetched": true,
+      "sources": [
+        "web/static/js/smart_presets.js:425",
+        "web/static/js/smart_presets.js:432"
+      ]
+    },
+    {
+      "name": "waves",
+      "fetched": true,
+      "sources": [
+        "web/static/js/app.bundle.js:1268",
+        "web/static/js/smart_presets.js:26"
+      ]
+    },
+    {
+      "name": "wrench",
+      "fetched": true,
+      "sources": [
+        "web/pages/die_life.html:229",
+        "web/pages/quotation.html:249",
+        "web/pages/terminal_toolbox.html:4",
+        "web/static/js/pages/dashboard.js:40"
+      ]
+    },
+    {
+      "name": "x",
+      "fetched": true,
+      "sources": [
+        "web/pages/ai_chat.html:144",
+        "web/pages/ai_settings.html:190",
+        "web/pages/backup.html:176",
+        "web/pages/dashboard.html:61",
+        "web/pages/drawing_management.html:169",
+        "web/pages/history.html:235",
+        "web/pages/project.html:193",
+        "web/pages/quotation.html:108",
+        "web/pages/settings.html:221",
+        "web/templates/index.html:209"
+      ]
+    },
+    {
+      "name": "x-circle",
+      "fetched": true,
+      "sources": [
+        "web/pages/notification_center.html:127",
+        "web/pages/quotation.html:44",
+        "web/pages/settings.html:134",
+        "web/pages/system_admin.html:87",
+        "web/static/js/app.bundle.js:668",
+        "web/static/js/components.js:584"
+      ]
+    },
+    {
+      "name": "zap",
+      "fetched": true,
+      "sources": [
+        "web/pages/material.html:178",
+        "web/pages/material.html:306",
+        "web/pages/material.html:54",
+        "web/pages/mold_3d.html:61",
+        "web/static/js/app.bundle.js:1314",
+        "web/static/js/pages/ai_chat.js:29",
+        "web/static/js/smart_presets.js:374",
+        "web/static/js/smart_presets.js:383",
+        "web/static/js/smart_presets.js:87"
+      ]
+    }
+  ],
+  "missing": []
+}

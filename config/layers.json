@@ -1,0 +1,167 @@
+{
+    "layer_standard": "GB/T 18229-2000",
+    "description": "CAD 图层标准配置，用于冲压模具设计图的图层管理",
+    "layers": [
+        {
+            "name": "0",
+            "color": "7",
+            "line_type": "Continuous",
+            "line_width": "0.25",
+            "description": "默认图层"
+        },
+        {
+            "name": "OUTLINE",
+            "color": "1",
+            "line_type": "Continuous",
+            "line_width": "0.50",
+            "description": "外形轮廓线/可见轮廓"
+        },
+        {
+            "name": "HIDDEN",
+            "color": "3",
+            "line_type": "HIDDEN",
+            "line_width": "0.25",
+            "description": "隐藏线/不可见轮廓"
+        },
+        {
+            "name": "CENTER",
+            "color": "1",
+            "line_type": "CENTER",
+            "line_width": "0.18",
+            "description": "中心线"
+        },
+        {
+            "name": "DIMENSION",
+            "color": "2",
+            "line_type": "Continuous",
+            "line_width": "0.18",
+            "description": "尺寸标注"
+        },
+        {
+            "name": "TEXT",
+            "color": "7",
+            "line_type": "Continuous",
+            "line_width": "0.18",
+            "description": "文字注释"
+        },
+        {
+            "name": "HATCH",
+            "color": "8",
+            "line_type": "Continuous",
+            "line_width": "0.18",
+            "description": "剖面线/填充"
+        },
+        {
+            "name": "DIE_PUNCH",
+            "color": "4",
+            "line_type": "Continuous",
+            "line_width": "0.35",
+            "description": "凸模"
+        },
+        {
+            "name": "DIE_CAVITY",
+            "color": "1",
+            "line_type": "Continuous",
+            "line_width": "0.35",
+            "description": "凹模"
+        },
+        {
+            "name": "DIE_STRIPPER",
+            "color": "5",
+            "line_type": "Continuous",
+            "line_width": "0.30",
+            "description": "卸料板"
+        },
+        {
+            "name": "DIE_PLATE_UPPER",
+            "color": "6",
+            "line_type": "Continuous",
+            "line_width": "0.35",
+            "description": "上模座"
+        },
+        {
+            "name": "DIE_PLATE_LOWER",
+            "color": "6",
+            "line_type": "Continuous",
+            "line_width": "0.35",
+            "description": "下模座"
+        },
+        {
+            "name": "GUIDE_PIN",
+            "color": "4",
+            "line_type": "Continuous",
+            "line_width": "0.30",
+            "description": "导柱"
+        },
+        {
+            "name": "GUIDE_BUSH",
+            "color": "4",
+            "line_type": "Continuous",
+            "line_width": "0.30",
+            "description": "导套"
+        },
+        {
+            "name": "SCREW",
+            "color": "3",
+            "line_type": "Continuous",
+            "line_width": "0.25",
+            "description": "螺钉/螺栓"
+        },
+        {
+            "name": "DOWEL",
+            "color": "3",
+            "line_type": "Continuous",
+            "line_width": "0.25",
+            "description": "销钉"
+        },
+        {
+            "name": "SPRING",
+            "color": "5",
+            "line_type": "Continuous",
+            "line_width": "0.25",
+            "description": "弹簧"
+        },
+        {
+            "name": "STRIP",
+            "color": "2",
+            "line_type": "Continuous",
+            "line_width": "0.30",
+            "description": "条料/带料"
+        },
+        {
+            "name": "PART_PRODUCT",
+            "color": "1",
+            "line_type": "Continuous",
+            "line_width": "0.50",
+            "description": "产品零件"
+        },
+        {
+            "name": "TITLE_BLOCK",
+            "color": "7",
+            "line_type": "Continuous",
+            "line_width": "0.25",
+            "description": "标题栏/图框"
+        },
+        {
+            "name": "BOM",
+            "color": "7",
+            "line_type": "Continuous",
+            "line_width": "0.18",
+            "description": "材料表/BOM表"
+        },
+        {
+            "name": "REVISION",
+            "color": "1",
+            "line_type": "Continuous",
+            "line_width": "0.18",
+            "description": "修订标记"
+        },
+        {
+            "name": "LIFT_PIN",
+            "color": "2",
+            "line_type": "Continuous",
+            "line_width": "0.25",
+            "description": "顶料销/浮升销"
+        }
+    ]
+}

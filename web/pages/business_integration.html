@@ -1,0 +1,394 @@
+<section class="page-container" x-data="businessIntegrationPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="network"></i>
+      <div>
+        <h1>业务集成</h1>
+        <div class="page-header-subtitle">集成配置 · 字段映射 · 日志监控 · 跨模块看板</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="refresh()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+    </div>
+  </div>
+
+  <!-- 场景模板栏:一键填入集成类型+厂商+API版本 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="layout-template"></i>
+        <div class="card-title">集成场景模板</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-brand">4 种典型场景</span>
+      </div>
+    </div>
+    <div class="card-body">
+      <template x-if="scenes.length > 0">
+        <div class="scene-bar">
+          <template x-for="sc in scenes" :key="sc.key">
+            <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+              <div class="scene-card-header">
+                <i :data-lucide="sc.icon"></i>
+                <div class="scene-card-name" x-text="sc.label"></div>
+              </div>
+              <div class="scene-card-desc" x-text="sc.desc"></div>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- 集成配置卡片 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="settings-2"></i>
+        <div class="card-title">集成配置</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-secondary btn-sm" @click="testConnection()" :disabled="connectionTesting">
+          <i data-lucide="loader-2" class="animate-spin" x-show="connectionTesting" x-cloak></i>
+          <i data-lucide="plug-zap" x-show="!connectionTesting"></i>
+          <span x-text="connectionTesting ? '测试中...' : '连接测试'"></span>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <!-- 集成类型卡片选择(不再使用 input) -->
+      <div class="form-row">
+        <label class="form-label">集成类型</label>
+        <div class="form-control">
+          <div class="option-cards">
+            <template x-for="t in integrationTypes" :key="t.value">
+              <div class="option-card" :class="{ active: params.integration_type === t.value }" @click="pickIntegrationType(t.value)">
+                <i :data-lucide="t.icon"></i>
+                <div class="option-card-body">
+                  <div class="option-card-label" x-text="t.label"></div>
+                  <div class="option-card-desc" x-text="t.desc"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="form-label">厂商</label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="params.vendor" placeholder="如 kingdee / sap / local">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">API 版本</label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="params.api_version" placeholder="如 K3_Cloud / S4HANA / 1.0">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">接口端点</label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="params.endpoint" placeholder="https://erp.example.com/api">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">同步频率</label>
+        <div class="form-control">
+          <select class="form-select" x-model="params.sync_frequency">
+            <option value="realtime">实时</option>
+            <option value="hourly">每小时</option>
+            <option value="daily">每日</option>
+            <option value="manual">手动</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 连接测试结果 -->
+      <template x-if="connectionResult">
+        <div class="result-card" :class="connectionResult.ok ? 'result-success' : 'result-error'">
+          <div class="result-item">
+            <div class="result-label">连接状态</div>
+            <div class="result-value">
+              <span class="badge" :class="connectionResult.ok ? 'badge-success' : 'badge-danger'" x-text="connectionResult.ok ? '成功' : '失败'"></span>
+            </div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">详情</div>
+            <div class="result-value" x-text="connectionResult.msg"></div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- 字段映射卡片 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="arrow-left-right"></i>
+        <div class="card-title">字段映射</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-secondary btn-sm" @click="addMapping()">
+          <i data-lucide="plus"></i>新增映射
+        </button>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead>
+          <tr>
+            <th>源系统字段</th>
+            <th>目标系统字段</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="(m, idx) in fieldMappings" :key="idx">
+            <tr>
+              <td><input type="text" class="form-input" x-model="m.source" placeholder="如 物料编码"></td>
+              <td><input type="text" class="form-input" x-model="m.target" placeholder="如 material_code"></td>
+              <td>
+                <span class="badge" :class="m.enabled ? 'badge-success' : 'badge-warning'" x-text="m.enabled ? '启用' : '停用'"></span>
+              </td>
+              <td>
+                <div class="table-actions">
+                  <button class="btn btn-icon btn-sm" @click="toggleMapping(idx)" :title="m.enabled ? '停用' : '启用'">
+                    <i :data-lucide="m.enabled ? 'eye' : 'eye-off'"></i>
+                  </button>
+                  <button class="btn btn-icon btn-sm" @click="removeMapping(idx)" title="删除">
+                    <i data-lucide="trash-2"></i>
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state" x-show="fieldMappings.length === 0">
+        <i data-lucide="arrow-left-right" class="empty-state-icon"></i>
+        <div class="empty-state-desc">暂无字段映射,点击"新增映射"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 集成日志卡片 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="scroll-text"></i>
+        <div class="card-title">集成日志</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-brand" x-text="logs.length + ' 条'"></span>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead>
+          <tr>
+            <th>时间</th>
+            <th>操作</th>
+            <th>状态</th>
+            <th>消息</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="(log, idx) in logs" :key="idx">
+            <tr>
+              <td x-text="formatLogTime(log.ts)"></td>
+              <td x-text="log.action"></td>
+              <td>
+                <span class="badge" :class="logBadge(log.status)" x-text="logLabel(log.status)"></span>
+              </td>
+              <td x-text="log.msg"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state" x-show="logs.length === 0">
+        <i data-lucide="inbox" class="empty-state-icon"></i>
+        <div class="empty-state-desc">暂无集成日志</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 业务模块快速导航 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="grid"></i>
+        <div class="card-title">业务模块导航</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="option-cards">
+        <div class="option-card" @click="navigateTo('project')">
+          <i data-lucide="folder-kanban"></i>
+          <div class="option-card-body">
+            <div class="option-card-label">项目管理</div>
+            <div class="option-card-desc">看板视图 · 状态跟踪</div>
+          </div>
+        </div>
+        <div class="option-card" @click="navigateTo('quotation')">
+          <i data-lucide="receipt"></i>
+          <div class="option-card-body">
+            <div class="option-card-label">报价管理</div>
+            <div class="option-card-desc">报价单 CRUD · 审核</div>
+          </div>
+        </div>
+        <div class="option-card" @click="navigateTo('material')">
+          <i data-lucide="package"></i>
+          <div class="option-card-body">
+            <div class="option-card-label">材料管理</div>
+            <div class="option-card-desc">材料库 · 弹簧选型</div>
+          </div>
+        </div>
+        <div class="option-card" @click="navigateTo('engineering')">
+          <i data-lucide="calculator"></i>
+          <div class="option-card-body">
+            <div class="option-card-label">工程计算</div>
+            <div class="option-card-desc">13 种计算类型</div>
+          </div>
+        </div>
+        <div class="option-card" @click="navigateTo('ai_chat')">
+          <i data-lucide="sparkles"></i>
+          <div class="option-card-body">
+            <div class="option-card-label">AI 对话</div>
+            <div class="option-card-desc">13 场景智能助手</div>
+          </div>
+        </div>
+        <div class="option-card" @click="navigateTo('statistics')">
+          <i data-lucide="bar-chart-3"></i>
+          <div class="option-card-body">
+            <div class="option-card-label">统计分析</div>
+            <div class="option-card-desc">销售 · 利润 · 客户</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI 6 卡 -->
+  <div class="kpi-grid">
+    <template x-for="kpi in kpis" :key="kpi.label">
+      <div class="kpi-card">
+        <div class="kpi-icon" :class="kpi.color"><i :data-lucide="kpi.icon"></i></div>
+        <div class="kpi-content">
+          <div class="kpi-label" x-text="kpi.label"></div>
+          <div class="kpi-value" x-text="kpi.value"></div>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 趋势 Chart -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="trending-up"></i>
+        <div class="card-title">活动趋势</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas x-ref="trendCanvas" height="200"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 项目 + 报价双列表 -->
+  <div class="dual-column">
+    <div class="dual-left">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="folder-kanban"></i>
+            <div class="card-title">项目概览</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-brand" x-text="projects.length + ' 个'"></span>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="mini-list">
+            <template x-for="(p, pIdx) in projects.slice(0, 8)" :key="p.id || pIdx">
+              <div class="mini-item">
+                <div class="mini-name" x-text="p.name || p.title"></div>
+                <span class="tag" :class="projectTag(p.status)" x-text="projectLabel(p.status)"></span>
+              </div>
+            </template>
+            <div class="empty-state" x-show="projects.length === 0">
+              <i data-lucide="inbox" class="empty-state-icon"></i>
+              <div class="empty-state-desc">暂无项目</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dual-right">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="receipt"></i>
+            <div class="card-title">报价概览</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-brand" x-text="quotations.length + ' 条'"></span>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="mini-list">
+            <template x-for="(q, qIdx) in quotations.slice(0, 8)" :key="q.id || qIdx">
+              <div class="mini-item">
+                <div class="mini-name" x-text="(q.customer || '-') + ' / ' + (q.product || '-')"></div>
+                <span class="mini-value" x-text="formatMoney(q.total_price || q.amount)"></span>
+              </div>
+            </template>
+            <div class="empty-state" x-show="quotations.length === 0">
+              <i data-lucide="inbox" class="empty-state-icon"></i>
+              <div class="empty-state-desc">暂无报价</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 客户分布饼图 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="users"></i>
+        <div class="card-title">客户分布</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas x-ref="customerCanvas" height="180"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部操作栏 -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info">
+      <span class="text-tertiary"><i data-lucide="info"></i> 配置完成后请测试连接</span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="testConnection()" :disabled="connectionTesting">
+      <i data-lucide="plug-zap"></i>测试连接
+    </button>
+    <button class="btn btn-secondary" @click="aiSuggest()">
+      <i data-lucide="sparkles"></i>AI 配置建议
+    </button>
+    <button class="btn btn-primary" @click="saveConfig()">
+      <i data-lucide="save"></i>保存配置
+    </button>
+  </div>
+</section>

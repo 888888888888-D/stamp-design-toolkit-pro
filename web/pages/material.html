@@ -1,0 +1,532 @@
+<section class="page-container" x-data="materialPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="package"></i>
+      <div>
+        <h1>材料管理</h1>
+        <div class="page-header-subtitle">智能工况推荐 · 参数对比 · 材料解读 · CRUD · 导入导出</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="exportData()">
+        <i data-lucide="download"></i>导出
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="$refs.importInput.click()">
+        <i data-lucide="upload"></i>导入
+      </button>
+      <input type="file" x-ref="importInput" accept=".xlsx,.csv,.json" class="hidden" @change="importData($event)">
+      <button class="btn btn-primary btn-sm" @click="openCreate()">
+        <i data-lucide="plus"></i>新建材料
+      </button>
+    </div>
+  </div>
+
+  <!-- 智能场景模板栏 -->
+  <div class="scene-bar smart-scene-bar" x-show="scenes.length > 0">
+    <template x-for="sc in scenes" :key="sc.key">
+      <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+        <div class="scene-card-header">
+          <i :data-lucide="sc.icon"></i>
+          <div class="scene-card-name" x-text="sc.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="sc.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近使用历史芯片 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近使用</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.name || it.params.material || '材料'"></span>
+          <span class="chip-summary" x-text="SmartHistory ? SmartHistory.summarize(it.params) : ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="dual-column">
+    <!-- 左栏:筛选 + 数据表 -->
+    <div class="dual-left">
+      <div class="card">
+        <div class="card-body">
+          <!-- 按工况推荐卡片 -->
+          <div class="form-section-title" style="margin-bottom: 8px;">
+            <i data-lucide="target" class="form-section-icon"></i>
+            <span>按应用工况筛选</span>
+          </div>
+          <div class="radio-card-group" style="margin-bottom: 12px;">
+            <template x-for="app in applications" :key="app.value">
+              <label class="radio-card" :class="{ active: activeApplication === app.value }" @click="pickApplication(app.value)">
+                <input type="radio" name="application" :value="app.value" x-model="activeApplication">
+                <div class="radio-card-content">
+                  <i :data-lucide="app.icon"></i>
+                  <span x-text="app.label"></span>
+                </div>
+              </label>
+            </template>
+          </div>
+
+          <div class="filter-bar">
+            <input type="text" class="form-input flex-1" x-model="keyword" placeholder="搜索材料..." @input="search()">
+            <div class="radio-card-group">
+              <template x-for="cat in categories" :key="cat.value">
+                <label class="radio-card" :class="{ active: category === cat.value }" @click="pickCategory(cat.value)">
+                  <input type="radio" name="category" :value="cat.value" x-model="category">
+                  <div class="radio-card-content"><i :data-lucide="cat.icon"></i><span x-text="cat.label"></span></div>
+                </label>
+              </template>
+            </div>
+          </div>
+
+          <!-- 工况推荐结果 -->
+          <div class="smart-recommend-panel" x-show="recommendShow" x-transition>
+            <div class="smart-recommend-header">
+              <div class="smart-recommend-title">
+                <i data-lucide="sparkles"></i>
+                <span x-text="recommendHint"></span>
+              </div>
+              <button class="btn btn-text btn-sm" @click="recommendShow = false">
+                <i data-lucide="x"></i>
+              </button>
+            </div>
+            <div class="smart-recommend-list">
+              <template x-for="(r, idx) in recommendList" :key="r.name + idx">
+                <div class="smart-recommend-item" :class="{ 'is-best': idx === 0 }" @click="pickRecommend(r)">
+                  <div class="smart-recommend-rank" x-text="'#' + (idx + 1)"></div>
+                  <div class="smart-recommend-body">
+                    <div class="smart-recommend-name">
+                      <span x-text="r.name"></span>
+                      <span class="tag tag-info" x-text="r.category"></span>
+                    </div>
+                    <div class="smart-recommend-desc" x-text="r.reason"></div>
+                  </div>
+                  <i data-lucide="chevron-right" class="smart-recommend-arrow"></i>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="list"></i>
+            <div class="card-title">材料列表</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-secondary btn-sm" @click="openCompare()" :disabled="compareSet.size < 2">
+              <i data-lucide="git-compare"></i>对比(<span x-text="compareSet.size"></span>)
+            </button>
+            <!-- 设计文档页面3：视图切换 卡片视图 / 表格视图 -->
+            <div class="view-switcher">
+              <button class="view-switcher-btn" :class="{ active: viewMode === 'card' }" @click="viewMode = 'card'" title="卡片视图">
+                <i data-lucide="grid-3x3"></i>
+              </button>
+              <button class="view-switcher-btn" :class="{ active: viewMode === 'table' }" @click="viewMode = 'table'" title="表格视图">
+                <i data-lucide="table"></i>
+              </button>
+            </div>
+            <span class="badge badge-brand" x-text="list.length + ' 种'"></span>
+          </div>
+        </div>
+
+        <!-- 卡片视图（默认） -->
+        <div class="card-body" x-show="viewMode === 'card'">
+          <div class="material-card-grid">
+            <template x-for="(m, mIdx) in list" :key="m.id || mIdx">
+              <div class="material-card" :class="{ active: selected && selected.id === m.id, 'is-compare': compareSet.has(m.name) }" @click="viewDetail(m)">
+                <div class="material-card-header">
+                  <div class="material-card-icon" :class="'cat-' + (m.category || 'other')">
+                    <i :data-lucide="categoryIcon(m.category)"></i>
+                  </div>
+                  <div class="material-card-title-block">
+                    <div class="material-card-name" x-text="m.name || m.code"></div>
+                    <div class="material-card-code" x-text="m.code || m.name"></div>
+                  </div>
+                  <span class="tag tag-info" x-text="categoryLabel(m.category)"></span>
+                  <button class="material-card-compare-btn" :class="{ active: compareSet.has(m.name) }" @click.stop="toggleCompare(m)" :title="compareSet.has(m.name) ? '移除对比' : '加入对比'">
+                    <i :data-lucide="compareSet.has(m.name) ? 'check-square' : 'square'"></i>
+                  </button>
+                </div>
+                <div class="material-card-params">
+                  <div class="material-param">
+                    <div class="material-param-label">抗剪强度</div>
+                    <div class="material-param-value" x-text="(m.shear_strength || '-') + ' MPa'"></div>
+                  </div>
+                  <div class="material-param">
+                    <div class="material-param-label">抗拉强度</div>
+                    <div class="material-param-value" x-text="(m.tensile_strength || '-') + ' MPa'"></div>
+                  </div>
+                  <div class="material-param">
+                    <div class="material-param-label">延伸率</div>
+                    <div class="material-param-value" x-text="(m.elongation || '-') + ' %'"></div>
+                  </div>
+                  <div class="material-param">
+                    <div class="material-param-label">密度</div>
+                    <div class="material-param-value" x-text="(m.density || '-') + ' g/cm³'"></div>
+                  </div>
+                </div>
+                <div class="material-card-footer">
+                  <button class="btn btn-text btn-sm" @click.stop="viewDetail(m)">
+                    <i data-lucide="eye"></i>查看详情
+                  </button>
+                  <div class="material-card-actions" @click.stop>
+                    <button class="btn btn-icon btn-sm" @click="editItem(m)" title="编辑"><i data-lucide="edit-2"></i></button>
+                    <button class="btn btn-icon btn-sm" @click="deleteItem(m)" title="删除"><i data-lucide="trash-2"></i></button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+          <div class="empty-state" x-show="list.length === 0">
+            <i data-lucide="package" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无材料</div>
+            <div class="empty-state-desc">点击"新建材料"添加</div>
+          </div>
+        </div>
+
+        <!-- 表格视图 -->
+        <div class="data-table" x-show="viewMode === 'table'">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 36px;"></th>
+                <th>名称</th>
+                <th>分类</th>
+                <th>抗剪强度</th>
+                <th>抗拉强度</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="(m, mIdx) in list" :key="m.id || mIdx">
+                <tr :class="{ 'row-active': selected && selected.id === m.id, 'row-compare': compareSet.has(m.name) }" @click="viewDetail(m)">
+                  <td><input type="checkbox" :checked="compareSet.has(m.name)" @click.stop @change="toggleCompare(m)"></td>
+                  <td x-text="m.name || m.code"></td>
+                  <td><span class="tag tag-info" x-text="categoryLabel(m.category)"></span></td>
+                  <td x-text="m.shear_strength ? m.shear_strength + ' MPa' : '-'"></td>
+                  <td x-text="m.tensile_strength ? m.tensile_strength + ' MPa' : '-'"></td>
+                  <td>
+                    <div class="table-actions" @click.stop>
+                      <button class="btn btn-icon btn-sm" @click="editItem(m)" title="编辑"><i data-lucide="edit-2"></i></button>
+                      <button class="btn btn-icon btn-sm" @click="deleteItem(m)" title="删除"><i data-lucide="trash-2"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="empty-state" x-show="list.length === 0">
+            <i data-lucide="package" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无材料</div>
+            <div class="empty-state-desc">点击"新建材料"添加</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏:详情/编辑 + 弹簧表 + 内置库 -->
+    <div class="dual-right">
+      <div class="tab-bar">
+        <div class="tab" :class="{ active: rightTab === 'detail' }" @click="rightTab = 'detail'">
+          <i data-lucide="info"></i><span>材料详情</span>
+        </div>
+        <div class="tab" :class="{ active: rightTab === 'insight' }" @click="rightTab = 'insight'; loadInsight()">
+          <i data-lucide="sparkles"></i><span>智能解读</span>
+        </div>
+        <div class="tab" :class="{ active: rightTab === 'spring' }" @click="rightTab = 'spring'; loadSpringTable()">
+          <i data-lucide="zap"></i><span>弹簧选型表</span>
+        </div>
+        <div class="tab" :class="{ active: rightTab === 'builtin' }" @click="rightTab = 'builtin'; loadBuiltin()">
+          <i data-lucide="database"></i><span>内置材料库</span>
+        </div>
+      </div>
+
+      <!-- 材料详情/编辑 -->
+      <div class="card" x-show="rightTab === 'detail'">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="file-text"></i>
+            <div class="card-title" x-text="editing ? '编辑材料' : '材料详情'"></div>
+          </div>
+        </div>
+        <div class="card-body">
+          <template x-if="selected">
+            <div>
+              <div class="form-sections">
+                <!-- 基本信息 -->
+                <div class="form-section">
+                  <div class="form-section-title">
+                    <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                    <i data-lucide="info" class="form-section-icon"></i>
+                    <span>基本信息</span>
+                  </div>
+                  <div class="form-section-body">
+                    <div class="form-row">
+                      <label class="form-label">名称<span class="required">*</span></label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" x-model="selected.name" :disabled="!editing">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <label class="form-label">编码</label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" x-model="selected.code" :disabled="!editing">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <label class="form-label">分类</label>
+                      <div class="form-control">
+                        <select class="form-select" x-model="selected.category" :disabled="!editing">
+                          <option value="steel">钢材</option>
+                          <option value="stainless">不锈钢</option>
+                          <option value="copper">铜合金</option>
+                          <option value="aluminum">铝合金</option>
+                          <option value="spring">弹簧钢</option>
+                        </select>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 力学性能 -->
+                <div class="form-section">
+                  <div class="form-section-title">
+                    <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                    <i data-lucide="activity" class="form-section-icon"></i>
+                    <span>力学性能</span>
+                  </div>
+                  <div class="form-section-body">
+                    <div class="form-row">
+                      <label class="form-label">抗剪强度(MPa)</label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" x-model="selected.shear_strength" :disabled="!editing">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <label class="form-label">抗拉强度(MPa)</label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" x-model="selected.tensile_strength" :disabled="!editing">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 其他参数 -->
+                <div class="form-section">
+                  <div class="form-section-title">
+                    <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                    <i data-lucide="sliders" class="form-section-icon"></i>
+                    <span>其他参数</span>
+                  </div>
+                  <div class="form-section-body">
+                    <div class="form-row">
+                      <label class="form-label">密度(g/cm³)</label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" x-model="selected.density" :disabled="!editing">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <label class="form-label">延伸率(%)</label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" x-model="selected.elongation" :disabled="!editing">
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <label class="form-label">备注</label>
+                      <div class="form-control">
+                        <textarea class="form-input" x-model="selected.note" :disabled="!editing" rows="2"></textarea>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="bottom-action-bar" x-show="editing">
+                <div class="action-bar-info"><i data-lucide="edit-3"></i> 编辑模式</div>
+                <div class="action-bar-spacer"></div>
+                <button class="btn btn-secondary" @click="editing = false">取消</button>
+                <button class="btn btn-primary" @click="save()">
+                  <i data-lucide="save"></i>保存
+                </button>
+              </div>
+            </div>
+          </template>
+          <div class="empty-state" x-show="!selected">
+            <i data-lucide="mouse-pointer-click" class="empty-state-icon"></i>
+            <div class="empty-state-desc">请从左侧选择材料</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 智能解读 -->
+      <div class="card" x-show="rightTab === 'insight'">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="sparkles"></i>
+            <div class="card-title">材料智能解读</div>
+          </div>
+          <div class="card-header-actions" x-show="selected">
+            <button class="btn btn-secondary btn-sm" @click="loadInsight()">
+              <i data-lucide="refresh-cw"></i>刷新
+            </button>
+            <button class="btn btn-primary btn-sm" @click="askAI()">
+              <i data-lucide="message-circle"></i>问 AI
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="smart-insight-list" x-show="insightList.length > 0">
+            <template x-for="(it, idx) in insightList" :key="idx">
+              <div class="smart-insight-item" :class="'level-' + it.level">
+                <div class="smart-insight-icon"><i :data-lucide="it.icon"></i></div>
+                <div class="smart-insight-body">
+                  <div class="smart-insight-title" x-text="it.title"></div>
+                  <div class="smart-insight-desc" x-text="it.desc"></div>
+                </div>
+              </div>
+            </template>
+            <div class="smart-insight-hint" x-show="insightHint" x-text="insightHint"></div>
+          </div>
+          <div class="empty-state" x-show="insightList.length === 0">
+            <i data-lucide="sparkles" class="empty-state-icon"></i>
+            <div class="empty-state-title">请选择材料</div>
+            <div class="empty-state-desc">从左侧点击材料后,系统将自动生成智能解读</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 弹簧选型表 -->
+      <div class="card" x-show="rightTab === 'spring'">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="zap"></i>
+            <div class="card-title">氮气弹簧选型表</div>
+          </div>
+        </div>
+        <div class="data-table">
+          <table>
+            <thead>
+              <tr><th>型号</th><th>初始力(N)</th><th>行程(mm)</th><th>缸径(mm)</th></tr>
+            </thead>
+            <tbody>
+              <template x-for="s in springTable" :key="s.id || s.model">
+                <tr>
+                  <td x-text="s.model || s.name"></td>
+                  <td x-text="s.initial_force || s.force"></td>
+                  <td x-text="s.stroke"></td>
+                  <td x-text="s.bore || s.diameter"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="empty-state" x-show="springTable.length === 0">
+            <i data-lucide="inbox" class="empty-state-icon"></i>
+            <div class="empty-state-desc">暂无弹簧数据</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 内置材料库 -->
+      <div class="card" x-show="rightTab === 'builtin'">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="database"></i>
+            <div class="card-title">内置材料库</div>
+          </div>
+        </div>
+        <div class="data-table">
+          <table>
+            <thead>
+              <tr><th>名称</th><th>分类</th><th>抗剪强度</th></tr>
+            </thead>
+            <tbody>
+              <template x-for="(m, idx) in builtinList" :key="m.uid || (m.id ? m.id + '_' : '') + (m.name || m.code) || idx">
+                <tr>
+                  <td x-text="m.name || m.code"></td>
+                  <td><span class="tag tag-info" x-text="m.category || '-'"></span></td>
+                  <td x-text="m.shear_strength ? m.shear_strength + ' MPa' : '-'"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="empty-state" x-show="builtinList.length === 0">
+            <i data-lucide="inbox" class="empty-state-icon"></i>
+            <div class="empty-state-desc">暂无内置材料</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 材料对比弹窗 -->
+  <div class="modal-overlay" x-show="compareModal" x-cloak @click.self="compareModal = false">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="git-compare"></i>
+          <span>材料参数对比</span>
+        </div>
+        <button class="modal-close" @click="compareModal = false"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="compare-hint" x-show="compareResult.hint" x-text="compareResult.hint"></div>
+        <div class="compare-ranking" x-show="compareResult.ranking && compareResult.ranking.length > 0">
+          <div class="compare-ranking-title">综合排名:</div>
+          <div class="compare-ranking-list">
+            <template x-for="(r, idx) in compareResult.ranking" :key="r.name">
+              <div class="compare-ranking-item" :class="{ 'is-best': idx === 0 }">
+                <span class="rank-no" x-text="'#' + (idx + 1)"></span>
+                <span class="rank-name" x-text="r.name"></span>
+                <span class="rank-score" x-text="r.score + ' 分'"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div class="data-table" x-show="compareResult.items && compareResult.items.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>指标</th>
+                <template x-for="it in compareResult.items" :key="it.name">
+                  <th x-text="it.name"></th>
+                </template>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="met in compareResult.metrics" :key="met.key">
+                <tr>
+                  <td x-text="met.label"></td>
+                  <template x-for="it in compareResult.items" :key="it.name + met.key">
+                    <td :class="{ 'cell-best': (it._highlights || {})[met.key] === 'best' }"
+                        x-text="it[met.key] !== undefined && it[met.key] !== null ? it[met.key] : '-'"></td>
+                  </template>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty-state" x-show="!compareResult.items || compareResult.items.length === 0">
+          <i data-lucide="git-compare" class="empty-state-icon"></i>
+          <div class="empty-state-title">请选择至少 2 个材料进行对比</div>
+          <div class="empty-state-desc">在左侧材料卡片点击右上角对比按钮</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="clearCompare()">清空选择</button>
+        <button class="btn btn-primary" @click="compareModal = false">关闭</button>
+      </div>
+    </div>
+  </div>
+</section>

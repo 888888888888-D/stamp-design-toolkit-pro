@@ -1,0 +1,340 @@
+<section class="page-container" x-data="progressiveDiePage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="layers"></i>
+      <div>
+        <h1>级进模排样</h1>
+        <div class="page-header-subtitle">条料排样 · 工位设计 · 材料利用率</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="resetForm()">
+        <i data-lucide="rotate-ccw"></i>重置
+      </button>
+      <button class="btn btn-primary btn-sm" @click="calculate()" :disabled="loading">
+        <i data-lucide="play" x-show="!loading"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+        <span x-text="loading ? '计算中...' : '排样计算'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 最近使用芯片条:点击回填历史参数 -->
+  <div class="smart-history-bar">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>最近使用:
+    </div>
+    <template x-for="(h, idx) in recentList" :key="h.ts + '_' + idx">
+      <div class="smart-history-chip" @click="applyRecent(h)" :title="summarizeHistory(h.params)">
+        <span x-text="summarizeHistory(h.params)"></span>
+        <span class="smart-history-chip-time" x-text="formatHistoryTime(h.ts)"></span>
+      </div>
+    </template>
+    <div class="smart-history-empty" x-show="recentList.length === 0">暂无历史,使用后将自动记录</div>
+  </div>
+
+  <div class="progressive-die-layout">
+    <!-- 左：参数表单 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="sliders-horizontal"></i>
+          <div class="card-title">条料参数</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- 场景模板栏:一键填入典型参数组合 -->
+        <template x-if="scenes.length > 0">
+          <div class="scene-bar">
+            <template x-for="sc in scenes" :key="sc.key">
+              <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+                <div class="scene-card-header">
+                  <i :data-lucide="sc.icon"></i>
+                  <div class="scene-card-name" x-text="sc.label"></div>
+                </div>
+                <div class="scene-card-desc" x-text="sc.desc"></div>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <div class="form-section">
+          <div class="form-section-title">基本尺寸</div>
+          <div class="form-row field-with-quickpick">
+            <label class="form-label">料厚(mm)<span class="required">*</span></label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="params.thickness" placeholder="0.5">
+            </div>
+            <div class="quick-chips">
+              <template x-for="qv in thicknessChips" :key="qv">
+                <span class="chip" :class="{ active: String(params.thickness) === String(qv) }"
+                      @click="pickQuick('thickness', qv)" x-text="qv"></span>
+              </template>
+            </div>
+          </div>
+          <div class="form-row field-with-quickpick">
+            <label class="form-label">料宽(mm)<span class="required">*</span></label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="params.strip_width" placeholder="100">
+            </div>
+            <div class="quick-chips">
+              <template x-for="qv in stripWidthChips" :key="qv">
+                <span class="chip" :class="{ active: String(params.strip_width) === String(qv) }"
+                      @click="pickQuick('strip_width', qv)" x-text="qv"></span>
+              </template>
+            </div>
+          </div>
+          <div class="form-row field-with-quickpick">
+            <label class="form-label">步距(mm)<span class="required">*</span></label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="params.pitch" placeholder="40">
+            </div>
+            <div class="quick-chips">
+              <template x-for="qv in pitchChips" :key="qv">
+                <span class="chip" :class="{ active: String(params.pitch) === String(qv) }"
+                      @click="pickQuick('pitch', qv)" x-text="qv"></span>
+              </template>
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">单件面积(mm²)</label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="params.part_area" placeholder="用于计算材料利用率,如 800">
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">排样设置</div>
+          <div class="form-row">
+            <label class="form-label">排样方式</label>
+            <div class="form-control">
+              <div class="option-cards">
+                <template x-for="opt in layoutOptions" :key="opt.value">
+                  <div class="option-card" :class="{ active: params.layout_type === opt.value }"
+                       @click="pickQuick('layout_type', opt.value)">
+                    <i :data-lucide="opt.icon"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label" x-text="opt.label"></div>
+                      <div class="option-card-desc" x-text="opt.desc"></div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">搭边(mm)</label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="params.margin" placeholder="1.5">
+            </div>
+          </div>
+          <div class="form-row field-with-quickpick">
+            <label class="form-label">工位数</label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="params.stations" placeholder="8">
+            </div>
+            <div class="quick-chips">
+              <template x-for="qv in stationChips" :key="qv">
+                <span class="chip" :class="{ active: String(params.stations) === String(qv) }"
+                      @click="pickQuick('stations', qv)" x-text="qv"></span>
+              </template>
+            </div>
+          </div>
+          <!-- 工位数智能推荐:按产品复杂度推荐(简单 4-6 / 中等 8-12 / 复杂 12-16) -->
+          <div class="form-row">
+            <label class="form-label">工位推荐</label>
+            <div class="form-control">
+              <div class="option-cards">
+                <template x-for="opt in stationComplexityOptions" :key="opt.value">
+                  <div class="option-card" :class="{ active: activeComplexity === opt.value }"
+                       @click="recommendStations(opt)">
+                    <i data-lucide="layers"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label" x-text="opt.label"></div>
+                      <div class="option-card-desc" x-text="opt.range + ' 工位'"></div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section">
+          <div class="form-section-title">工艺参数</div>
+          <div class="form-row">
+            <label class="form-label">材料牌号</label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="materialKeyword" placeholder="搜索材料名称/分类...">
+              <div class="linked-hint" x-show="materialLinked" x-cloak>
+                <i data-lucide="link"></i><span>已自动填入抗剪强度</span>
+              </div>
+            </div>
+            <div class="material-picker">
+              <template x-for="(m, idx) in filteredMaterials" :key="m.uid || m.id + '_' + (m.name || m.code) || idx">
+                <div class="material-card" :class="{ active: params.material === (m.name || m.code) }" @click="pickMaterial(m)">
+                  <div class="material-card-name" x-text="m.name || m.code"></div>
+                  <div class="material-card-meta">
+                    <span class="tag" x-show="m.category" x-text="m.category"></span>
+                    <span x-show="m.hardness" x-text="m.hardness ? 'HRC ' + m.hardness : ''"></span>
+                  </div>
+                </div>
+              </template>
+              <div class="empty-state" x-show="filteredMaterials.length === 0">
+                <i data-lucide="package-x" class="empty-state-icon"></i>
+                <div class="empty-state-desc">未找到匹配材料</div>
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">抗剪强度(MPa)</label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="params.shear_strength" placeholder="320">
+              <div class="linked-hint" x-show="materialLinked" x-cloak>
+                <i data-lucide="link"></i><span>由材料自动填入</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右：结果 + 预览 -->
+    <div class="engineering-right">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="check-square"></i>
+            <div class="card-title">排样结果</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-text btn-sm" @click="exportResult()" x-show="result">
+              <i data-lucide="download"></i>导出
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <template x-if="result">
+            <div class="result-card result-success">
+              <template x-for="(value, key) in (result || {})" :key="key">
+                <div class="result-item">
+                  <div class="result-label" x-text="resultLabel(key)"></div>
+                  <div class="result-value" x-text="formatResult(value)"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+          <!-- 材料利用率可视化进度条 -->
+          <div class="utilization-card" x-show="result || params.part_area" x-cloak>
+            <div class="utilization-header">
+              <div class="utilization-header-left">
+                <i data-lucide="gauge"></i>
+                材料利用率
+              </div>
+              <span class="utilization-value"
+                    :style="'color:' + utilizationColorHex"
+                    x-text="utilizationRate.toFixed(1) + '%'"></span>
+            </div>
+            <div class="utilization-track">
+              <div class="utilization-bar"
+                   :style="'width:' + Math.min(utilizationRate, 100) + '%;background:' + utilizationColorHex"></div>
+            </div>
+            <div class="utilization-legend">
+              <span class="utilization-legend-item">
+                <span class="utilization-legend-dot" style="background:#f5222d;"></span>&lt;70% 低
+              </span>
+              <span class="utilization-legend-item">
+                <span class="utilization-legend-dot" style="background:#faad14;"></span>70-85% 中
+              </span>
+              <span class="utilization-legend-item">
+                <span class="utilization-legend-dot" style="background:#52c41a;"></span>&gt;85% 高
+              </span>
+            </div>
+          </div>
+          <div class="empty-state" x-show="!result">
+            <i data-lucide="layout-template" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无排样结果</div>
+            <div class="empty-state-desc">选择场景模板或填写参数后点击"排样计算"</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="git-commit-horizontal"></i>
+            <div class="card-title">工位时间线</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="station-timeline">
+            <template x-for="(st, idx) in stations" :key="idx">
+              <div class="station-item">
+                <div class="station-num" x-text="idx + 1"></div>
+                <div class="station-info">
+                  <div class="station-name" x-text="st.name || ('工位 ' + (idx + 1))"></div>
+                  <div class="station-desc" x-text="st.operation || st.desc || ''"></div>
+                </div>
+              </div>
+            </template>
+            <div class="empty-state" x-show="stations.length === 0">
+              <i data-lucide="git-commit-horizontal" class="empty-state-icon"></i>
+              <div class="empty-state-title">暂无工位</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 相似历史卡片:计算完成后展示相似历史排样记录 -->
+      <div class="card" x-show="result" x-cloak>
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="copy"></i>
+            <div class="card-title">相似历史</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <template x-for="(h, idx) in similarList" :key="h.id || (h.created_at || '') + '_' + idx">
+            <div class="similar-history-item" @click="applySimilar(h)">
+              <div class="similar-history-top">
+                <span class="tag tag-info" x-text="'相似度 ' + (h.score != null ? (h.score * 100).toFixed(0) + '%' : '-')"></span>
+                <span class="similar-history-time" x-text="formatHistoryTime(h.created_at || h.ts)"></span>
+              </div>
+              <div class="similar-history-summary" x-text="summarizeHistory(h.params)"></div>
+            </div>
+          </template>
+          <div class="empty-state" x-show="similarList.length === 0">
+            <i data-lucide="inbox" class="empty-state-icon"></i>
+            <div class="empty-state-desc">暂无相似历史记录</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 固定底部操作栏:[重置][智能推荐][AI 分析][开始排样] -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info">
+      <span x-show="result" class="text-success"><i data-lucide="check-circle"></i> 已生成排样结果</span>
+      <span x-show="!result" class="text-tertiary"><i data-lucide="info"></i> 填写条料参数后开始排样</span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="resetForm()">
+      <i data-lucide="rotate-ccw"></i>重置
+    </button>
+    <button class="btn btn-secondary" @click="smartRecommend()" :disabled="recommendLoading">
+      <i data-lucide="sparkles" x-show="!recommendLoading"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="recommendLoading"></i>
+      <span x-text="recommendLoading ? '推荐中...' : '智能推荐'"></span>
+    </button>
+    <button class="btn btn-secondary" @click="aiAnalyze()">
+      <i data-lucide="brain"></i>AI 分析
+    </button>
+    <button class="btn btn-primary" @click="calculate()" :disabled="loading">
+      <i data-lucide="play" x-show="!loading"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+      <span x-text="loading ? '计算中...' : '开始排样'"></span>
+    </button>
+  </div>
+</section>

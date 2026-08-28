@@ -1,0 +1,993 @@
+<section class="page-container furniture-handbook-page" x-data="furnitureTerminalHandbookPage()" x-cloak
+         @keydown.escape.window="closeDetail()">
+
+  <!-- ==================== 页头 ==================== -->
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="book-open"></i>
+      <div>
+        <h1>小家具专用高速冲压端子选型与设计手册</h1>
+        <div class="page-header-subtitle">
+          <span class="version-tag" x-text="`v${meta.version}`"></span>
+          <span x-text="`${stats.total_series} 系列 · ${stats.total_terminals} 个端子 · ${stats.total_bom_items} 项 BOM`"></span>
+        </div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <div class="search-box">
+        <i data-lucide="search"></i>
+        <input type="text"
+               x-model="searchKeyword"
+               @input.debounce.300ms="onSearch()"
+               placeholder="搜索端子/物料代码/材料/应用..."
+               class="search-input">
+        <button class="search-clear" x-show="searchKeyword" @click="clearSearch()" title="清除">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <button class="btn btn-secondary btn-sm" @click="loadAll()" :disabled="loading">
+        <i data-lucide="refresh-cw" x-show="!loading"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+        <span x-text="loading ? '加载中...' : '刷新'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 适用领域横幅 ==================== -->
+  <div class="applicable-banner" x-show="meta.applicable_fields.length > 0">
+    <i data-lucide="tag"></i>
+    <span class="banner-label">适用领域:</span>
+    <template x-for="field in meta.applicable_fields" :key="field">
+      <span class="banner-tag" x-text="field"></span>
+    </template>
+  </div>
+
+  <!-- ==================== Tab 导航 ==================== -->
+  <nav class="handbook-tabs" role="tablist">
+    <template x-for="(tab, idx) in tabs" :key="tab.key">
+      <button class="handbook-tab"
+              :class="{ active: activeTab === tab.key }"
+              @click="switchTab(tab.key)"
+              role="tab"
+              :aria-selected="activeTab === tab.key"
+              :data-tooltip="tab.desc">
+        <i :data-lucide="tab.icon"></i>
+        <span x-text="tab.label"></span>
+        <span class="tab-count" x-show="tab.count !== null" x-text="tab.count"></span>
+      </button>
+    </template>
+  </nav>
+
+  <!-- ==================== 搜索结果浮层（覆盖 Tab 内容） ==================== -->
+  <div class="search-result-panel" x-show="searchKeyword && searchResults.count > 0" x-cloak>
+    <div class="search-result-header">
+      <i data-lucide="search-check"></i>
+      <span x-text="'搜索 &quot;' + searchKeyword + '&quot;：' + searchResults.count + ' 条结果'"></span>
+      <button class="btn btn-text btn-sm" @click="clearSearch()">
+        <i data-lucide="x"></i>关闭搜索
+      </button>
+    </div>
+    <div class="search-result-body">
+      <!-- 端子结果 -->
+      <div class="search-section" x-show="searchResults.terminals.length > 0">
+        <div class="search-section-title">
+          <i data-lucide="git-branch"></i>
+          <span x-text="`端子 (${searchResults.terminals.length})`"></span>
+        </div>
+        <div class="search-section-items">
+          <template x-for="t in searchResults.terminals" :key="t.name">
+            <div class="search-item" @click="jumpToTerminal(t)">
+              <div class="search-item-name" x-text="t.name"></div>
+              <div class="search-item-meta">
+                <span class="tag tag-info" x-text="t.series_name"></span>
+                <span x-show="t.sub_group" class="tag tag-gray" x-text="t.sub_group"></span>
+                <span x-text="t.material"></span>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <!-- BOM 结果 -->
+      <div class="search-section" x-show="searchResults.bom.length > 0">
+        <div class="search-section-title">
+          <i data-lucide="list-checks"></i>
+          <span x-text="`BOM 物料 (${searchResults.bom.length})`"></span>
+        </div>
+        <div class="search-section-items">
+          <template x-for="b in searchResults.bom" :key="b.code">
+            <div class="search-item" @click="jumpToBom(b)">
+              <div class="search-item-name" x-text="b.name"></div>
+              <div class="search-item-meta">
+                <span class="tag tag-info" x-text="b.code"></span>
+                <span class="tag tag-gray" x-text="b.series"></span>
+                <span x-text="`${b.material} ${b.plating}镀`"></span>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Tab 内容区（独立滚动） ==================== -->
+  <main class="handbook-content">
+
+    <!-- ============== Tab 1: 端子选型（7 大系列） ============== -->
+    <div class="tab-panel" x-show="activeTab === 'series'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">7 大系列端子全名录</span>
+          <span class="tag tag-gray" x-text="`${seriesList.length} 系列`"></span>
+        </div>
+        <div class="toolbar-right">
+          <div class="series-filter">
+            <button class="filter-chip" :class="{ active: seriesFilter === '' }" @click="seriesFilter = ''">全部</button>
+            <template x-for="s in seriesList" :key="s.id">
+              <button class="filter-chip" :class="{ active: seriesFilter === s.id }" @click="seriesFilter = s.id"
+                      x-text="s.id"></button>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系列卡片网格 -->
+      <div class="series-grid">
+        <template x-for="s in filteredSeries" :key="s.id">
+          <div class="series-card" @click="openSeriesDetail(s.id)">
+            <div class="series-card-header">
+              <div class="series-card-id" x-text="s.id"></div>
+              <div class="series-card-title">
+                <div class="series-card-name" x-text="s.name"></div>
+                <div class="series-card-subtitle" x-text="s.subtitle"></div>
+              </div>
+              <i data-lucide="chevron-right" class="series-card-arrow"></i>
+            </div>
+            <div class="series-card-body">
+              <div class="series-card-row">
+                <span class="row-label">插片宽度</span>
+                <span class="row-value" x-text="s.insert_width_mm ? `${s.insert_width_mm} mm` : '—'"></span>
+              </div>
+              <div class="series-card-row">
+                <span class="row-label">线径范围</span>
+                <span class="row-value" x-text="s.wire_range_mm2 || '—'"></span>
+              </div>
+              <div class="series-card-row">
+                <span class="row-label">额定电流</span>
+                <span class="row-value" x-text="s.rated_current_a !== '' ? `${s.rated_current_a} A` : '—'"></span>
+              </div>
+              <div class="series-card-row">
+                <span class="row-label">应用范围</span>
+                <span class="row-value" x-text="s.application_scope || '—'"></span>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- ============== Tab 2: 设计要点 ============== -->
+    <div class="tab-panel" x-show="activeTab === 'design'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">各系列端子详细设计要点</span>
+          <span class="tag tag-gray" x-text="`${designPoints.length} 项`"></span>
+        </div>
+      </div>
+      <div class="design-grid">
+        <template x-for="d in designPoints" :key="d.series_id">
+          <div class="design-card">
+            <div class="design-card-header">
+              <i data-lucide="ruler-dimension-line"></i>
+              <span class="design-card-title" x-text="d.series_name"></span>
+            </div>
+            <div class="design-card-body">
+              <div class="design-key-points" x-show="d.key_points && d.key_points.length > 0">
+                <div class="design-sub-label">设计要点</div>
+                <ul class="design-list">
+                  <template x-for="(p, i) in (d.key_points || [])" :key="i">
+                    <li>
+                      <i data-lucide="check-circle-2" class="list-bullet"></i>
+                      <span x-text="p"></span>
+                    </li>
+                  </template>
+                </ul>
+              </div>
+              <div class="design-dimensions" x-show="d.dimensions">
+                <div class="design-sub-label">关键尺寸</div>
+                <div class="dim-grid">
+                  <template x-for="(val, key) in (d.dimensions || {})" :key="key">
+                    <div class="dim-row">
+                      <span class="dim-label" x-text="dimensionLabel(key)"></span>
+                      <span class="dim-value" x-text="formatDim(val)"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <div class="design-material" x-show="d.material">
+                <div class="design-sub-label">推荐材料</div>
+                <div class="material-text" x-text="d.material"></div>
+              </div>
+              <div class="design-materials" x-show="d.materials && d.materials.length > 0">
+                <div class="design-sub-label">材料与镀层</div>
+                <div class="material-tags">
+                  <template x-for="(m, i) in (d.materials || [])" :key="i">
+                    <div class="material-tag-item">
+                      <span class="material-name" x-text="m.material"></span>
+                      <span class="material-feature" x-text="m.feature"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- ============== Tab 3: 料带排版 ============== -->
+    <div class="tab-panel" x-show="activeTab === 'strip'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">高速冲压料带排版图与设计参数</span>
+          <span class="tag tag-gray" x-text="`${stripLayouts.length} 套排版`"></span>
+        </div>
+      </div>
+      <div class="strip-grid">
+        <template x-for="layout in stripLayouts" :key="layout.id">
+          <div class="strip-card">
+            <div class="strip-card-header">
+              <div class="strip-card-title">
+                <i data-lucide="layout-template"></i>
+                <span x-text="layout.title"></span>
+              </div>
+              <div class="strip-card-meta">
+                <span class="tag tag-info" x-text="`${layout.series} 系列`"></span>
+                <span class="tag tag-gray" x-text="layout.terminal_type"></span>
+              </div>
+            </div>
+            <template x-if="layout.drawing">
+              <div class="strip-drawing-preview" @click="viewDrawing(layout.drawing)">
+                <img :src="layout.drawing.url" :alt="layout.title" class="strip-drawing-img" loading="lazy">
+                <div class="strip-drawing-overlay">
+                  <i data-lucide="zoom-in"></i>
+                  <span>点击查看大图</span>
+                </div>
+              </div>
+            </template>
+            <div class="strip-card-body">
+              <div class="strip-params">
+                <div class="param-row">
+                  <span class="param-label">料带宽度</span>
+                  <span class="param-value" x-text="`${layout.strip_width_mm} mm`"></span>
+                </div>
+                <div class="param-row">
+                  <span class="param-label">料厚</span>
+                  <span class="param-value" x-text="`${layout.thickness_mm} mm`"></span>
+                </div>
+                <div class="param-row">
+                  <span class="param-label">材料</span>
+                  <span class="param-value" x-text="layout.material"></span>
+                </div>
+                <div class="param-row">
+                  <span class="param-label">导正孔</span>
+                  <span class="param-value" x-text="layout.pilot_hole_diameter_mm ? `φ${layout.pilot_hole_diameter_mm} mm` : '—'"></span>
+                </div>
+                <div class="param-row">
+                  <span class="param-label">步距</span>
+                  <span class="param-value" x-text="`${layout.step_distance_mm} mm`"></span>
+                </div>
+              </div>
+              <div class="strip-stations">
+                <div class="stations-label">工位流程</div>
+                <div class="stations-flow">
+                  <template x-for="st in layout.stations" :key="st.station">
+                    <div class="station-node">
+                      <div class="station-num" x-text="st.station"></div>
+                      <div class="station-info">
+                        <div class="station-name" x-text="st.name"></div>
+                        <div class="station-desc" x-text="st.desc"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <div class="strip-key-dims" x-show="layout.key_dimensions">
+                <div class="kd-label">关键尺寸</div>
+                <div class="kd-grid">
+                  <template x-for="(val, key) in (layout.key_dimensions || {})" :key="key">
+                    <div class="kd-row">
+                      <span class="kd-key" x-text="key"></span>
+                      <span class="kd-val" x-text="val"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+              <div class="strip-ascii">
+                <div class="ascii-label">排版示意</div>
+                <pre class="ascii-content" x-text="layout.ascii_layout"></pre>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- ============== Tab 4: 模具材料 ============== -->
+    <div class="tab-panel" x-show="activeTab === 'mold'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">模具材料与热处理建议</span>
+        </div>
+      </div>
+      <div class="mold-sections" x-show="dieMaterials">
+        <!-- 主要零件材料 -->
+        <div class="mold-card">
+          <div class="mold-card-header">
+            <i data-lucide="layers-3"></i>
+            <span>主要零件材料推荐</span>
+          </div>
+          <div class="mold-card-body">
+            <table class="mold-table">
+              <thead>
+                <tr>
+                  <th class="col-part">零件</th>
+                  <th class="col-material">材料</th>
+                  <th class="col-hardness">硬度</th>
+                  <th class="col-applicable">适用</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(item, i) in (dieMaterials.main_parts || [])" :key="i">
+                  <tr>
+                    <td class="col-part" x-text="item.part"></td>
+                    <td class="col-material" x-text="item.material"></td>
+                    <td class="col-hardness" x-text="item.hardness"></td>
+                    <td class="col-applicable" x-text="item.applicable"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 冲裁间隙 -->
+        <div class="mold-card">
+          <div class="mold-card-header">
+            <i data-lucide="move-horizontal"></i>
+            <span>冲裁间隙推荐</span>
+          </div>
+          <div class="mold-card-body">
+            <table class="mold-table">
+              <thead>
+                <tr>
+                  <th>料厚范围</th>
+                  <th>间隙（%t）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(item, i) in (dieMaterials.punching_clearance || [])" :key="i">
+                  <tr>
+                    <td x-text="item.thickness_range"></td>
+                    <td x-text="item.clearance_percent"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+            <div class="mold-tip" x-show="dieMaterials.clearance_example">
+              <i data-lucide="lightbulb"></i>
+              <span x-text="dieMaterials.clearance_example"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 冲压力计算 -->
+        <div class="mold-card" x-show="dieMaterials.punching_force">
+          <div class="mold-card-header">
+            <i data-lucide="zap"></i>
+            <span>冲压力计算</span>
+          </div>
+          <div class="mold-card-body">
+            <div class="formula-box" x-show="dieMaterials.punching_force?.formula">
+              <span class="formula-label">公式</span>
+              <code class="formula-value" x-text="dieMaterials.punching_force?.formula"></code>
+            </div>
+            <div class="formula-grid">
+              <div class="formula-row" x-show="dieMaterials.punching_force?.tau_brass_mpa">
+                <span class="formula-key">黄铜剪切强度 τ</span>
+                <span class="formula-val" x-text="`${dieMaterials.punching_force?.tau_brass_mpa} MPa`"></span>
+              </div>
+              <div class="formula-row" x-show="dieMaterials.punching_force?.example">
+                <span class="formula-key">示例</span>
+                <span class="formula-val" x-text="dieMaterials.punching_force?.example"></span>
+              </div>
+              <div class="formula-row" x-show="dieMaterials.punching_force?.press_recommendation">
+                <span class="formula-key">冲床推荐</span>
+                <span class="formula-val" x-text="dieMaterials.punching_force?.press_recommendation"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 表面处理 -->
+        <div class="mold-card">
+          <div class="mold-card-header">
+            <i data-lucide="sparkles"></i>
+            <span>表面处理建议</span>
+          </div>
+          <div class="mold-card-body">
+            <div class="treatment-grid">
+              <template x-for="(t, i) in (dieMaterials.surface_treatments || [])" :key="i">
+                <div class="treatment-item">
+                  <div class="treatment-name" x-text="t.treatment"></div>
+                  <div class="treatment-purpose" x-text="t.purpose"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== Tab 5: 装配示意 ============== -->
+    <div class="tab-panel" x-show="activeTab === 'assembly'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">端子与护套/电机装配示意</span>
+          <span class="tag tag-gray" x-text="`${assemblies.length} 个场景`"></span>
+        </div>
+      </div>
+      <div class="assembly-grid">
+        <template x-for="a in assemblies" :key="a.id">
+          <div class="assembly-card">
+            <div class="assembly-card-header">
+              <div class="assembly-title-wrap">
+                <i data-lucide="workflow"></i>
+                <div>
+                  <div class="assembly-title" x-text="a.title"></div>
+                  <div class="assembly-scenario" x-text="a.scenario"></div>
+                </div>
+              </div>
+            </div>
+            <div class="assembly-card-body">
+              <ol class="assembly-steps">
+                <template x-for="(step, i) in a.steps" :key="i">
+                  <li class="step-item">
+                    <span class="step-num" x-text="i + 1"></span>
+                    <span class="step-text" x-text="step"></span>
+                  </li>
+                </template>
+              </ol>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- 特殊端子结构（同 Tab 展示） -->
+      <div class="special-design-section">
+        <div class="section-divider">
+          <span>特殊端子结构设计说明</span>
+        </div>
+        <div class="special-grid">
+          <template x-for="s in specialDesigns" :key="s.id">
+            <div class="special-card">
+              <div class="special-card-header">
+                <i data-lucide="git-merge"></i>
+                <span x-text="s.name"></span>
+              </div>
+              <div class="special-card-body">
+                <ul class="special-list">
+                  <template x-for="(p, i) in s.key_points" :key="i">
+                    <li>
+                      <i data-lucide="check-circle-2" class="list-bullet"></i>
+                      <span x-text="p"></span>
+                    </li>
+                  </template>
+                </ul>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============== Tab 6: BOM 物料清单 ============== -->
+    <div class="tab-panel" x-show="activeTab === 'bom'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">全系列完整 BOM 物料清单</span>
+          <span class="tag tag-gray" x-text="`${filteredBom.length} 项`"></span>
+        </div>
+        <div class="toolbar-right">
+          <div class="series-filter">
+            <button class="filter-chip" :class="{ active: bomFilter === '' }" @click="bomFilter = ''">全部</button>
+            <template x-for="chip in bomFilterChips" :key="chip.key">
+              <button class="filter-chip" :class="{ active: bomFilter === chip.key }"
+                      @click="bomFilter = chip.key"
+                      x-text="chip.label"></button>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div class="bom-table-wrap">
+        <table class="bom-table">
+          <thead>
+            <tr>
+              <th class="col-code">物料代码</th>
+              <th class="col-name">名称</th>
+              <th class="col-series">系列</th>
+              <th class="col-gender">公母</th>
+              <th class="col-lock">锁扣</th>
+              <th class="col-material">材料</th>
+              <th class="col-plating">镀层</th>
+              <th class="col-wire">线径</th>
+              <th class="col-insulation">绝缘</th>
+              <th class="col-color">颜色</th>
+              <th class="col-current">温限</th>
+              <th class="col-package">包装</th>
+              <th class="col-housing">护套</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="b in filteredBom" :key="b.code">
+              <tr @click="openBomDetail(b)" class="bom-row">
+                <td class="col-code" x-text="b.code"></td>
+                <td class="col-name" x-text="b.name"></td>
+                <td class="col-series"><span class="tag tag-info" x-text="b.series"></span></td>
+                <td class="col-gender" x-text="b.gender"></td>
+                <td class="col-lock">
+                  <span class="tag" :class="b.lock === '有' ? 'tag-success' : 'tag-gray'" x-text="b.lock"></span>
+                </td>
+                <td class="col-material" x-text="b.material"></td>
+                <td class="col-plating" x-text="b.plating"></td>
+                <td class="col-wire" x-text="b.wire_range"></td>
+                <td class="col-insulation" x-text="b.insulation"></td>
+                <td class="col-color">
+                  <span class="color-dot" :class="colorClass(b.color)" x-show="b.color && b.color !== '-'"></span>
+                  <span x-text="b.color"></span>
+                </td>
+                <td class="col-current" x-text="`${b.max_temp}°C`"></td>
+                <td class="col-package" x-text="b.package"></td>
+                <td class="col-housing" x-text="b.housing"></td>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ============== Tab 7: 系统拓扑 ============== -->
+    <div class="tab-panel" x-show="activeTab === 'topology'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">智能小家具系统级连接拓扑</span>
+          <span class="tag tag-info" x-show="topology.scenario" x-text="topology.scenario"></span>
+        </div>
+      </div>
+      <div class="topology-container" x-show="topology.hierarchy">
+        <template x-for="node in (topology.hierarchy || [])" :key="node.level">
+          <div class="topology-level">
+            <div class="level-header">
+              <div class="level-num" x-text="`L${node.level}`"></div>
+              <div class="level-title" x-text="node.title"></div>
+            </div>
+            <div class="level-body">
+              <div class="level-desc" x-text="node.description"></div>
+              <div class="level-terminals" x-show="node.terminals && node.terminals.length > 0">
+                <span class="terminals-label">涉及端子:</span>
+                <template x-for="t in (node.terminals || [])" :key="t">
+                  <span class="terminal-tag" x-text="t"></span>
+                </template>
+              </div>
+              <div class="level-outputs" x-show="node.sub_outputs && node.sub_outputs.length > 0">
+                <template x-for="out in (node.sub_outputs || [])" :key="out.output">
+                  <div class="output-item">
+                    <div class="output-header">
+                      <span class="output-name" x-text="out.output"></span>
+                      <span class="output-desc" x-text="out.description"></span>
+                    </div>
+                    <div class="output-terminals">
+                      <template x-for="t in (out.terminals || [])" :key="t">
+                        <span class="terminal-tag" x-text="t"></span>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- ============== Tab 8: 质量标准 ============== -->
+    <div class="tab-panel" x-show="activeTab === 'quality'" x-cloak>
+      <div class="tab-panel-toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title">压接质量标准与常见问题</span>
+        </div>
+      </div>
+      <div class="quality-sections">
+        <!-- 质量标准 -->
+        <div class="quality-card">
+          <div class="quality-card-header">
+            <i data-lucide="badge-check"></i>
+            <span>压接质量标准</span>
+            <span class="tag tag-gray" x-text="`${quality.standards?.length || 0} 项`"></span>
+          </div>
+          <div class="quality-card-body">
+            <table class="quality-table">
+              <thead>
+                <tr>
+                  <th class="col-item">检测项</th>
+                  <th class="col-standard">标准要求</th>
+                  <th class="col-method">检测方法</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="(s, i) in (quality.standards || [])" :key="i">
+                  <tr>
+                    <td class="col-item" x-text="s.item"></td>
+                    <td class="col-standard" x-text="s.standard"></td>
+                    <td class="col-method"><span class="tag tag-info" x-text="s.method"></span></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 常见问题 -->
+        <div class="quality-card">
+          <div class="quality-card-header">
+            <i data-lucide="alert-triangle"></i>
+            <span>常见问题与解决方案</span>
+            <span class="tag tag-gray" x-text="`${quality.common_issues?.length || 0} 项`"></span>
+          </div>
+          <div class="quality-card-body">
+            <div class="issues-grid">
+              <template x-for="(issue, i) in (quality.common_issues || [])" :key="i">
+                <div class="issue-card">
+                  <div class="issue-header">
+                    <i data-lucide="alert-circle"></i>
+                    <span class="issue-name" x-text="issue.issue"></span>
+                  </div>
+                  <div class="issue-body">
+                    <div class="issue-row">
+                      <span class="issue-label">原因</span>
+                      <span class="issue-value" x-text="issue.cause"></span>
+                    </div>
+                    <div class="issue-row">
+                      <span class="issue-label">解决</span>
+                      <span class="issue-value solution" x-text="issue.solution"></span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 章节目录（首屏引导，非独立 Tab） -->
+    <div class="tab-panel" x-show="activeTab === 'chapters'" x-cloak>
+      <div class="chapters-grid">
+        <template x-for="(ch, i) in meta.chapters" :key="i">
+          <div class="chapter-card" @click="jumpToChapter(i)">
+            <div class="chapter-num" x-text="`第 ${i + 1} 章`"></div>
+            <div class="chapter-title" x-text="ch"></div>
+            <i data-lucide="arrow-right" class="chapter-arrow"></i>
+          </div>
+        </template>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== 系列详情抽屉 ==================== -->
+  <div class="detail-drawer-backdrop"
+       x-show="detailOpen"
+       x-cloak
+       x-transition.opacity
+       @click="closeDetail()"></div>
+
+  <aside class="detail-drawer"
+         x-show="detailOpen"
+         x-cloak
+         x-transition:enter="detail-enter"
+         x-transition:enter-start="detail-enter-start"
+         x-transition:enter-end="detail-enter-end"
+         x-transition:leave="detail-leave"
+         x-transition:leave-start="detail-leave-start"
+         x-transition:leave-end="detail-leave-end">
+
+    <template x-if="detailData">
+      <div class="detail-content">
+        <!-- 抽屉头 -->
+        <div class="detail-header">
+          <div class="detail-header-title">
+            <div class="detail-icon">
+              <i :data-lucide="detailType === 'series' ? 'layers' : 'package'"></i>
+            </div>
+            <div class="detail-title-text">
+              <h2 x-text="detailData.name || detailData.code"></h2>
+              <div class="detail-breadcrumb">
+                <span class="breadcrumb-item" x-text="detailType === 'series' ? detailData.subtitle : detailData.series"></span>
+                <i data-lucide="chevron-right" class="breadcrumb-sep"></i>
+                <span class="breadcrumb-item current" x-text="detailData.name || detailData.code"></span>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-icon btn-ghost" @click="closeDetail()" title="关闭 (Esc)">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <!-- 抽屉体 -->
+        <div class="detail-body">
+          <!-- 系列详情 -->
+          <template x-if="detailType === 'series'">
+            <div>
+              <div class="detail-section">
+                <div class="detail-section-title">
+                  <i data-lucide="info"></i><span>系列概览</span>
+                </div>
+                <div class="detail-section-body">
+                  <div class="detail-row">
+                    <span class="detail-label">插片宽度</span>
+                    <span class="detail-value" x-text="detailData.insert_width_mm ? `${detailData.insert_width_mm} mm` : '—'"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">线径范围</span>
+                    <span class="detail-value" x-text="detailData.wire_range_mm2 || '—'"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">额定电流</span>
+                    <span class="detail-value" x-text="detailData.rated_current_a !== '' ? `${detailData.rated_current_a} A` : '—'"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">应用范围</span>
+                    <span class="detail-value" x-text="detailData.application_scope || '—'"></span>
+                  </div>
+                </div>
+              </div>
+
+              <template x-if="detailData.drawings && detailData.drawings.length">
+                <div class="detail-section">
+                  <div class="detail-section-title">
+                    <i data-lucide="image"></i>
+                    <span>端子图纸</span>
+                    <span class="tag tag-gray" x-text="`${detailData.drawings.length} 张`"></span>
+                    <button class="btn btn-primary btn-sm" style="margin-left:auto;padding:4px 10px;font-size:11px;" @click="goToDrawingLibrary(detailData)">
+                      <i data-lucide="external-link" style="width:12px;height:12px;"></i>
+                      图纸库
+                    </button>
+                  </div>
+                  <div class="detail-section-body">
+                    <div class="drawing-grid">
+                      <template x-for="(d, i) in detailData.drawings" :key="i">
+                        <div class="drawing-card" @click="viewDrawing(d)">
+                          <div class="drawing-preview">
+                            <img :src="d.url" :alt="d.name" class="drawing-img" loading="lazy">
+                          </div>
+                          <div class="drawing-info">
+                            <div class="drawing-name" x-text="d.name"></div>
+                            <div class="drawing-desc" x-text="d.description"></div>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </template>
+
+              <!-- 子分组（250 系列） -->
+              <template x-if="detailData && detailData.sub_groups && detailData.sub_groups.length > 0">
+                <div>
+                  <template x-for="(group, gKey) in (detailData.sub_groups || [])" :key="gKey">
+                    <div class="detail-section">
+                      <div class="detail-section-title">
+                        <i data-lucide="folder-tree"></i>
+                        <span x-text="group.label"></span>
+                        <span class="tag tag-gray" x-text="`${group.terminals.length} 个`"></span>
+                      </div>
+                      <div class="detail-section-body">
+                        <div class="terminal-mini-list">
+                          <template x-for="(t, i) in group.terminals" :key="i">
+                            <div class="terminal-mini-card">
+                              <div class="tmc-name" x-text="t.name"></div>
+                              <div class="tmc-meta">
+                                <span class="tag tag-info" x-text="t.rated_current"></span>
+                                <span x-text="t.material"></span>
+                              </div>
+                              <div class="tmc-purpose" x-text="t.purpose"></div>
+                              <div class="tmc-app">
+                                <i data-lucide="map-pin"></i>
+                                <span x-text="t.typical_app"></span>
+                              </div>
+                            </div>
+                          </template>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </template>
+
+              <!-- 普通系列端子列表 -->
+              <template x-if="!detailData.sub_groups && detailData.terminals">
+                <div class="detail-section">
+                  <div class="detail-section-title">
+                    <i data-lucide="list"></i>
+                    <span>端子列表</span>
+                    <span class="tag tag-gray" x-text="`${detailData.terminals.length} 个`"></span>
+                  </div>
+                  <div class="detail-section-body">
+                    <div class="terminal-mini-list">
+                      <template x-for="(t, i) in detailData.terminals" :key="i">
+                        <div class="terminal-mini-card">
+                          <div class="tmc-name" x-text="t.name"></div>
+                          <div class="tmc-meta">
+                            <span class="tag tag-info" x-text="t.rated_current"></span>
+                            <span x-text="t.material"></span>
+                          </div>
+                          <div class="tmc-purpose" x-text="t.purpose"></div>
+                          <div class="tmc-app">
+                            <i data-lucide="map-pin"></i>
+                            <span x-text="t.typical_app"></span>
+                          </div>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- BOM 详情 -->
+          <template x-if="detailType === 'bom'">
+            <div>
+              <div class="detail-section">
+                <div class="detail-section-title">
+                  <i data-lucide="info"></i><span>物料基础信息</span>
+                </div>
+                <div class="detail-section-body">
+                  <div class="detail-row">
+                    <span class="detail-label">物料代码</span>
+                    <span class="detail-value mono" x-text="detailData.code"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">名称</span>
+                    <span class="detail-value" x-text="detailData.name"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">系列</span>
+                    <span class="detail-value"><span class="tag tag-info" x-text="detailData.series"></span></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">公母</span>
+                    <span class="detail-value" x-text="detailData.gender"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">锁扣</span>
+                    <span class="detail-value" x-text="detailData.lock"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="detail-section">
+                <div class="detail-section-title">
+                  <i data-lucide="settings-2"></i><span>材料与工艺</span>
+                </div>
+                <div class="detail-section-body">
+                  <div class="detail-row">
+                    <span class="detail-label">基材</span>
+                    <span class="detail-value" x-text="detailData.material"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">镀层</span>
+                    <span class="detail-value" x-text="detailData.plating"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">线径</span>
+                    <span class="detail-value" x-text="detailData.wire_range"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">料厚</span>
+                    <span class="detail-value" x-text="detailData.thickness"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">认证</span>
+                    <span class="detail-value" x-text="detailData.cert"></span>
+                  </div>
+                </div>
+              </div>
+              <div class="detail-section">
+                <div class="detail-section-title">
+                  <i data-lucide="package"></i><span>绝缘与包装</span>
+                </div>
+                <div class="detail-section-body">
+                  <div class="detail-row">
+                    <span class="detail-label">绝缘方式</span>
+                    <span class="detail-value" x-text="detailData.insulation"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">颜色</span>
+                    <span class="detail-value">
+                      <span class="color-dot" :class="colorClass(detailData.color)" x-show="detailData.color && detailData.color !== '-'"></span>
+                      <span x-text="detailData.color"></span>
+                    </span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">耐温</span>
+                    <span class="detail-value" x-text="`${detailData.max_temp}°C`"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">包装</span>
+                    <span class="detail-value" x-text="detailData.package"></span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="detail-label">配套护套</span>
+                    <span class="detail-value mono" x-text="detailData.housing"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+
+        <!-- 抽屉底部 -->
+        <div class="detail-footer">
+          <button class="btn btn-secondary btn-sm" @click="closeDetail()">
+            <i data-lucide="x"></i>关闭
+          </button>
+          <button class="btn btn-primary btn-sm" @click="useInDesign()" x-show="detailType === 'bom'">
+            <i data-lucide="wand-sparkles"></i>用此物料设计
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <!-- 加载状态 -->
+    <div class="detail-loading" x-show="detailOpen && !detailData">
+      <div class="spinner spinner-lg"></div>
+      <span>加载详情...</span>
+    </div>
+  </aside>
+
+  <!-- ============ 图纸查看器模态框 ============ -->
+  <div class="drawing-viewer-backdrop"
+       x-show="drawingViewerOpen"
+       x-cloak
+       x-transition.opacity
+       @click="closeDrawingViewer()"></div>
+
+  <div class="drawing-viewer-modal"
+       x-show="drawingViewerOpen"
+       x-cloak
+       x-transition:enter="drawing-viewer-enter"
+       x-transition:enter-start="drawing-viewer-enter-start"
+       x-transition:enter-end="drawing-viewer-enter-end"
+       x-transition:leave="drawing-viewer-leave"
+       x-transition:leave-start="drawing-viewer-leave-start"
+       x-transition:leave-end="drawing-viewer-leave-end"
+       @keydown.escape.window="closeDrawingViewer()">
+    <template x-if="drawingViewerData">
+      <div class="drawing-viewer-content">
+        <div class="drawing-viewer-header">
+          <div>
+            <h3 x-text="drawingViewerData.name"></h3>
+            <p x-text="drawingViewerData.description"></p>
+          </div>
+          <button class="btn btn-icon btn-ghost" @click="closeDrawingViewer()" title="关闭 (Esc)">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="drawing-viewer-body">
+          <img :src="drawingViewerData.url" :alt="drawingViewerData.name" class="drawing-viewer-img">
+        </div>
+      </div>
+    </template>
+  </div>
+
+</section>

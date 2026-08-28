@@ -1,0 +1,42 @@
+# ============================================================
+# 任务八：生产依赖清单（pip-tools 输入）
+# ------------------------------------------------------------
+# 这是「顶层直接依赖」声明文件，仅列出项目代码直接 import 的包。
+# 用 pip-tools 生成锁定版本的 requirements.txt：
+#
+#   pip-compile requirements.in
+#
+# 安装锁定版本：
+#   pip-sync requirements.txt
+#   # 或 pip install -r requirements.txt
+#
+# 注意：只添加项目代码中直接 import 的包
+#       传递依赖由 pip-compile 自动解析并锁定
+# ============================================================
+
+# Web 桌面版核心
+flask>=3.0.0
+pywebview>=5.0.0
+werkzeug>=3.0.0
+
+# 计算与数据处理
+numpy>=1.24.0
+scipy>=1.10.0
+pandas>=2.0.0
+httpx>=0.25.0
+shapely>=2.0.0
+
+# CAD/图纸
+ezdxf>=1.1.0
+PyMuPDF>=1.23.0
+Pillow>=12.3.0  # 安全基线（PYSEC-2026-2253..2257/3451..3453）
+
+# 文档导出
+openpyxl>=3.1.0
+fpdf2>=2.7.0
+python-docx>=0.8.11
+reportlab>=4.0.0
+
+# 安全/配置
+cryptography>=41.0.0
+PyYAML>=6.0

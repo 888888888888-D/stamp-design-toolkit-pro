@@ -1,0 +1,375 @@
+<section class="page-container" x-data="drawingManagementPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="file-image"></i>
+      <div>
+        <h1>图纸管理</h1>
+        <div class="page-header-subtitle">智能分类 · 版本对比 · AI 审图 · 上传/预览/下载</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="loadDrawings()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+      <button class="btn btn-primary btn-sm" @click="$refs.fileInput.click()">
+        <i data-lucide="upload"></i>上传图纸
+      </button>
+      <input type="file" x-ref="fileInput" multiple accept=".dxf,.dwg,.pdf,.png,.jpg" class="hidden" @change="uploadFiles($event)">
+    </div>
+  </div>
+
+  <!-- 智能场景模板栏 -->
+  <div class="scene-bar smart-scene-bar" x-show="scenes.length > 0">
+    <template x-for="sc in scenes" :key="sc.key">
+      <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+        <div class="scene-card-header">
+          <i :data-lucide="sc.icon"></i>
+          <div class="scene-card-name" x-text="sc.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="sc.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近使用历史芯片 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近查看</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.name || ('图纸 #' + it.params.id)"></span>
+          <span class="chip-summary" x-text="it.params.category || ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 筛选栏 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="form-section-title" style="margin-bottom: 8px;">
+        <i data-lucide="filter" class="form-section-icon"></i>
+        <span>智能分类筛选</span>
+      </div>
+      <div class="radio-card-group" style="margin-bottom: 12px;">
+        <template x-for="cat in categories" :key="cat.value">
+          <label class="radio-card" :class="{ active: category === cat.value }" @click="pickCategory(cat.value)">
+            <input type="radio" name="dwgCategory" :value="cat.value" x-model="category" style="display:none;">
+            <div class="radio-card-icon"><i :data-lucide="cat.icon"></i></div>
+            <div class="radio-card-text">
+              <div class="radio-card-title" x-text="cat.label"></div>
+              <div class="radio-card-desc" x-text="cat.desc"></div>
+            </div>
+          </label>
+        </template>
+      </div>
+      <div class="filter-bar">
+        <input type="text" class="form-input flex-1" x-model="keyword" placeholder="搜索图纸名称..." @input="search()">
+        <button class="btn btn-secondary btn-sm" @click="batchClassify()" :disabled="drawings.length === 0">
+          <i data-lucide="wand-2"></i>一键自动分类
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图纸列表 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="list"></i>
+        <div class="card-title">图纸列表</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-secondary btn-sm" @click="openVersionCompare()" :disabled="versionCompareSet.size < 2">
+          <i data-lucide="git-compare"></i>版本对比(<span x-text="versionCompareSet.size"></span>)
+        </button>
+        <div class="view-switcher">
+          <button class="view-switcher-btn" :class="{ active: viewMode === 'grid' }" @click="viewMode = 'grid'" title="网格视图">
+            <i data-lucide="grid-3x3"></i>
+          </button>
+          <button class="view-switcher-btn" :class="{ active: viewMode === 'table' }" @click="viewMode = 'table'" title="表格视图">
+            <i data-lucide="table"></i>
+          </button>
+        </div>
+        <span class="badge badge-brand" x-text="drawings.length + ' 张'"></span>
+      </div>
+    </div>
+
+    <!-- 4 列缩略图网格视图（默认） -->
+    <div class="card-body" x-show="viewMode === 'grid'">
+      <div class="drawing-grid">
+        <template x-for="(d, dIdx) in drawings" :key="d.id || dIdx">
+          <div class="drawing-card" :class="{ 'is-compare': versionCompareSet.has(d.id) }" @click="viewDetail(d)">
+            <div class="drawing-thumb">
+              <div class="drawing-thumb-icon">
+                <i :data-lucide="formatIcon(d.name || d.filename)"></i>
+              </div>
+              <span class="drawing-format-tag" :class="formatTagClass(d.name || d.filename)" x-text="formatTag(d.name || d.filename)"></span>
+              <!-- 悬浮操作按钮 -->
+              <div class="drawing-thumb-overlay">
+                <button class="btn btn-icon btn-sm" @click.stop="previewDrawing(d)" title="预览"><i data-lucide="image"></i></button>
+                <button class="btn btn-icon btn-sm" @click.stop="aiReview(d)" title="AI 审图"><i data-lucide="sparkles"></i></button>
+                <button class="btn btn-icon btn-sm" @click.stop="downloadDrawing(d)" title="下载"><i data-lucide="download"></i></button>
+                <button class="btn btn-icon btn-sm" @click.stop="classifyDrawing(d)" title="自动分类"><i data-lucide="tag"></i></button>
+                <button class="btn btn-icon btn-sm" @click.stop="deleteDrawing(d)" title="删除"><i data-lucide="trash-2"></i></button>
+              </div>
+              <!-- 版本对比按钮 -->
+              <button class="drawing-compare-btn" :class="{ active: versionCompareSet.has(d.id) }" @click.stop="toggleVersionCompare(d)" :title="versionCompareSet.has(d.id) ? '移除对比' : '加入版本对比'">
+                <i :data-lucide="versionCompareSet.has(d.id) ? 'check-square' : 'square'"></i>
+              </button>
+            </div>
+            <div class="drawing-card-body">
+              <div class="drawing-card-name" x-text="d.name || d.filename || ('图纸 #' + d.id)"></div>
+              <div class="drawing-card-meta">
+                <span class="tag tag-info" x-text="d.category || '未分类'"></span>
+                <span class="badge" x-text="'v' + (d.version || '1.0')"></span>
+              </div>
+              <div class="drawing-card-info">
+                <span x-text="formatSize(d.size || d.file_size)"></span>
+                <span x-text="formatTime(d.created_at || d.uploaded_at)"></span>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+      <div class="empty-state" x-show="drawings.length === 0">
+        <i data-lucide="file-image" class="empty-state-icon"></i>
+        <div class="empty-state-title">暂无图纸</div>
+        <div class="empty-state-desc">点击"上传图纸"添加</div>
+      </div>
+    </div>
+
+    <!-- 表格视图 -->
+    <div class="data-table" x-show="viewMode === 'table'">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 36px;"></th>
+            <th>名称</th>
+            <th>分类</th>
+            <th>版本</th>
+            <th>大小</th>
+            <th>上传时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="(d, dIdx) in drawings" :key="d.id || dIdx">
+            <tr :class="{ 'row-compare': versionCompareSet.has(d.id) }">
+              <td><input type="checkbox" :checked="versionCompareSet.has(d.id)" @click.stop @change="toggleVersionCompare(d)"></td>
+              <td x-text="d.name || d.filename || ('图纸 #' + d.id)"></td>
+              <td><span class="tag tag-info" x-text="d.category || '未分类'"></span></td>
+              <td><span class="badge" x-text="'v' + (d.version || '1.0')"></span></td>
+              <td x-text="formatSize(d.size || d.file_size)"></td>
+              <td x-text="formatTime(d.created_at || d.uploaded_at)"></td>
+              <td>
+                <div class="table-actions">
+                  <button class="btn btn-icon btn-sm" @click="viewDetail(d)" title="详情"><i data-lucide="eye"></i></button>
+                  <button class="btn btn-icon btn-sm" @click="previewDrawing(d)" title="预览"><i data-lucide="image"></i></button>
+                  <button class="btn btn-icon btn-sm" @click="aiReview(d)" title="AI 审图"><i data-lucide="sparkles"></i></button>
+                  <button class="btn btn-icon btn-sm" @click="downloadDrawing(d)" title="下载"><i data-lucide="download"></i></button>
+                  <button class="btn btn-icon btn-sm" @click="classifyDrawing(d)" title="自动分类"><i data-lucide="tag"></i></button>
+                  <button class="btn btn-icon btn-sm" @click="deleteDrawing(d)" title="删除"><i data-lucide="trash-2"></i></button>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state" x-show="drawings.length === 0">
+        <i data-lucide="file-image" class="empty-state-icon"></i>
+        <div class="empty-state-title">暂无图纸</div>
+        <div class="empty-state-desc">点击"上传图纸"添加</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情抽屉 -->
+  <div class="drawer-overlay" x-show="drawerOpen" @click="drawerOpen = false" x-cloak></div>
+  <div class="drawer" x-show="drawerOpen" x-cloak :class="{ open: drawerOpen }">
+    <div class="drawer-header">
+      <div class="drawer-title">图纸详情</div>
+      <button class="btn btn-icon" @click="drawerOpen = false"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body">
+      <template x-if="selected">
+        <div>
+          <div class="detail-section">
+            <div class="detail-label">名称</div>
+            <div class="detail-value" x-text="selected.name || selected.filename"></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">分类</div>
+            <div class="detail-value"><span class="tag tag-info" x-text="selected.category || '未分类'"></span></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">当前版本</div>
+            <div class="detail-value"><span class="badge" x-text="'v' + (selected.version || '1.0')"></span></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">大小</div>
+            <div class="detail-value" x-text="formatSize(selected.size || selected.file_size)"></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">上传时间</div>
+            <div class="detail-value" x-text="formatTime(selected.created_at || selected.uploaded_at)"></div>
+          </div>
+
+          <div class="detail-section">
+            <div class="detail-label">版本历史</div>
+            <div class="version-list">
+              <template x-for="(v, vIdx) in versions" :key="v.id || vIdx">
+                <div class="version-item">
+                  <span class="badge" x-text="'v' + (v.version || '?')"></span>
+                  <span x-text="v.comment || ''"></span>
+                  <span class="version-time" x-text="formatTime(v.created_at)"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <div class="bottom-action-bar">
+            <div class="action-bar-info"><i data-lucide="file-text"></i> 图纸详情</div>
+            <div class="action-bar-spacer"></div>
+            <button class="btn btn-secondary btn-sm" @click="aiReview(selected)">
+              <i data-lucide="sparkles"></i>AI 审图
+            </button>
+            <button class="btn btn-secondary btn-sm" @click="downloadDrawing(selected)">
+              <i data-lucide="download"></i>下载
+            </button>
+            <button class="btn btn-primary btn-sm" @click="addVersion(selected)">
+              <i data-lucide="plus"></i>添加版本
+            </button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- 版本对比弹窗 -->
+  <div class="modal-overlay" x-show="compareModal" x-cloak @click.self="compareModal = false">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="git-compare"></i>
+          <span>图纸版本对比</span>
+        </div>
+        <button class="modal-close" @click="compareModal = false"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="compare-hint" x-show="compareResult.hint" x-text="compareResult.hint"></div>
+        <div class="compare-ranking" x-show="compareResult.items && compareResult.items.length > 0">
+          <div class="compare-ranking-title">参与对比的图纸:</div>
+          <div class="compare-ranking-list">
+            <template x-for="(it, idx) in compareResult.items" :key="it.id || idx">
+              <div class="compare-ranking-item">
+                <span class="rank-no" x-text="'#' + (idx + 1)"></span>
+                <span class="rank-name" x-text="it.name || ('图纸 #' + it.id)"></span>
+                <span class="rank-score" x-text="'v' + (it.version || '1.0')"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+        <div class="data-table" x-show="compareResult.items && compareResult.items.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>属性</th>
+                <template x-for="it in compareResult.items" :key="it.id">
+                  <th x-text="it.name || ('图纸 #' + it.id)"></th>
+                </template>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>分类</td>
+                <template x-for="it in compareResult.items" :key="it.id + 'cat'">
+                  <td x-text="it.category || '-'"></td>
+                </template>
+              </tr>
+              <tr>
+                <td>版本</td>
+                <template x-for="it in compareResult.items" :key="it.id + 'ver'">
+                  <td x-text="'v' + (it.version || '1.0')"></td>
+                </template>
+              </tr>
+              <tr>
+                <td>大小</td>
+                <template x-for="it in compareResult.items" :key="it.id + 'size'">
+                  <td x-text="formatSize(it.size || it.file_size)"></td>
+                </template>
+              </tr>
+              <tr>
+                <td>上传时间</td>
+                <template x-for="it in compareResult.items" :key="it.id + 'time'">
+                  <td x-text="formatTime(it.created_at || it.uploaded_at)"></td>
+                </template>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty-state" x-show="!compareResult.items || compareResult.items.length === 0">
+          <i data-lucide="git-compare" class="empty-state-icon"></i>
+          <div class="empty-state-title">请选择至少 2 张图纸进行对比</div>
+          <div class="empty-state-desc">在图纸卡片左上角点击对比按钮</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="clearVersionCompare()">清空选择</button>
+        <button class="btn btn-primary" @click="compareModal = false">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI 审图弹窗 -->
+  <div class="modal-overlay" x-show="aiReviewModal" x-cloak @click.self="aiReviewModal = false">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="sparkles"></i>
+          <span>AI 审图结果</span>
+        </div>
+        <button class="modal-close" @click="aiReviewModal = false"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="compare-hint" x-show="aiReviewResult.summary" x-text="aiReviewResult.summary"></div>
+        <div class="empty-state" x-show="aiReviewLoading">
+          <i data-lucide="loader" class="empty-state-icon" style="animation: spin 1s linear infinite;"></i>
+          <div class="empty-state-title">AI 正在分析图纸...</div>
+        </div>
+        <template x-for="(grp, gIdx) in aiReviewResult.review_items" :key="gIdx">
+          <div class="ai-review-group">
+            <div class="ai-review-group-title" x-text="grp.category"></div>
+            <div class="ai-review-items">
+              <template x-for="(item, iIdx) in grp.items" :key="gIdx + '-' + iIdx">
+                <div class="ai-review-item" :class="'level-' + (item.ok ? 'success' : item.severity)">
+                  <div class="ai-review-icon">
+                    <i :data-lucide="item.ok ? 'check-circle' : 'alert-triangle'"></i>
+                  </div>
+                  <div class="ai-review-body">
+                    <div class="ai-review-check" x-text="item.check"></div>
+                    <div class="ai-review-hint" x-show="item.hint" x-text="item.hint || ''"></div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </template>
+        <div class="ai-review-hint" x-show="aiReviewResult.hint" x-text="aiReviewResult.hint"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="askAIAboutDrawing()">
+          <i data-lucide="message-circle"></i>问 AI 详情
+        </button>
+        <button class="btn btn-primary" @click="aiReviewModal = false">关闭</button>
+      </div>
+    </div>
+  </div>
+</section>

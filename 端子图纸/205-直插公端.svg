@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300">
+  <defs>
+    <style>
+      .dim-line { stroke: #333; stroke-width: 1; fill: none; }
+      .dim-text { font-family: Arial, sans-serif; font-size: 12px; fill: #333; }
+      .main-line { stroke: #1a1a2e; stroke-width: 2; fill: #e8e8e8; }
+      .center-line { stroke: #d62828; stroke-width: 0.8; stroke-dasharray: 8,4; fill: none; }
+      .title-text { font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; fill: #1a1a2e; }
+      .label-text { font-family: Arial, sans-serif; font-size: 11px; fill: #333; }
+    </style>
+  </defs>
+
+  <rect x="10" y="10" width="580" height="280" fill="#fafafa" stroke="#ccc" stroke-width="1"/>
+  <text x="300" y="35" text-anchor="middle" class="title-text">小家具专用 205 直插公端（5.2mm系列 · 欧规）</text>
+  <text x="300" y="55" text-anchor="middle" class="label-text">材质：黄铜镀锡 | 料厚：0.35mm | 额定电流：12A | 适配欧规5.2mm护套</text>
+
+  <line x1="50" y1="150" x2="550" y2="150" class="center-line"/>
+
+  <path d="M 80 147.4 L 200 147.4 L 200 138 L 290 138 L 290 130 L 360 115 L 400 115 L 400 150 L 400 185 L 360 185 L 290 170 L 290 162 L 200 162 L 200 152.6 L 80 152.6 Z" 
+        class="main-line" stroke="#1a1a2e" fill="#d4d4d4"/>
+
+  <path d="M 80 147.4 L 115 147.4 L 115 143 L 210 143 L 210 138 L 270 134 L 300 132 L 320 132 L 320 150 L 320 168 L 300 168 L 270 166 L 210 162 L 210 157 L 115 157 L 115 152.6 L 80 152.6 Z" 
+        stroke="#1a1a2e" stroke-width="1.5" fill="#b8b8b8"/>
+
+  <rect x="250" y="140" width="110" height="20" fill="#e67e22" opacity="0.2" stroke="#e67e22" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="305" y="178" text-anchor="middle" class="label-text" fill="#e67e22">PVC预绝缘(红/蓝)</text>
+
+  <line x1="200" y1="85" x2="400" y2="85" class="dim-line"/>
+  <line x1="200" y1="80" x2="200" y2="90" class="dim-line"/>
+  <line x1="400" y1="80" x2="400" y2="90" class="dim-line"/>
+  <text x="300" y="77" text-anchor="middle" class="dim-text">插片长 20.0mm</text>
+
+  <line x1="60" y1="138" x2="60" y2="162" class="dim-line"/>
+  <line x1="55" y1="138" x2="65" y2="138" class="dim-line"/>
+  <line x1="55" y1="162" x2="65" y2="162" class="dim-line"/>
+  <text x="35" y="153" text-anchor="middle" class="dim-text" transform="rotate(-90, 35, 150)">5.2mm</text>
+
+  <line x1="420" y1="115" x2="420" y2="185" class="dim-line"/>
+  <line x1="415" y1="115" x2="425" y2="115" class="dim-line"/>
+  <line x1="415" y1="185" x2="425" y2="185" class="dim-line"/>
+  <text x="445" y="153" text-anchor="middle" class="dim-text" transform="rotate(90, 445, 150)">7.0mm</text>
+
+  <line x1="100" y1="195" x2="210" y2="195" class="dim-line"/>
+  <line x1="100" y1="190" x2="100" y2="200" class="dim-line"/>
+  <line x1="210" y1="190" x2="210" y2="200" class="dim-line"/>
+  <text x="155" y="213" text-anchor="middle" class="dim-text">线芯槽 2.0mm</text>
+
+  <line x1="210" y1="195" x2="290" y2="195" class="dim-line"/>
+  <line x1="210" y1="190" x2="210" y2="200" class="dim-line"/>
+  <line x1="290" y1="190" x2="290" y2="200" class="dim-line"/>
+  <text x="250" y="213" text-anchor="middle" class="dim-text">绝缘槽 3.2mm</text>
+
+  <line x1="350" y1="190" x2="350" y2="205" class="dim-line"/>
+  <text x="350" y="220" text-anchor="middle" class="dim-text">R1.0头部倒角</text>
+
+  <rect x="460" y="220" width="120" height="60" fill="#fff" stroke="#999" stroke-width="0.5"/>
+  <text x="520" y="238" text-anchor="middle" class="label-text" font-weight="bold">技术要求</text>
+  <text x="470" y="255" class="label-text">1. 插片宽5.2±0.05mm</text>
+  <text x="470" y="270" class="label-text">2. 符合EN 60998</text>
+  <text x="470" y="285" class="label-text">3. 镀锡3-5μm</text>
+
+  <text x="260" y="270" text-anchor="middle" class="label-text">比例 2:1 | 代号 TR-205-MP-Sn-1.5</text>
+</svg>

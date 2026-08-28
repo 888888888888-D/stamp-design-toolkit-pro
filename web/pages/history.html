@@ -1,0 +1,399 @@
+<section class="page-container" x-data="historyPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="history"></i>
+      <div>
+        <h1>历史记录</h1>
+        <div class="page-header-subtitle">趋势 · 频率 · 时间分布 · 常用材料</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="refresh()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="exportHistory()">
+        <i data-lucide="download"></i>导出历史
+      </button>
+      <button class="btn btn-danger-text btn-sm" @click="clearHistory()">
+        <i data-lucide="trash-2"></i>清空
+      </button>
+    </div>
+  </div>
+
+  <!-- 上:图表区 -->
+  <div class="chart-grid-3">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="trending-up"></i>
+          <div class="card-title">活动趋势</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <canvas x-ref="trendCanvas" height="160"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="bar-chart-3"></i>
+          <div class="card-title">计算频率</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <canvas x-ref="freqCanvas" height="160"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="clock"></i>
+          <div class="card-title">时间分布</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <canvas x-ref="timeCanvas" height="160"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 顶部筛选栏（设计文档页面13） -->
+  <div class="card">
+    <div class="card-body">
+      <!-- 视图 Tab：全部历史 / 修模记录（P0 优化项）-->
+      <div class="view-tabs" style="display:flex;align-items:center;gap:4px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.08);">
+        <button class="view-tab-btn" :class="{ active: viewTab === 'all' }" @click="switchTab('all')"
+                style="background:none;border:none;color:var(--text-secondary,#8c8c8c);font-size:13px;font-weight:500;padding:8px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.2s;">
+          <i data-lucide="layers" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"></i>全部历史
+          <span class="badge badge-info" style="margin-left:6px;" x-text="viewTab === 'all' ? list.length : ''"></span>
+        </button>
+        <button class="view-tab-btn" :class="{ active: viewTab === 'repair' }" @click="switchTab('repair')"
+                style="background:none;border:none;color:var(--text-secondary,#8c8c8c);font-size:13px;font-weight:500;padding:8px 14px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all 0.2s;">
+          <i data-lucide="wrench" style="width:14px;height:14px;vertical-align:-2px;margin-right:4px;"></i>修模记录
+          <span class="badge badge-warning" style="margin-left:6px;" x-text="viewTab === 'repair' ? repairList.length : ''"></span>
+        </button>
+        <div style="flex:1;"></div>
+        <!-- 修模记录专用提示 -->
+        <span x-show="viewTab === 'repair'" x-cloak style="font-size:11px;color:var(--text-tertiary,#5c5c5c);display:flex;align-items:center;gap:4px;">
+          <i data-lucide="info" style="width:12px;height:12px;"></i>
+          <span x-text="repairHint"></span>
+        </span>
+      </div>
+      <style>
+        .view-tab-btn.active { color: var(--brand, #1890FF) !important; border-bottom-color: var(--brand, #1890FF) !important; }
+      </style>
+      <div class="filter-bar" style="display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-12);">
+        <!-- 搜索框 -->
+        <div class="search-input-wrap" style="flex:1;min-width:200px;max-width:320px;">
+          <i data-lucide="search" class="search-input-icon"></i>
+          <input type="text"
+                 class="form-input search-input"
+                 x-model="keyword"
+                 @input="onSearch()"
+                 placeholder="搜索类型、参数、结果...">
+        </div>
+
+        <!-- 时间范围 -->
+        <div class="radio-card-group" style="flex-wrap:wrap;gap:var(--sp-6);">
+          <label class="radio-card" :class="{ active: timeRange === 'all' }">
+            <input type="radio" name="timeRange" value="all" x-model="timeRange" @change="setTimeRange('all')" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="layers"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">全部</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: timeRange === 'today' }">
+            <input type="radio" name="timeRange" value="today" x-model="timeRange" @change="setTimeRange('today')" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="sun"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">今天</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: timeRange === 'week' }">
+            <input type="radio" name="timeRange" value="week" x-model="timeRange" @change="setTimeRange('week')" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="calendar-days"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">本周</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: timeRange === 'month' }">
+            <input type="radio" name="timeRange" value="month" x-model="timeRange" @change="setTimeRange('month')" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="calendar"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">本月</div></div>
+          </label>
+        </div>
+
+        <!-- 计算类型筛选 -->
+        <select class="form-select w-140" x-model="calcTypeFilter" @change="loadList()" style="min-width:140px;">
+          <option value="">全部类型</option>
+          <option value="punch_force">冲裁力</option>
+          <option value="bending_force">弯曲力</option>
+          <option value="drawing_force">拉伸力</option>
+          <option value="springback">回弹预测</option>
+          <option value="punch_strength">凸模强度校核</option>
+          <option value="die_size">凹模尺寸</option>
+          <option value="punch_length">凸模长度</option>
+          <option value="spring_selection">弹簧选型</option>
+          <option value="guide_clearance">导柱间隙</option>
+          <option value="stripper_thickness">卸料板厚度</option>
+          <option value="closing_height">闭合高度</option>
+          <option value="coining_force">压印力</option>
+          <option value="flange_force">翻边力</option>
+          <option value="rib_force">压筋力</option>
+          <option value="die_life">模具寿命</option>
+          <option value="bend_unfold">折弯展开</option>
+          <option value="draw_unfold">拉伸展开</option>
+          <option value="expression">表达式计算</option>
+        </select>
+
+        <span class="filter-count" x-text="filteredList.length + ' 条'" style="font-size:var(--fs-12);color:var(--text-tertiary);font-weight:var(--fw-medium);"></span>
+      </div>
+
+      <!-- 快速筛选芯片组：最近 5 个使用过的计算类型（基于 SmartHistory.recent + 列表统计） -->
+      <div class="smart-history-bar" x-show="recentTypes.length > 0" x-cloak>
+        <div class="smart-history-label">
+          <i data-lucide="zap"></i>快速筛选:
+        </div>
+        <template x-for="rt in recentTypes" :key="rt.calc_type">
+          <div class="smart-history-chip"
+               :style="calcTypeFilter === rt.calc_type ? 'border-color: var(--brand, #1890FF); background: rgba(24,144,255,0.18); color: var(--brand, #40A9FF);' : ''"
+               @click="applyQuickFilter(rt.calc_type)"
+               :title="'筛选 ' + rt.label + (calcTypeFilter === rt.calc_type ? '（再次点击取消）' : '')">
+            <i data-lucide="filter"></i>
+            <span x-text="rt.label"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下:历史记录 + 常用材料 -->
+  <div class="dual-column">
+    <div class="dual-left">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="list"></i>
+            <div class="card-title" x-text="viewTab === 'repair' ? '修模记录' : '历史记录'"></div>
+            <span class="badge badge-info" x-text="filteredList.length"></span>
+          </div>
+        </div>
+
+        <!-- 批量操作工具栏：选中记录后显示（多选 / 批量删除 / 批量导出） -->
+        <div x-show="selectedIds.length > 0" x-cloak
+             style="display:flex;align-items:center;gap:12px;padding:10px 14px;margin:0 0 8px;background:rgba(24,144,255,0.08);border-top:1px solid rgba(24,144,255,0.25);border-bottom:1px solid rgba(24,144,255,0.25);">
+          <div style="font-size:13px;color:var(--text-primary,#e6e6e6);display:flex;align-items:center;gap:6px;">
+            <i data-lucide="check-square"></i>
+            已选 <strong x-text="selectedIds.length"></strong> 条
+          </div>
+          <div style="flex:1;"></div>
+          <div class="table-actions">
+            <button class="btn btn-secondary btn-sm" @click="clearSelection()" :disabled="batchBusy">
+              <i data-lucide="x"></i>清空选择
+            </button>
+            <button class="btn btn-secondary btn-sm" @click="batchExport()" :disabled="batchBusy">
+              <i data-lucide="download"></i>批量导出
+            </button>
+            <button class="btn btn-danger-text btn-sm" @click="batchDelete()" :disabled="batchBusy">
+              <i data-lucide="trash-2"></i>批量删除
+            </button>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <div class="data-table">
+            <table>
+              <thead>
+                <tr>
+                  <th class="col-check" style="width:48px;">
+                    <label class="checkbox" title="全选/取消当前页">
+                      <input type="checkbox"
+                             :checked="allOnPageSelected"
+                             @change="toggleSelectAllOnPage()">
+                      <span class="checkbox-box"></span>
+                    </label>
+                  </th>
+                  <th class="col-time" style="width:140px;">时间</th>
+                  <th class="col-type" style="width:100px;">类型</th>
+                  <th class="col-params">参数摘要</th>
+                  <th class="col-result">核心结果</th>
+                  <th class="col-actions" style="width:120px;">操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="h in pagedList" :key="h.id || h.timestamp">
+                  <tr>
+                    <td>
+                      <label class="checkbox">
+                        <input type="checkbox"
+                               :checked="isSelected(h)"
+                               @change="toggleSelect(h)">
+                        <span class="checkbox-box"></span>
+                      </label>
+                    </td>
+                    <td class="cell-mono" x-text="formatTime(h.created_at || h.timestamp)"></td>
+                    <td>
+                      <span class="tag" :class="calcTypeTagClass(h.calc_type || h.type)" x-text="calcTypeLabel(h.calc_type || h.type)"></span>
+                    </td>
+                    <td class="cell-compact" :title="formatParams(h.input_params || h.params, false)" x-text="formatParams(h.input_params || h.params, true)"></td>
+                    <td class="cell-compact" :title="formatResult(h.results || h.result, false)" x-text="formatResult(h.results || h.result, true)"></td>
+                    <td>
+                      <div class="row-actions">
+                        <button class="btn btn-text btn-sm" @click="viewHistory(h)" title="查看详情">
+                          <i data-lucide="eye"></i>
+                        </button>
+                        <button class="btn btn-text btn-sm" @click="reuseParams(h)" title="复用参数">
+                          <i data-lucide="repeat"></i>
+                        </button>
+                        <button class="btn btn-text btn-sm" @click="applyToCurrentPage(h)" title="回填到当前页">
+                          <i data-lucide="corner-down-left"></i>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+          <div class="empty-state" x-show="pagedList.length === 0">
+            <i data-lucide="inbox" class="empty-state-icon"></i>
+            <div class="empty-state-title" x-text="viewTab === 'repair' ? '暂无修模记录' : '暂无历史记录'"></div>
+            <div class="empty-state-desc" x-text="viewTab === 'repair' ? '在 stamping_expert 页进行模具寿命/凸模强度等修模相关计算后,记录将自动归集到此' : '尝试调整筛选条件或刷新页面'"></div>
+          </div>
+        </div>
+      </div>
+
+        <!-- 分页器（设计文档页面13：每页 20 条） -->
+        <div class="pagination" x-show="totalPages > 1">
+          <button class="page-btn" @click="goToPage(currentPage - 1)" :disabled="currentPage <= 1">
+            <i data-lucide="chevron-left"></i>
+          </button>
+          <template x-for="p in pageNumbers" :key="p">
+            <button class="page-btn"
+                    :class="{ active: p === currentPage, ellipsis: p === '...' }"
+                    @click="goToPage(p)"
+                    x-text="p"></button>
+          </template>
+          <button class="page-btn" @click="goToPage(currentPage + 1)" :disabled="currentPage >= totalPages">
+            <i data-lucide="chevron-right"></i>
+          </button>
+          <span class="page-info">
+            <span x-text="currentPage"></span> / <span x-text="totalPages"></span> 页
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="dual-right">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="star"></i>
+            <div class="card-title">常用材料</div>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="mini-list">
+            <template x-for="(m, idx) in mostUsedMaterials" :key="idx">
+              <div class="mini-item">
+                <span class="badge badge-brand" x-text="idx + 1"></span>
+                <div class="mini-info">
+                  <div class="mini-name" x-text="m.name || m.material || '-'"></div>
+                </div>
+                <span class="mini-value" x-text="(m.count || m.usage_count || 0) + ' 次'"></span>
+              </div>
+            </template>
+            <div class="empty-state" x-show="mostUsedMaterials.length === 0">
+              <i data-lucide="inbox" class="empty-state-icon"></i>
+              <div class="empty-state-desc">暂无数据</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 相似历史推荐：选中某条历史时调 /api/smart/similar-history 拉取，点击可回填到当前页 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="copy-check"></i>
+            <div class="card-title">相似历史推荐</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-brand" x-show="similarList.length > 0" x-text="similarList.length + ' 条'"></span>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="mini-list">
+            <template x-for="(h, idx) in similarList" :key="'sim_' + (h.id || (h.created_at || '') + '_' + idx)">
+              <div class="mini-item"
+                   style="flex-direction:column;align-items:stretch;gap:4px;cursor:pointer;"
+                   @click="applyToCurrentPage(h)"
+                   :title="'点击回填到当前页：' + formatParams(h.input_params || h.params, true)">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                  <span class="tag" :class="calcTypeTagClass(h.calc_type || h.type)" x-text="calcTypeLabel(h.calc_type || h.type)"></span>
+                  <span style="font-size:11px;color:var(--text-tertiary,#5c5c5c);">相似度 <strong x-text="formatScore(h.score)"></strong></span>
+                </div>
+                <div class="mini-value" style="font-size:12px;" x-text="formatParams(h.input_params || h.params, true)"></div>
+                <div style="font-size:11px;color:var(--text-tertiary,#5c5c5c);" x-text="formatTime(h.created_at || h.ts)"></div>
+              </div>
+            </template>
+            <!-- 加载中占位 -->
+            <div class="empty-state" x-show="similarLoading" style="padding:16px;">
+              <i data-lucide="loader" class="empty-state-icon"></i>
+              <div class="empty-state-desc">正在查找相似记录...</div>
+            </div>
+            <!-- 空态：未选中记录或无相似项 -->
+            <div class="empty-state" x-show="!similarLoading && similarList.length === 0" style="padding:16px;">
+              <i data-lucide="inbox" class="empty-state-icon"></i>
+              <div class="empty-state-desc" x-text="selected ? '暂无相似记录' : '点击某条记录的「查看详情」将在此显示相似历史'"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情 Drawer（设计文档页面13） -->
+  <div class="drawer-overlay" x-show="drawerOpen" @click="drawerOpen = false" x-cloak></div>
+  <div class="drawer" x-show="drawerOpen" x-cloak :class="{ open: drawerOpen }">
+    <div class="drawer-header">
+      <div class="drawer-title" x-text="selected ? calcTypeLabel(selected.calc_type || selected.type) : '历史详情'"></div>
+      <button class="btn btn-icon" @click="drawerOpen = false"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body">
+      <template x-if="selected">
+        <div>
+          <div class="detail-section">
+            <div class="detail-label">计算类型</div>
+            <div class="detail-value">
+              <span class="tag" :class="calcTypeTagClass(selected.calc_type || selected.type)" x-text="calcTypeLabel(selected.calc_type || selected.type)"></span>
+            </div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">时间</div>
+            <div class="detail-value" x-text="formatTime(selected.created_at || selected.timestamp)"></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-section-title">输入参数</div>
+            <pre class="code-block" x-text="formatParams(selected.input_params || selected.params, false)"></pre>
+          </div>
+          <div class="detail-section">
+            <div class="detail-section-title">计算结果</div>
+            <pre class="code-block" x-text="formatResult(selected.results || selected.result, false)"></pre>
+          </div>
+
+          <div class="bottom-action-bar">
+            <div class="action-bar-info"><i data-lucide="info"></i> 详情视图</div>
+            <div class="action-bar-spacer"></div>
+            <button class="btn btn-danger-text" @click="deleteRecord(selected)">
+              <i data-lucide="trash-2"></i>删除记录
+            </button>
+            <!-- 回填到当前页：调 SmartAIButton.applySuggestion 并 dispatch 事件通知当前计算页 -->
+            <button class="btn btn-secondary" @click="applyToCurrentPage(selected)">
+              <i data-lucide="corner-down-left"></i>回填到当前页
+            </button>
+            <button class="btn btn-primary" @click="reuseParams(selected)">
+              <i data-lucide="repeat"></i>复用此参数
+            </button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>

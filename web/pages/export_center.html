@@ -1,0 +1,312 @@
+<section class="page-container" x-data="exportCenterPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="file-down"></i>
+      <div>
+        <h1>导出中心</h1>
+        <div class="page-header-subtitle">场景模板 · 预设快选 · 批量导出 · 报告生成 · 问 AI 推荐</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="askAI()">
+        <i data-lucide="message-circle"></i>问 AI 推荐导出方案
+      </button>
+      <button class="btn btn-primary btn-sm" @click="openBatch()" :disabled="batchSet.size === 0">
+        <i data-lucide="layers"></i>批量导出(<span x-text="batchSet.size"></span>)
+      </button>
+    </div>
+  </div>
+
+  <!-- 智能场景模板栏 -->
+  <div class="scene-bar smart-scene-bar" x-show="scenes.length > 0">
+    <template x-for="sc in scenes" :key="sc.key">
+      <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+        <div class="scene-card-header">
+          <i :data-lucide="sc.icon"></i>
+          <div class="scene-card-name" x-text="sc.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="sc.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近导出历史芯片 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近导出</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.type || it.params.dataScope || '导出'"></span>
+          <span class="chip-summary" x-text="SmartHistory ? SmartHistory.summarize(it.params) : ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="dual-column">
+    <!-- 左栏:导出预设 + 数据导出 -->
+    <div class="dual-left">
+      <!-- 导出预设卡片栏 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="layout-grid"></i>
+            <div class="card-title">导出预设</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-brand" x-text="'已选 ' + batchSet.size + ' 项'"></span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="option-card-grid">
+            <template x-for="p in presets" :key="p.value">
+              <div class="option-card" :class="{ active: activePreset === p.value }" @click="applyPreset(p)">
+                <div class="option-card-header">
+                  <div class="option-card-icon"><i :data-lucide="p.icon"></i></div>
+                  <div>
+                    <div class="option-card-title" x-text="p.label"></div>
+                    <div class="option-card-desc" x-text="p.desc"></div>
+                  </div>
+                  <div class="option-card-check"><i data-lucide="check"></i></div>
+                </div>
+                <button class="btn btn-text btn-sm" @click.stop="toggleBatch(p)" :title="batchSet.has(p.value) ? '移出批量' : '加入批量'">
+                  <i :data-lucide="batchSet.has(p.value) ? 'check-square' : 'square'"></i>
+                  <span x-text="batchSet.has(p.value) ? '已选批量' : '加入批量'"></span>
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="file-output"></i>
+            <div class="card-title">数据导出</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <label class="form-label">导出格式</label>
+            <div class="form-control">
+              <div class="radio-grid">
+                <label class="radio-card" :class="{ active: format === 'excel' }">
+                  <input type="radio" value="excel" x-model="format"> <i data-lucide="file-spreadsheet"></i> <span>Excel</span>
+                </label>
+                <label class="radio-card" :class="{ active: format === 'csv' }">
+                  <input type="radio" value="csv" x-model="format"> <i data-lucide="file-text"></i> <span>CSV</span>
+                </label>
+                <label class="radio-card" :class="{ active: format === 'json' }">
+                  <input type="radio" value="json" x-model="format"> <i data-lucide="braces"></i> <span>JSON</span>
+                </label>
+                <label class="radio-card" :class="{ active: format === 'pdf' }">
+                  <input type="radio" value="pdf" x-model="format"> <i data-lucide="file"></i> <span>PDF</span>
+                </label>
+                <label class="radio-card" :class="{ active: format === 'word' }">
+                  <input type="radio" value="word" x-model="format"> <i data-lucide="file-type"></i> <span>Word</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label">数据范围</label>
+            <div class="form-control">
+              <div class="radio-card-group">
+                <label class="radio-card" :class="{ active: dataScope === 'materials' }">
+                  <input type="radio" name="dataScope" value="materials" x-model="dataScope" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="package"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">材料库</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: dataScope === 'projects' }">
+                  <input type="radio" name="dataScope" value="projects" x-model="dataScope" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="folder-kanban"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">项目列表</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: dataScope === 'quotations' }">
+                  <input type="radio" name="dataScope" value="quotations" x-model="dataScope" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="receipt"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">报价单</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: dataScope === 'history' }">
+                  <input type="radio" name="dataScope" value="history" x-model="dataScope" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="history"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">计算历史</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: dataScope === 'drawings' }">
+                  <input type="radio" name="dataScope" value="drawings" x-model="dataScope" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="file-image"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">图纸列表</div></div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label">输出路径<span class="required">*</span></label>
+            <div class="form-control">
+              <div class="path-selector">
+                <input type="text" class="form-input" x-model="outputPath" placeholder="选择输出文件路径">
+                <button class="btn btn-secondary" @click="pickPath()">
+                  <i data-lucide="folder-open"></i>浏览
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-action-bar">
+            <div class="action-bar-info"><i data-lucide="file-output"></i> 数据导出</div>
+            <div class="action-bar-spacer"></div>
+            <button class="btn btn-secondary" @click="exportMaterials()">导出材料库</button>
+            <button class="btn btn-primary" @click="exportData()" :disabled="exporting">
+              <i data-lucide="download" x-show="!exporting"></i>
+              <i data-lucide="loader-2" class="animate-spin" x-show="exporting"></i>
+              <span x-text="exporting ? '导出中...' : '导出数据'"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏:报告生成 -->
+    <div class="dual-right">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="file-text"></i>
+            <div class="card-title">报告生成</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <label class="form-label">报告类型<span class="required">*</span></label>
+            <div class="form-control">
+              <div class="radio-card-group">
+                <label class="radio-card" :class="{ active: reportType === 'project_summary' }">
+                  <input type="radio" name="reportType" value="project_summary" x-model="reportType" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="folder-kanban"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">项目汇总</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: reportType === 'quotation_summary' }">
+                  <input type="radio" name="reportType" value="quotation_summary" x-model="reportType" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="receipt"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">报价汇总</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: reportType === 'material_summary' }">
+                  <input type="radio" name="reportType" value="material_summary" x-model="reportType" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="package"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">材料使用</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: reportType === 'calc_summary' }">
+                  <input type="radio" name="reportType" value="calc_summary" x-model="reportType" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="calculator"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">计算统计</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: reportType === 'design_report' }">
+                  <input type="radio" name="reportType" value="design_report" x-model="reportType" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="pen-tool"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">设计报告</div></div>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <label class="form-label">开始日期</label>
+            <div class="form-control">
+              <input type="date" class="form-input" x-model="reportParams.start">
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">结束日期</label>
+            <div class="form-control">
+              <input type="date" class="form-input" x-model="reportParams.end">
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">输出路径<span class="required">*</span></label>
+            <div class="form-control">
+              <div class="path-selector">
+                <input type="text" class="form-input" x-model="reportPath" placeholder="报告输出路径">
+                <button class="btn btn-secondary" @click="pickReportPath()">
+                  <i data-lucide="folder-open"></i>浏览
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bottom-action-bar">
+            <div class="action-bar-info"><i data-lucide="file-text"></i> 报告生成</div>
+            <div class="action-bar-spacer"></div>
+            <button class="btn btn-primary" @click="generateReport()" :disabled="generating">
+              <i data-lucide="file-plus" x-show="!generating"></i>
+              <i data-lucide="loader-2" class="animate-spin" x-show="generating"></i>
+              <span x-text="generating ? '生成中...' : '生成报告'"></span>
+            </button>
+          </div>
+
+          <div class="result-card result-success mt-16" x-show="lastReportPath">
+            <div class="result-item">
+              <div class="result-label">报告路径</div>
+              <div class="result-value" x-text="lastReportPath"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 批量导出确认弹窗 -->
+  <div class="modal-overlay" x-show="batchModal" x-cloak @click.self="batchModal = false">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="layers"></i>
+          <span>批量导出确认</span>
+        </div>
+        <button class="modal-close" @click="batchModal = false"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="compare-hint">即将按以下 <span x-text="batchSelected.length"></span> 个预设依次执行导出:</div>
+        <div class="data-table">
+          <table>
+            <thead>
+              <tr><th>预设</th><th>类型</th><th>格式</th><th>说明</th></tr>
+            </thead>
+            <tbody>
+              <template x-for="p in batchSelected" :key="p.value">
+                <tr>
+                  <td x-text="p.label"></td>
+                  <td x-text="(p.params && p.params.type) || '-'"></td>
+                  <td x-text="(p.params && p.params.format) || '-'"></td>
+                  <td x-text="p.desc"></td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+          <div class="empty-state" x-show="batchSelected.length === 0">
+            <i data-lucide="layers" class="empty-state-icon"></i>
+            <div class="empty-state-title">未选择任何预设</div>
+            <div class="empty-state-desc">请在左侧预设卡片点击"加入批量"</div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" @click="batchModal = false">取消</button>
+        <button class="btn btn-primary" @click="runBatchExport()" :disabled="batchExporting || batchSelected.length === 0">
+          <i data-lucide="download" x-show="!batchExporting"></i>
+          <i data-lucide="loader-2" class="animate-spin" x-show="batchExporting"></i>
+          <span x-text="batchExporting ? '导出中...' : '开始批量导出'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

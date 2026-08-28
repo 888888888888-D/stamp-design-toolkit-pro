@@ -1,0 +1,328 @@
+<section class="page-container" x-data="settingsPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="settings"></i>
+      <div>
+        <h1>应用设置</h1>
+        <div class="page-header-subtitle">配置向导 · 智能推荐 · 基础配置 · 高级设置 · 资源管理</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="askAI()">
+        <i data-lucide="message-circle"></i>问 AI 配置建议
+      </button>
+    </div>
+  </div>
+
+  <!-- 配置向导:5 步流程指示器 -->
+  <div class="scene-bar smart-scene-bar" x-show="wizardSteps.length > 0">
+    <template x-for="wz in wizardSteps" :key="wz.step">
+      <div class="scene-card" :class="{ active: activeWizardStep === wz.step }" @click="goWizardStep(wz)">
+        <div class="scene-card-header">
+          <i :data-lucide="wz.icon"></i>
+          <div class="scene-card-name">
+            <span x-text="'步骤 ' + wz.step + ' · ' + wz.label"></span>
+          </div>
+        </div>
+        <div class="scene-card-desc" x-text="wz.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近修改的配置项历史 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近修改</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.field || '配置项'"></span>
+          <span class="chip-summary" x-text="SmartHistory ? SmartHistory.summarize(it.params) : ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab" :class="{ active: currentTab === 'basic' }" @click="switchTab('basic')">
+      <i data-lucide="settings"></i><span>基础配置</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'advanced' }" @click="switchTab('advanced')">
+      <i data-lucide="sliders"></i><span>高级设置</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'resource' }" @click="switchTab('resource')">
+      <i data-lucide="database"></i><span>资源管理</span>
+    </div>
+  </div>
+
+  <!-- 智能推荐配置卡片(基于用户使用习惯) -->
+  <div class="card" x-show="currentTab === 'basic' && recommendShow" x-transition>
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="sparkles"></i>
+        <div class="card-title">智能推荐配置</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-text btn-sm" @click="recommendShow = false">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="radio-card-group">
+        <template x-for="rc in recommendCards" :key="rc.key">
+          <div class="radio-card" :class="{ active: rc.applied }" @click="applyRecommend(rc)">
+            <div class="radio-card-icon"><i :data-lucide="rc.icon"></i></div>
+            <div class="radio-card-text">
+              <div class="radio-card-title">
+                <span x-text="rc.label"></span>
+                <span class="tag tag-info" x-show="rc.recommended" x-text="'推荐'"></span>
+                <span class="tag tag-success" x-show="rc.applied" x-text="'已应用'"></span>
+              </div>
+              <div class="radio-card-desc" x-text="rc.desc"></div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" x-show="currentTab === 'basic'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="hard-drive"></i>
+        <div class="card-title">数据目录与驱动器</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <label class="form-label">数据目录(只读)</label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="config.user_data_dir" readonly>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">默认驱动器</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <template x-for="drv in ['C', 'D', 'E', 'F']" :key="drv">
+              <label class="radio-card" :class="{ active: config.default_drive === drv }" @click="recordField('default_drive', drv)">
+                <input type="radio" name="drive" :value="drv" x-model="config.default_drive">
+                <div class="radio-card-content">
+                  <i data-lucide="hard-drive"></i>
+                  <span x-text="drv + ':'"></span>
+                </div>
+              </label>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">界面语言</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <label class="radio-card" :class="{ active: config.language === 'zh-CN' }" @click="recordField('language', 'zh-CN')">
+              <input type="radio" name="language" value="zh-CN" x-model="config.language" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="languages"></i></div>
+              <div class="radio-card-text"><div class="radio-card-title">简体中文</div></div>
+            </label>
+            <label class="radio-card" :class="{ active: config.language === 'en-US' }" @click="recordField('language', 'en-US')">
+              <input type="radio" name="language" value="en-US" x-model="config.language" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="globe"></i></div>
+              <div class="radio-card-text"><div class="radio-card-title">English</div></div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">主题模式</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <label class="radio-card" :class="{ active: config.theme === 'dark' }" @click="recordField('theme', 'dark')">
+              <input type="radio" name="theme" value="dark" x-model="config.theme" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="moon"></i></div>
+              <div class="radio-card-text">
+                <div class="radio-card-title">深色</div>
+                <div class="radio-card-desc">深蓝科技风</div>
+              </div>
+            </label>
+            <label class="radio-card" :class="{ active: config.theme === 'light' }" @click="recordField('theme', 'light')">
+              <input type="radio" name="theme" value="light" x-model="config.theme" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="sun"></i></div>
+              <div class="radio-card-text">
+                <div class="radio-card-title">浅色</div>
+                <div class="radio-card-desc">明亮风格</div>
+              </div>
+            </label>
+            <label class="radio-card" :class="{ active: config.theme === 'auto' }" @click="recordField('theme', 'auto')">
+              <input type="radio" name="theme" value="auto" x-model="config.theme" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="monitor"></i></div>
+              <div class="radio-card-text">
+                <div class="radio-card-title">跟随系统</div>
+                <div class="radio-card-desc">自动切换</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" x-show="currentTab === 'advanced'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="sliders"></i>
+        <div class="card-title">日志与备份策略</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <label class="form-label">备份策略推荐</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <template x-for="bs in backupStrategies" :key="bs.value">
+              <label class="radio-card" :class="{ active: activeBackupStrategy === bs.value }" @click="applyBackupStrategy(bs)">
+                <input type="radio" name="backupStrategy" :value="bs.value" x-model="activeBackupStrategy" style="display:none;">
+                <div class="radio-card-icon"><i :data-lucide="bs.icon"></i></div>
+                <div class="radio-card-text">
+                  <div class="radio-card-title">
+                    <span x-text="bs.label"></span>
+                    <span class="tag tag-info" x-show="bs.recommended" x-text="'推荐'"></span>
+                  </div>
+                  <div class="radio-card-desc" x-text="bs.desc"></div>
+                </div>
+              </label>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">日志级别</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <label class="radio-card" :class="{ active: config.log_level === 'DEBUG' }" @click="recordField('log_level', 'DEBUG')">
+              <input type="radio" name="logLevel" value="DEBUG" x-model="config.log_level" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="bug"></i></div>
+              <div class="radio-card-text"><div class="radio-card-title">DEBUG</div><div class="radio-card-desc">详细</div></div>
+            </label>
+            <label class="radio-card" :class="{ active: config.log_level === 'INFO' }" @click="recordField('log_level', 'INFO')">
+              <input type="radio" name="logLevel" value="INFO" x-model="config.log_level" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="info"></i></div>
+              <div class="radio-card-text"><div class="radio-card-title">INFO</div><div class="radio-card-desc">常规</div></div>
+            </label>
+            <label class="radio-card" :class="{ active: config.log_level === 'WARNING' }" @click="recordField('log_level', 'WARNING')">
+              <input type="radio" name="logLevel" value="WARNING" x-model="config.log_level" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="alert-triangle"></i></div>
+              <div class="radio-card-text"><div class="radio-card-title">WARNING</div><div class="radio-card-desc">警告</div></div>
+            </label>
+            <label class="radio-card" :class="{ active: config.log_level === 'ERROR' }" @click="recordField('log_level', 'ERROR')">
+              <input type="radio" name="logLevel" value="ERROR" x-model="config.log_level" style="display:none;">
+              <div class="radio-card-icon"><i data-lucide="x-circle"></i></div>
+              <div class="radio-card-text"><div class="radio-card-title">ERROR</div><div class="radio-card-desc">错误</div></div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">自动备份</label>
+        <div class="form-control">
+          <label class="switch">
+            <input type="checkbox" x-model="config.auto_backup" @change="recordField('auto_backup', config.auto_backup)">
+            <span class="switch-slider"></span>
+          </label>
+          <span class="form-hint" x-text="config.auto_backup ? '已启用' : '已关闭'"></span>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">备份保留份数</label>
+        <div class="form-control">
+          <input type="number" class="form-input" x-model.number="config.backup_keep_count" min="1" max="50" placeholder="10" @change="recordField('backup_keep_count', config.backup_keep_count)">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">缓存大小(MB)</label>
+        <div class="form-control">
+          <input type="number" class="form-input" x-model.number="config.cache_size_mb" min="50" max="2048" placeholder="256" @change="recordField('cache_size_mb', config.cache_size_mb)">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">工作线程数</label>
+        <div class="form-control">
+          <input type="number" class="form-input" x-model.number="config.worker_threads" min="1" max="16" placeholder="4" @change="recordField('worker_threads', config.worker_threads)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div x-show="currentTab === 'resource'">
+    <div class="dual-column">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="trash-2"></i>
+            <div class="card-title">路径清理</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <button class="btn btn-secondary btn-block" @click="clearLogs()">
+            <i data-lucide="file-text"></i>清理日志
+          </button>
+          <button class="btn btn-secondary btn-block" @click="clearCache()">
+            <i data-lucide="database"></i>清理缓存
+          </button>
+          <button class="btn btn-secondary btn-block" @click="clearTemp()">
+            <i data-lucide="folder-x"></i>清理临时文件
+          </button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="activity"></i>
+            <div class="card-title">健康状态</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="stat-row">
+            <span class="stat-label">最近日志</span>
+            <span class="stat-value" :class="healthClass" x-text="healthStatus"></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">最近错误时间</span>
+            <span class="stat-value" x-text="lastLogTime || '-'"></span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">日志条数</span>
+            <span class="stat-value" x-text="logsCount"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-action-bar">
+    <div class="action-bar-info"><i data-lucide="settings"></i> 应用设置</div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-text" @click="closePage()">
+      <i data-lucide="x"></i>返回
+    </button>
+    <button class="btn btn-secondary" @click="testHealth()" :disabled="testing">
+      <i data-lucide="heart-pulse"></i>
+      <span x-text="testing ? '检测中...' : '测试健康'"></span>
+    </button>
+    <button class="btn btn-secondary" @click="resetDefaults()">
+      <i data-lucide="rotate-ccw"></i>恢复默认
+    </button>
+    <button class="btn btn-primary" @click="save()" :disabled="saving">
+      <i data-lucide="loader-2" class="animate-spin" x-show="saving"></i>
+      <i data-lucide="save" x-show="!saving"></i>
+      <span x-text="saving ? '保存中...' : '保存设置'"></span>
+    </button>
+  </div>
+</section>

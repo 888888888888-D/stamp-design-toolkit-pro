@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" href="/favicon.ico">
+  <title>冲压设计辅助工具箱 Pro · 深蓝科技风</title>
+  {# ===== 任务四：CSS dev/prod 模式切换 + 指纹防缓存 ===== #}
+  {% if use_bundle %}
+  {# 生产模式：合并压缩后的单一 CSS bundle #}
+  <link rel="stylesheet" href="/static/css/production.bundle.css?v={{ fp('css/production.bundle.css') }}">
+  {% else %}
+  {# 开发模式：分文件加载，便于调试定位 #}
+  <link rel="stylesheet" href="/static/css/tokens.css?v={{ fp('css/tokens.css') }}">
+  <link rel="stylesheet" href="/static/css/base.css?v={{ fp('css/base.css') }}">
+  <link rel="stylesheet" href="/static/css/layout.css?v={{ fp('css/layout.css') }}">
+  <link rel="stylesheet" href="/static/css/components.css?v={{ fp('css/components.css') }}">
+  <link rel="stylesheet" href="/static/css/pages.css?v={{ fp('css/pages.css') }}">
+  <link rel="stylesheet" href="/static/css/pages-extras.css?v={{ fp('css/pages-extras.css') }}">
+  <link rel="stylesheet" href="/static/css/terminal_drawings.css?v={{ fp('css/terminal_drawings.css') }}">
+  {% endif %}
+</head>
+<body>
+  <div id="app" class="app-shell"
+       x-data="appShell()"
+       :class="{ 'collapsed': sidebarCollapsed }"
+       @keydown.window="handleShortcut($event)">
+
+    <!-- 极窄屏侧栏遮罩层（≤600px） -->
+    <div class="sidebar-overlay"
+         x-show="mobileSidebarOpen"
+         x-cloak
+         x-transition.opacity
+         @click="closeMobileSidebar()"></div>
+
+    <!-- ==================== 左侧导航栏 ==================== -->
+    <aside class="app-sidebar"
+           :class="{ 'open': mobileSidebarOpen }"
+           aria-label="主导航">
+      <!-- Sidebar Header / Brand -->
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <div class="sidebar-brand-logo">
+            <i data-lucide="hammer"></i>
+          </div>
+          <div class="sidebar-brand-text">
+            <span class="sidebar-brand-title">冲压设计工具箱</span>
+            <span class="sidebar-brand-subtitle">Pro v4.0 · 深蓝科技风</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Nav -->
+      <nav class="sidebar-nav" aria-label="功能导航">
+        <!-- 仪表盘（固定顶部） -->
+        <div class="sidebar-group">
+          <div class="sidebar-group-title">首页</div>
+          <button class="sidebar-item"
+                  :class="{ 'active': currentPage === 'dashboard' }"
+                  @click="navigate('dashboard')"
+                  aria-label="仪表盘首页">
+            <i data-lucide="layout-dashboard"></i>
+            <span class="sidebar-label">仪表盘</span>
+          </button>
+        </div>
+
+        <!-- 动态导航分组 -->
+        <template x-for="(group, gIdx) in navGroups" :key="group.group">
+          <div class="sidebar-group">
+            <div class="sidebar-group-title" x-text="group.group"></div>
+            <template x-for="item in group.items" :key="item.key">
+              <button class="sidebar-item"
+                      :class="{ 'active': currentPage === item.key }"
+                      @click="navigate(item.key)"
+                      :aria-label="item.label">
+                <i :data-lucide="item.icon || 'circle'"></i>
+                <span class="sidebar-label" x-text="item.label"></span>
+              </button>
+            </template>
+          </div>
+        </template>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <div class="sidebar-footer-avatar" @click="navigate('settings')" data-tooltip="用户中心">
+          <i data-lucide="user-circle"></i>
+        </div>
+        <div class="sidebar-footer-user-info">
+          <div class="sidebar-footer-user-name">设计工程师</div>
+          <div class="sidebar-footer-user-role">专业版</div>
+        </div>
+        <button class="sidebar-collapse-btn" @click="toggleSidebar()" data-tooltip="折叠/展开导航栏 (Ctrl+B)"
+                aria-label="折叠或展开导航栏">
+          <i data-lucide="panel-left-close"></i>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ==================== 顶部主栏 ==================== -->
+    <header class="app-topbar">
+      <div class="topbar-left">
+        <!-- 极窄屏（≤600px）侧栏汉堡按钮 -->
+        <button class="topbar-icon-btn sidebar-mobile-toggle"
+                @click="toggleMobileSidebar()"
+                aria-label="打开导航菜单">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="topbar-breadcrumb">
+          <span class="bc-group" x-text="currentGroup"></span>
+          <span class="bc-separator">/</span>
+          <span class="bc-current" x-text="currentPageTitle"></span>
+        </div>
+      </div>
+
+      <!-- 顶部 Tab 导航（分组切换） -->
+      <nav class="topbar-tabs" aria-label="功能分组导航">
+        <template x-for="(group, gIdx) in navGroups" :key="group.group">
+          <button class="topbar-tab"
+                  :class="{ 'active': currentGroupIndex === gIdx }"
+                  @click="switchGroup(gIdx)"
+                  :aria-current="currentGroupIndex === gIdx ? 'page' : false">
+            <i :data-lucide="group.icon || 'folder'"></i>
+            <span x-text="group.group"></span>
+            <span class="tab-count" x-text="group.items.length"></span>
+          </button>
+        </template>
+      </nav>
+
+      <div class="topbar-right">
+        <button class="topbar-search" @click="openCommandPalette()"
+                aria-label="打开命令面板搜索页面、计算和工具">
+          <span class="topbar-search-text">搜索页面、计算、工具...</span>
+          <span class="topbar-search-kbd">Ctrl+P</span>
+        </button>
+        <button class="topbar-ai-btn" @click="navigate('ai_chat')" data-tooltip="AI 助手 (Ctrl+Shift+A)"
+                aria-label="打开 AI 助手">
+          <i data-lucide="sparkles"></i>
+          <span>AI 助手</span>
+        </button>
+        <button class="topbar-icon-btn" @click="navigate('notification_center')" data-tooltip="通知中心"
+                :aria-label="`通知中心，${unreadCount} 条未读`">
+          <i data-lucide="bell"></i>
+          <span class="badge-dot" x-show="unreadCount > 0" x-cloak></span>
+        </button>
+        <button class="topbar-icon-btn" @click="navigate('settings')" data-tooltip="设置 (Ctrl+,)"
+                aria-label="打开设置页面">
+          <i data-lucide="settings"></i>
+        </button>
+        <button class="topbar-user-avatar" @click="navigate('settings')" data-tooltip="用户中心"
+                aria-label="用户中心">
+          <i data-lucide="user-circle"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== 内容区 ==================== -->
+    <main class="app-content" id="view">
+      <div class="loading-container">
+        <div class="spinner spinner-lg"></div>
+        <span>正在加载应用...</span>
+      </div>
+    </main>
+
+    <!-- ==================== 状态栏 ==================== -->
+    <footer class="app-statusbar">
+      <div class="statusbar-section">
+        <span class="statusbar-dot"></span>
+        <span>就绪</span>
+      </div>
+      <div class="statusbar-divider"></div>
+      <div class="statusbar-section">
+        <i data-lucide="tag"></i>
+        <span x-text="'v' + appVersion"></span>
+      </div>
+      <div class="statusbar-divider"></div>
+      <div class="statusbar-section">
+        <i data-lucide="map-pin"></i>
+        <span x-text="currentPageTitle"></span>
+      </div>
+      <div class="statusbar-center">
+        <div class="statusbar-section" :data-tooltip="userDataDir">
+          <i data-lucide="folder"></i>
+          <span x-text="userDataDir"></span>
+        </div>
+      </div>
+      <div class="statusbar-right">
+        <div class="statusbar-section">
+          <i data-lucide="server"></i>
+          <span x-text="'127.0.0.1:' + flaskPort"></span>
+        </div>
+        <div class="statusbar-divider"></div>
+        <div class="statusbar-section">
+          <i data-lucide="clock"></i>
+          <span x-text="currentTime"></span>
+        </div>
+      </div>
+    </footer>
+
+    <!-- ==================== Toast 容器 ==================== -->
+    <div class="toast-container" x-data="toastStore()" x-cloak>
+      <template x-for="t in toasts" :key="t.id">
+        <div class="toast" :class="t.type" @mouseenter="pause(t)" @mouseleave="resume(t)">
+          <i :data-lucide="t.icon" class="toast-icon"></i>
+          <div class="toast-content">
+            <div class="toast-title" x-text="t.title"></div>
+            <div class="toast-message" x-text="t.message" x-show="t.message"></div>
+          </div>
+          <button class="toast-close" @click="remove(t.id)" aria-label="关闭通知">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </template>
+    </div>
+
+    <!-- ==================== 全局 AI 浮动按钮 ==================== -->
+    <!-- 每个页面右下角固定显示,Ctrl+Shift+A 唤起,携带当前页面上下文进入 AI 聊天 -->
+    <button class="ai-fab"
+            @click="openAIAssistant()"
+            data-tooltip="AI 智能助手 (Ctrl+Shift+A)"
+            aria-label="打开 AI 智能助手">
+      <i data-lucide="sparkles"></i>
+      <span class="ai-fab-pulse"></span>
+    </button>
+
+    <!-- ==================== 命令面板 ==================== -->
+    <div class="command-palette-overlay" x-data="commandPalette()" x-show="open" x-cloak
+         @keydown.escape.window="close()"
+         @click.self="close()">
+      <div class="command-palette" @click.stop role="dialog" aria-modal="true" aria-label="命令面板">
+        <input type="text"
+               class="command-palette-input"
+               placeholder="输入页面名称或关键词..."
+               aria-label="搜索页面或命令"
+               x-model="query"
+               @keydown.down.prevent="moveDown()"
+               @keydown.up.prevent="moveUp()"
+               @keydown.enter.prevent="executeSelected()"
+               x-ref="input">
+        <div class="command-palette-list">
+          <template x-if="filtered.length === 0">
+            <div class="command-palette-empty">未找到匹配项</div>
+          </template>
+          <template x-for="(item, idx) in filtered" :key="item.key">
+            <div class="command-palette-item"
+                 :class="{ 'selected': idx === selectedIndex }"
+                 @click="execute(item)"
+                 @mouseenter="selectedIndex = idx">
+              <i :data-lucide="item.icon || 'circle'"></i>
+              <span x-text="item.label"></span>
+              <span class="command-palette-item-group" x-text="item.group"></span>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ==================================================================== #}
+  {# 任务四：脚本加载策略                                                  #}
+  {#   1. 必需全局加载：lucide（图标）、alpine（响应式框架）                #}
+  {#   2. 公共业务 JS：dev 分文件加载（可调试），prod 合并为 app.bundle.js    #}
+  {#   3. Chart.js / Marked / DOMPurify 改为按需加载（App.loadScript），   #}
+  {#      仅 dashboard / statistics / ai_chat 等页面使用时才下载，          #}
+  {#      避免所有页面都加载 200KB+ 的 chart.min.js                         #}
+  {# ==================================================================== #}
+  <script src="/static/js/lib/lucide.min.js?v={{ fp('js/lib/lucide.min.js') }}" defer></script>
+
+  {% if use_bundle %}
+  {# 生产模式：合并压缩后的公共 JS bundle #}
+  <script src="/static/js/app.bundle.js?v={{ fp('js/app.bundle.js') }}" defer></script>
+  {% else %}
+  {# 开发模式：分文件加载，便于调试定位 #}
+  <script src="/static/js/api.js?v={{ fp('js/api.js') }}" defer></script>
+  <script src="/static/js/components.js?v={{ fp('js/components.js') }}" defer></script>
+  <script src="/static/js/app.js?v={{ fp('js/app.js') }}" defer></script>
+  <script src="/static/js/smart_presets.js?v={{ fp('js/smart_presets.js') }}" defer></script>
+  {% endif %}
+
+  {# Alpine 必须最后加载：初始化时业务代码（工厂函数）已就绪 #}
+  {# 先加载 Collapse 插件，确保在 Alpine 初始化前注册 #}
+  <script defer src="/static/js/lib/alpine-collapse.min.js?v={{ fp('js/lib/alpine-collapse.min.js') }}"></script>
+  <script defer src="/static/js/lib/alpine.min.js?v={{ fp('js/lib/alpine.min.js') }}"></script>
+
+  <style>
+    [x-cloak] { display: none !important; }
+  </style>
+</body>
+</html>

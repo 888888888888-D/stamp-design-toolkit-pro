@@ -1,0 +1,64 @@
+# 敏感文件
+.secret_key
+
+# 虚拟环境
+.venv/
+
+# 用户运行时数据（数据库/图纸/导出/日志/配置，整体忽略）
+_data/
+
+# 原始图纸素材库（191MB，含 .dwg/.bak 恢复文件，建议用外部备份或 Git LFS 管理）
+图纸/
+
+# 临时诊断脚本
+_tmp_*.py
+
+# 根目录运行时配置（可能含用户填入的 API 密钥，根目录 config.json 为空模板可提交）
+config.json
+
+# 数据库文件
+*.db
+*.db-shm
+*.db-wal
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+release/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+coverage.json
+
+# 日志
+*.log
+*.log.*
+
+# PyInstaller
+*.spec.bak
+*.manifest
+
+# IDE
+.vscode/
+.idea/
+
+# 系统文件
+Thumbs.db
+.DS_Store
+
+# 临时数据与备份
+_data_tmp/
+%TEMP%/
+*.bak
+*.bak.*
+tools/_*.txt
+tools/_*.py
+tools/_smoke_*.txt
+tools/_verify_*.txt
+*.tmp
+_probe*.py

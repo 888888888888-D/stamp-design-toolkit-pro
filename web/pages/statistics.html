@@ -1,0 +1,256 @@
+<section class="page-container" x-data="statisticsPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="bar-chart-3"></i>
+      <div>
+        <h1>统计分析</h1>
+        <div class="page-header-subtitle">销售 · 利润 · 客户 · 产品 · 计算</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <!-- 周期切换：7天 / 30天 / 90天 -->
+      <div class="radio-card-group">
+        <label class="radio-card" :class="{ active: period === 7 }">
+          <input type="radio" name="period" value="7" x-model.number="period" @change="switchPeriod(7)">
+          <div class="radio-card-content"><i data-lucide="calendar"></i><span>7天</span></div>
+        </label>
+        <label class="radio-card" :class="{ active: period === 30 }">
+          <input type="radio" name="period" value="30" x-model.number="period" @change="switchPeriod(30)">
+          <div class="radio-card-content"><i data-lucide="calendar-days"></i><span>30天</span></div>
+        </label>
+        <label class="radio-card" :class="{ active: period === 90 }">
+          <input type="radio" name="period" value="90" x-model.number="period" @change="switchPeriod(90)">
+          <div class="radio-card-content"><i data-lucide="calendar-range"></i><span>90天</span></div>
+        </label>
+      </div>
+      <button class="btn btn-secondary btn-sm" @click="exportReport()" :disabled="exporting">
+        <i data-lucide="download"></i>导出报告
+      </button>
+      <input type="date" class="form-input w-140" x-model="dateStart">
+      <span class="text-tertiary">至</span>
+      <input type="date" class="form-input w-140" x-model="dateEnd">
+      <button class="btn btn-primary btn-sm" @click="refresh()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+    </div>
+  </div>
+
+  <!-- 智能洞察 + 异常识别 卡片区 -->
+  <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(320px, 1fr));gap:16px;margin-bottom:16px;">
+    <!-- 智能洞察卡片 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="sparkles"></i>
+          <div class="card-title">智能洞察</div>
+          <span class="badge badge-info" x-text="period + ' 天'"></span>
+        </div>
+        <div class="card-header-actions">
+          <button class="btn btn-sm btn-secondary" @click="loadInsights()" :disabled="insightsLoading">
+            <i data-lucide="refresh-cw"></i>刷新洞察
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="empty-state" x-show="insightsLoading">
+          <i data-lucide="loader" class="empty-state-icon"></i>
+          <div class="empty-state-title">洞察生成中…</div>
+        </div>
+        <div class="empty-state" x-show="!insightsLoading && insights.length === 0">
+          <i data-lucide="sparkles" class="empty-state-icon"></i>
+          <div class="empty-state-title">暂无洞察</div>
+          <div class="empty-state-desc">切换周期或刷新后重试</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <template x-for="(ins, idx) in insights" :key="idx">
+            <div style="display:flex;gap:10px;align-items:flex-start;">
+              <i :data-lucide="insightIcon(ins.level)" style="margin-top:2px;color:var(--brand);"></i>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span style="font-weight:600;color:var(--text-primary);" x-text="ins.title"></span>
+                  <span class="badge" :class="insightBadgeClass(ins.level)" x-text="insightLevelText(ins.level)"></span>
+                </div>
+                <div style="color:var(--text-secondary);font-size:var(--fs-13);line-height:1.5;" x-text="ins.desc"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- 异常识别卡片 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="alert-triangle"></i>
+          <div class="card-title">异常识别</div>
+          <span class="badge badge-danger" x-show="anomalies.length > 0" x-text="anomalies.length + ' 处'"></span>
+          <span class="badge badge-success" x-show="anomalies.length === 0">正常</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="empty-state" x-show="anomalies.length === 0">
+          <i data-lucide="check-circle" class="empty-state-icon"></i>
+          <div class="empty-state-title">暂无异常</div>
+          <div class="empty-state-desc">当前图表数据中未识别到异常波动</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <template x-for="(an, idx) in anomalies" :key="idx">
+            <div style="display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:6px;background:rgba(255,77,79,0.08);border:1px solid rgba(255,77,79,0.25);">
+              <i data-lucide="alert-circle" style="margin-top:2px;color:#ff4d4f;"></i>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                  <span style="font-weight:600;color:var(--text-primary);" x-text="an.label"></span>
+                  <span class="badge badge-danger" x-text="an.type"></span>
+                </div>
+                <div style="color:var(--text-secondary);font-size:var(--fs-13);line-height:1.5;" x-text="an.desc"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 分类 -->
+  <div class="tab-bar">
+    <div class="tab" :class="{ active: currentTab === 'sales' }" @click="switchTab('sales')">
+      <i data-lucide="trending-up"></i><span>销售报表</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'profit' }" @click="switchTab('profit')">
+      <i data-lucide="dollar-sign"></i><span>利润分析</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'customers' }" @click="switchTab('customers')">
+      <i data-lucide="users"></i><span>客户统计</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'products' }" @click="switchTab('products')">
+      <i data-lucide="box"></i><span>产品统计</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'calc' }" @click="switchTab('calc')">
+      <i data-lucide="calculator"></i><span>计算统计</span>
+    </div>
+  </div>
+
+  <!-- KPI 卡片 -->
+  <div class="kpi-grid">
+    <template x-for="kpi in currentKpis" :key="kpi.label">
+      <div class="kpi-card">
+        <div class="kpi-icon" :class="kpi.color || ''"><i :data-lucide="kpi.icon || 'bar-chart'"></i></div>
+        <div class="kpi-content">
+          <div class="kpi-label" x-text="kpi.label"></div>
+          <div class="kpi-value" x-text="kpi.value"></div>
+          <div class="kpi-trend" x-show="kpi.trend" x-text="kpi.trend"></div>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 高级筛选（默认折叠） -->
+  <div class="form-section" :class="{ collapsed: advancedCollapsed }">
+    <div class="form-section-title" @click="advancedCollapsed = !advancedCollapsed">
+      <i data-lucide="chevron-down" class="collapse-icon"></i>
+      <i data-lucide="filter" class="form-section-icon"></i>
+      <span>高级筛选</span>
+      <span class="badge badge-info">可选</span>
+    </div>
+    <div class="form-section-body">
+      <div class="form-row">
+        <label class="form-label">图表类型</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <label class="radio-card" :class="{ active: chartType === 'line' }">
+              <input type="radio" name="chartType" value="line" x-model="chartType" @change="rerenderChart()">
+              <div class="radio-card-content"><i data-lucide="line-chart"></i><span>折线图</span></div>
+            </label>
+            <label class="radio-card" :class="{ active: chartType === 'bar' }">
+              <input type="radio" name="chartType" value="bar" x-model="chartType" @change="rerenderChart()">
+              <div class="radio-card-content"><i data-lucide="bar-chart-3"></i><span>柱状图</span></div>
+            </label>
+            <label class="radio-card" :class="{ active: chartType === 'area' }">
+              <input type="radio" name="chartType" value="area" x-model="chartType" @change="rerenderChart()">
+              <div class="radio-card-content"><i data-lucide="area-chart"></i><span>面积图</span></div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">分组维度</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <label class="radio-card" :class="{ active: groupBy === 'day' }">
+              <input type="radio" name="groupBy" value="day" x-model="groupBy">
+              <div class="radio-card-content"><i data-lucide="calendar"></i><span>按日</span></div>
+            </label>
+            <label class="radio-card" :class="{ active: groupBy === 'week' }">
+              <input type="radio" name="groupBy" value="week" x-model="groupBy">
+              <div class="radio-card-content"><i data-lucide="calendar-days"></i><span>按周</span></div>
+            </label>
+            <label class="radio-card" :class="{ active: groupBy === 'month' }">
+              <input type="radio" name="groupBy" value="month" x-model="groupBy">
+              <div class="radio-card-content"><i data-lucide="calendar-range"></i><span>按月</span></div>
+            </label>
+            <label class="radio-card" :class="{ active: groupBy === 'quarter' }">
+              <input type="radio" name="groupBy" value="quarter" x-model="groupBy">
+              <div class="radio-card-content"><i data-lucide="grid-3x3"></i><span>按季</span></div>
+            </label>
+            <label class="radio-card" :class="{ active: groupBy === 'year' }">
+              <input type="radio" name="groupBy" value="year" x-model="groupBy">
+              <div class="radio-card-content"><i data-lucide="calendar-clock"></i><span>按年</span></div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图表区 -->
+  <div class="card" x-show="currentTab">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="bar-chart-3"></i>
+        <div class="card-title" x-text="chartTitle"></div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="chart-container">
+        <canvas x-ref="chartCanvas" height="280"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据明细 -->
+  <div class="card" x-show="currentData.length > 0">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="list"></i>
+        <div class="card-title">数据明细</div>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead>
+          <tr>
+            <template x-for="col in currentColumns" :key="col">
+              <th x-text="col"></th>
+            </template>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="(row, idx) in currentData" :key="idx">
+            <tr>
+              <template x-for="col in currentColumns" :key="col">
+                <td x-text="formatCell(row[col])"></td>
+              </template>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="empty-state" x-show="!currentTab">
+    <i data-lucide="bar-chart-3" class="empty-state-icon"></i>
+    <div class="empty-state-title">选择统计维度</div>
+    <div class="empty-state-desc">点击上方 Tab 查看不同维度的统计数据</div>
+  </div>
+</section>

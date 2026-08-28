@@ -1,0 +1,199 @@
+<section class="page-container ai-chat-page" x-data="aiChatPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="sparkles"></i>
+      <div>
+        <h1>AI 对话</h1>
+        <div class="page-header-subtitle">智能助手 · 流式响应 · 多会话管理 · 跨页上下文</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="newSession()">
+        <i data-lucide="plus"></i>新建会话
+      </button>
+    </div>
+  </div>
+
+  <div class="ai-chat-layout">
+    <!-- 左栏：会话列表 -->
+    <div class="card ai-chat-sessions">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="message-square"></i>
+          <div class="card-title">会话</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="sessions.length"></span>
+        </div>
+      </div>
+      <div class="card-body card-body-scroll">
+        <div class="session-list">
+          <template x-for="(s, sIdx) in sessions" :key="s.id || sIdx">
+            <div class="session-item" :class="{ active: currentSessionId === s.id }" @click="selectSession(s.id)">
+              <i data-lucide="message-circle" class="session-icon"></i>
+              <div class="session-info">
+                <div class="session-title" x-text="s.title || ('会话 #' + s.id)"></div>
+                <div class="session-time" x-text="formatTime(s.created_at || s.updated_at)"></div>
+              </div>
+              <button class="btn btn-icon btn-sm session-del" @click.stop="deleteSession(s.id)">
+                <i data-lucide="trash-2"></i>
+              </button>
+            </div>
+          </template>
+          <div class="empty-state" x-show="sessions.length === 0">
+            <i data-lucide="message-square-plus" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无会话</div>
+            <button class="btn btn-primary btn-sm mt-8" @click="newSession()">新建会话</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中栏：对话区 -->
+    <div class="card ai-chat-main">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="bot"></i>
+          <div class="card-title" x-text="currentSessionTitle || 'AI 助手'"></div>
+        </div>
+        <div class="card-header-actions">
+          <!-- 应用 AI 建议到原页面(仅当存在跨页上下文时可用) -->
+          <button class="btn btn-secondary btn-sm" @click="applySuggestion()" x-show="contextBar" :disabled="!canApplySuggestion" :title="contextBar ? '将 AI 建议应用到「' + ((contextBar||{}).pageTitle || '') + '」页面' : ''">
+            <i data-lucide="check-circle"></i>应用建议
+          </button>
+          <button class="btn btn-icon btn-sm" @click="clearMessages()" title="清空对话">
+            <i data-lucide="eraser"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 当前上下文标签栏:来自其他页面 -->
+      <div class="smart-history-bar" x-show="contextBar" x-transition>
+        <div class="smart-history-label">
+          <i data-lucide="link"></i>
+          <span>当前上下文</span>
+        </div>
+        <div class="smart-history-chips">
+          <div class="smart-history-chip">
+            <i data-lucide="external-link" class="chip-icon"></i>
+            <span class="chip-name" x-text="'来自 ' + ((contextBar||{}).pageTitle || (contextBar||{}).pageKey || '') + ' 页面'"></span>
+            <span class="chip-summary" x-text="contextSummary"></span>
+            <span class="chip-time" x-text="(contextBar||{}).calcType ? ('类型: ' + (contextBar||{}).calcType) : ''"></span>
+            <button class="smart-history-clear" @click="dismissContext()" title="关闭上下文">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 场景选择（水平滚动 13 场景 option-cards） -->
+      <div class="ai-chat-scenario-bar">
+        <div class="scenario-label"><i data-lucide="sparkles"></i><span>场景</span></div>
+        <div class="option-cards option-cards-scroll">
+          <template x-for="sc in scenarios" :key="sc.key">
+            <div class="option-card" :class="{ active: currentScenario === sc.key }" @click="pickScenario(sc.key)" :title="sc.desc">
+              <i :data-lucide="sc.icon"></i>
+              <div class="option-card-body">
+                <div class="option-card-label" x-text="sc.label"></div>
+                <div class="option-card-desc" x-text="sc.desc"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+
+      <!-- 快捷问题 chips -->
+      <div class="ai-chat-quick-bar" x-show="quickQuestions.length > 0">
+        <template x-for="(q, idx) in quickQuestions" :key="currentScenario + '_' + idx">
+          <button class="quick-chip" @click="useQuickQuestion(q)" x-text="q"></button>
+        </template>
+      </div>
+
+      <!-- 上下文感知快捷提示词(仅当存在跨页上下文时显示) -->
+      <div class="ai-chat-quick-bar" x-show="contextBar && contextQuickPrompts.length > 0">
+        <template x-for="(q, idx) in contextQuickPrompts" :key="'ctx_' + idx">
+          <button class="quick-chip" @click="useQuickQuestion(q)" x-text="q"></button>
+        </template>
+      </div>
+
+      <div class="card-body ai-chat-messages" x-ref="messages">
+        <template x-for="(msg, mIdx) in messages" :key="msg.id || mIdx">
+          <div class="chat-bubble" :class="msg.role">
+            <div class="chat-avatar">
+              <i :data-lucide="msg.role === 'user' ? 'user' : 'bot'"></i>
+            </div>
+            <div class="chat-content">
+              <div class="chat-role" x-text="msg.role === 'user' ? '我' : 'AI'"></div>
+              <div class="chat-text" x-html="renderMessage(msg.content)"></div>
+            </div>
+          </div>
+        </template>
+
+        <!-- 流式输出中 -->
+        <div class="chat-bubble assistant" x-show="streaming">
+          <div class="chat-avatar"><i data-lucide="bot"></i></div>
+          <div class="chat-content">
+            <div class="chat-role">AI</div>
+            <div class="chat-text" x-html="renderMessage(streamingText)"></div>
+            <div class="chat-typing" x-show="streaming">
+              <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="empty-state" x-show="messages.length === 0 && !streaming">
+          <i data-lucide="sparkles" class="empty-state-icon"></i>
+          <div class="empty-state-title">开始与 AI 对话</div>
+          <div class="empty-state-desc">输入问题，获取专业建议</div>
+        </div>
+      </div>
+
+      <!-- 输入区 -->
+      <div class="ai-chat-input-area">
+        <textarea class="form-input ai-chat-textarea" x-model="inputText"
+                  placeholder="输入消息... (Ctrl+Enter 发送)"
+                  @keydown.ctrl.enter="send()"
+                  rows="2"></textarea>
+        <button class="btn btn-primary btn-icon" @click="send()" :disabled="streaming || !inputText.trim()">
+          <i data-lucide="send"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 右栏：提示词库（中等屏转为浮层） -->
+    <div class="card ai-prompt-panel"
+         :class="{ 'show': promptPanelOpen }">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="book-open"></i>
+          <div class="card-title">提示词库</div>
+        </div>
+        <div class="card-header-actions">
+          <button class="card-collapse-btn ai-prompt-close" @click="togglePromptPanel()" aria-label="关闭提示词浮层">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+      <div class="card-body card-body-scroll">
+        <div class="prompt-list">
+          <template x-for="(p, pIdx) in prompts" :key="p.id || pIdx">
+            <div class="prompt-item" @click="usePrompt(p)">
+              <div class="prompt-title" x-text="p.title || p.name"></div>
+              <div class="prompt-desc" x-text="p.description || p.content"></div>
+            </div>
+          </template>
+          <div class="empty-state" x-show="prompts.length === 0">
+            <i data-lucide="book" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无提示词</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中等屏（768-1024px）浮动按钮：唤出提示词库 -->
+    <button class="ai-prompt-toggle" @click="togglePromptPanel()" aria-label="打开提示词库">
+      <i data-lucide="book-open"></i>
+    </button>
+  </div>
+</section>

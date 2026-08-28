@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" width="600" height="360">
+  <defs>
+    <style>
+      .dim-line { stroke: #333; stroke-width: 1; fill: none; }
+      .dim-text { font-family: Arial, sans-serif; font-size: 12px; fill: #333; }
+      .main-line { stroke: #1a1a2e; stroke-width: 2; fill: #e8e8e8; }
+      .title-text { font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; fill: #1a1a2e; }
+      .label-text { font-family: Arial, sans-serif; font-size: 11px; fill: #333; }
+      .bend-arc { stroke: #e74c3c; stroke-width: 1; fill: none; stroke-dasharray: 4,3; }
+    </style>
+  </defs>
+
+  <rect x="10" y="10" width="580" height="340" fill="#fafafa" stroke="#ccc" stroke-width="1"/>
+  <text x="300" y="35" text-anchor="middle" class="title-text">小家具专用 250 旗形锁扣公端（6.35mm系列）</text>
+  <text x="300" y="55" text-anchor="middle" class="label-text">材质：磷铜镀银 | 料厚：0.40mm | 额定电流：20A | 90°出线+锁扣</text>
+
+  <path d="M 60 70 L 280 70 L 280 76 L 340 76 L 340 82 L 420 82 L 420 90 L 450 98 L 470 98 L 470 115 L 450 115 L 420 105 L 420 98 L 340 98 L 340 104 L 280 104 L 280 110 L 60 110 Z" 
+        class="main-line" stroke="#1a1a2e" fill="#d4d4d4"/>
+
+  <path d="M 60 118 L 280 118 L 280 140 L 60 140 Z" 
+        class="main-line" stroke="#1a1a2e" fill="#d4d4d4"/>
+
+  <path d="M 60 110 L 60 118" stroke="#e74c3c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 280 110 L 280 118" stroke="#e74c3c" stroke-width="3" stroke-linecap="round"/>
+  <path d="M 60 114 L 280 114" stroke="#e74c3c" stroke-width="1" stroke-dasharray="4,4"/>
+  <text x="170" y="160" text-anchor="middle" class="label-text" fill="#e74c3c">90°折弯 (内角R0.8)</text>
+
+  <path d="M 390 88 L 398 84 L 412 84 L 420 88 L 412 92 L 398 92 Z" stroke="#8e44ad" stroke-width="1.5" fill="#d7bde2"/>
+  <path d="M 390 108 L 398 112 L 412 112 L 420 108 L 412 104 L 398 104 Z" stroke="#8e44ad" stroke-width="1.5" fill="#d7bde2"/>
+  <text x="405" y="78" text-anchor="middle" class="label-text" fill="#8e44ad">锁扣凸台</text>
+
+  <path d="M 60 76 L 100 76 L 100 80 L 200 80 L 200 84 L 260 86 L 290 88 L 310 88 L 310 100 L 290 100 L 260 98 L 200 96 L 200 100 L 100 100 L 100 104 L 60 104 Z" 
+        stroke="#1a1a2e" stroke-width="1.5" fill="#b8b8b8"/>
+
+  <rect x="330" y="92" width="90" height="20" fill="#27ae60" opacity="0.2" stroke="#27ae60" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="375" y="130" text-anchor="middle" class="label-text" fill="#27ae60">预绝缘尼龙(蓝)</text>
+
+  <path d="M 50 70 L 50 140 L 30 140 L 30 70 Z" fill="#e74c3c" opacity="0.2" stroke="#e74c3c" stroke-width="1" stroke-dasharray="3,2"/>
+  <text x="40" y="62" text-anchor="middle" class="label-text" fill="#e74c3c">导线</text>
+  <text x="40" y="155" text-anchor="middle" class="label-text" fill="#e74c3c">水平出线</text>
+
+  <line x1="280" y1="45" x2="470" y2="45" class="dim-line"/>
+  <line x1="280" y1="40" x2="280" y2="50" class="dim-line"/>
+  <line x1="470" y1="40" x2="470" y2="50" class="dim-line"/>
+  <text x="375" y="37" text-anchor="middle" class="dim-text">插片长 19.0mm</text>
+
+  <line x1="30" y1="60" x2="30" y2="150" class="dim-line"/>
+  <line x1="25" y1="60" x2="35" y2="60" class="dim-line"/>
+  <line x1="25" y1="150" x2="35" y2="150" class="dim-line"/>
+  <text x="10" y="108" text-anchor="middle" class="dim-text" transform="rotate(-90, 10, 105)">9.0mm</text>
+
+  <line x1="490" y1="82" x2="490" y2="115" class="dim-line"/>
+  <line x1="485" y1="82" x2="495" y2="82" class="dim-line"/>
+  <line x1="485" y1="115" x2="495" y2="115" class="dim-line"/>
+  <text x="515" y="102" text-anchor="middle" class="dim-text" transform="rotate(90, 515, 98)">6.35mm</text>
+
+  <line x1="60" y1="170" x2="280" y2="170" class="dim-line"/>
+  <line x1="60" y1="165" x2="60" y2="175" class="dim-line"/>
+  <line x1="280" y1="165" x2="280" y2="175" class="dim-line"/>
+  <text x="170" y="188" text-anchor="middle" class="dim-text">压接区长 22.0mm</text>
+
+  <line x1="300" y1="170" x2="420" y2="170" class="dim-line"/>
+  <line x1="300" y1="165" x2="300" y2="175" class="dim-line"/>
+  <line x1="420" y1="165" x2="420" y2="175" class="dim-line"/>
+  <text x="360" y="188" text-anchor="middle" class="dim-text">折弯点距压接3mm</text>
+
+  <line x1="440" y1="160" x2="440" y2="175" class="dim-line"/>
+  <text x="440" y="190" text-anchor="middle" class="dim-text">C0.5</text>
+
+  <rect x="440" y="270" width="140" height="60" fill="#fff" stroke="#999" stroke-width="0.5"/>
+  <text x="510" y="288" text-anchor="middle" class="label-text" font-weight="bold">应用场景</text>
+  <text x="450" y="305" class="label-text">升降桌腿内部狭小空间</text>
+  <text x="450" y="320" class="label-text">沙发铁架内按摩马达</text>
+
+  <text x="220" y="325" text-anchor="middle" class="label-text">比例 2:1 | 代号 TR-250-MP-LK-FLAG-Ag-2.5</text>
+</svg>

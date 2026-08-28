@@ -1,0 +1,716 @@
+<section class="page-container" x-data="stampingExpertPage()" x-cloak>
+  <style>
+    /* 数值输入校验失败样式（全局 CSS 未定义，本地补充） */
+    .form-input.is-invalid { border-color: var(--danger, #f5222d) !important; }
+    .field-invalid-tip { color: var(--danger, #f5222d); font-size: 12px; margin-top: 4px; line-height: 1.4; }
+    /* 智能推荐按钮栏 */
+    .smart-recommend-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 8px 12px; background: rgba(24,144,255,0.06); border: 1px dashed rgba(24,144,255,0.25); border-radius: 8px; }
+    .smart-recommend-hint { font-size: 12px; color: var(--text-secondary, #8c8c8c); }
+
+    /* ===== 修模决策树可视化（P0 优化项）===== */
+    .repair-tree-card { margin-bottom: 16px; }
+    .repair-tree-card .card-body { padding: 16px; }
+
+    /* 顶层决策入口：5 大缺陷路径分流 */
+    .decision-entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-8); margin-bottom: var(--sp-16); }
+    @media (max-width: 768px) {
+      .decision-entry { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+    }
+    @media (max-width: 480px) {
+      .decision-entry { grid-template-columns: repeat(2, 1fr); }
+    }
+    .decision-entry-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer; transition: all 0.2s;
+    }
+    .decision-entry-item:hover { background: rgba(24,144,255,0.08); border-color: rgba(24,144,255,0.35); transform: translateY(-1px); }
+    .decision-entry-item.active {
+      background: rgba(24,144,255,0.18);
+      border-color: var(--brand, #1890FF);
+      box-shadow: 0 0 0 2px rgba(24,144,255,0.15);
+    }
+    .decision-entry-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(24,144,255,0.12); color: var(--brand, #40A9FF);
+      flex-shrink: 0;
+    }
+    .decision-entry-item.active .decision-entry-icon { background: var(--brand, #1890FF); color: #fff; }
+    .decision-entry-text { flex: 1; min-width: 0; }
+    .decision-entry-title { font-size: 13px; font-weight: 600; color: var(--text-primary, #e6e6e6); line-height: 1.3; }
+    .decision-entry-meta { font-size: 11px; color: var(--text-tertiary, #5c5c5c); margin-top: 2px; }
+
+    /* 决策树流程：现象 → 原因 → 方案 */
+    .decision-flow {
+      display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr;
+      gap: 0; align-items: stretch; margin-top: 8px;
+    }
+    @media (max-width: 900px) {
+      .decision-flow {
+        grid-template-columns: 1fr;
+        gap: var(--sp-8);
+      }
+      .decision-flow-arrow {
+        display: none;
+      }
+      .decision-flow-step {
+        padding: var(--sp-10);
+      }
+    }
+    .decision-flow-arrow {
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-tertiary, #5c5c5c);
+    }
+    .decision-flow-step {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 8px; padding: 10px 12px;
+    }
+    .decision-flow-step-title { font-size: 11px; color: var(--text-tertiary, #5c5c5c); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .decision-flow-step-value { font-size: 13px; color: var(--text-primary, #e6e6e6); font-weight: 500; }
+
+    /* 缺陷卡片网格 */
+    .defect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-8); margin-top: var(--sp-12); }
+    @media (max-width: 600px) {
+      .defect-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    }
+    .defect-card {
+      padding: 12px; border-radius: 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer; transition: all 0.2s;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .defect-card:hover { background: rgba(24,144,255,0.08); border-color: rgba(24,144,255,0.35); }
+    .defect-card.active {
+      background: rgba(24,144,255,0.15);
+      border-color: var(--brand, #1890FF);
+    }
+    .defect-card-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .defect-card-name { font-size: 13px; font-weight: 600; color: var(--text-primary, #e6e6e6); }
+    .defect-card-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-tertiary, #5c5c5c); }
+    .defect-card-stats { display: flex; gap: 8px; }
+    .defect-stat { font-size: 11px; color: var(--text-secondary, #8c8c8c); display: flex; align-items: center; gap: 3px; }
+
+    /* 严重度徽章 */
+    .severity-badge {
+      font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600; text-transform: uppercase;
+    }
+    .severity-critical { background: rgba(245,34,45,0.18); color: #ff7875; }
+    .severity-high { background: rgba(250,140,22,0.18); color: #ffa940; }
+    .severity-medium { background: rgba(24,144,255,0.18); color: #40A9FF; }
+    .severity-low { background: rgba(82,196,26,0.18); color: #73d13d; }
+
+    /* 详情面板 */
+    .defect-detail-panel {
+      margin-top: var(--sp-16); padding: var(--sp-16);
+      background: rgba(24,144,255,0.04);
+      border: 1px solid rgba(24,144,255,0.2);
+      border-radius: var(--r-md);
+      overflow: hidden;
+    }
+    .defect-detail-header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: var(--sp-12); margin-bottom: var(--sp-12); flex-wrap: wrap;
+    }
+    .defect-detail-title { font-size: 16px; font-weight: 700; color: var(--text-primary, #e6e6e6); display: flex; align-items: center; gap: 8px; }
+    .defect-detail-section { margin-top: 12px; }
+    .defect-detail-section-title {
+      font-size: 12px; font-weight: 600; color: var(--text-secondary, #8c8c8c);
+      margin-bottom: 6px; display: flex; align-items: center; gap: 6px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .defect-detail-list { list-style: none; padding: 0; margin: 0; }
+    .defect-detail-list-item {
+  padding: var(--sp-6) var(--sp-10); margin-bottom: var(--sp-4);
+  background: rgba(255,255,255,0.03);
+  border-left: 3px solid var(--brand, #1890FF);
+  border-radius: var(--r-xs);
+  font-size: var(--fs-13); color: var(--text-primary, #e6e6e6);
+  display: flex; align-items: flex-start; gap: var(--sp-8);
+  word-break: break-word;
+  line-height: 1.5;
+}
+    .defect-detail-list-item-num {
+      flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%;
+      background: var(--brand, #1890FF); color: #fff;
+      font-size: 11px; display: flex; align-items: center; justify-content: center;
+      margin-top: 1px;
+    }
+    .defect-detail-list-item.solution { border-left-color: #52c41a; }
+    .defect-detail-list-item.solution .defect-detail-list-item-num { background: #52c41a; }
+    .defect-detail-list-item.step { border-left-color: #faad14; }
+    .defect-detail-list-item.step .defect-detail-list-item-num { background: #faad14; }
+
+    /* 修模步骤时间线 */
+    .repair-steps-timeline { display: flex; flex-direction: column; gap: 0; position: relative; }
+    .repair-step-item {
+      display: flex; gap: 12px; padding: 8px 0;
+      position: relative;
+    }
+    .repair-step-item:not(:last-child)::before {
+      content: ''; position: absolute;
+      left: 11px; top: 28px; bottom: -4px;
+      width: 2px; background: rgba(250,173,20,0.25);
+    }
+    .repair-step-num {
+      flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(250,173,20,0.18); color: #ffa940;
+      border: 2px solid #faad14;
+      font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 1;
+    }
+    .repair-step-body { flex: 1; min-width: 0; }
+    .repair-step-title { font-size: 13px; font-weight: 600; color: var(--text-primary, #e6e6e6); margin-bottom: 2px; }
+    .repair-step-desc { font-size: 12px; color: var(--text-secondary, #8c8c8c); line-height: 1.5; margin-bottom: 4px; }
+    .repair-step-tools { display: flex; flex-wrap: wrap; gap: 4px; }
+    .repair-step-tool {
+      font-size: 10px; padding: 1px 6px;
+      background: rgba(255,255,255,0.06); color: var(--text-tertiary, #5c5c5c);
+      border-radius: 3px;
+    }
+  </style>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="award"></i>
+      <div>
+        <h1>模具设计专家</h1>
+        <div class="page-header-subtitle">参数计算 · AI 设计建议 · 方案对比</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="resetForm()">
+        <i data-lucide="rotate-ccw"></i>重置
+      </button>
+      <button class="btn btn-primary btn-sm" @click="runExpert()" :disabled="loading">
+        <i data-lucide="sparkles" x-show="!loading"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+        <span x-text="loading ? '分析中...' : '专家分析'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 修模决策树可视化（P0 优化项）：基于 knowledge_base.json 的 6 大类缺陷诊断 -->
+  <div class="card repair-tree-card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="git-fork"></i>
+        <div class="card-title">修模决策树</div>
+        <span class="badge badge-info" x-text="defectList.length + ' 类缺陷'"></span>
+      </div>
+      <div class="card-header-actions">
+        <div class="search-input-wrap" style="width:200px;">
+          <i data-lucide="search" class="search-input-icon"></i>
+          <input type="text" class="form-input search-input" x-model="defectKeyword"
+                 @input="filterDefects()" placeholder="搜索缺陷名...">
+        </div>
+        <button class="btn btn-secondary btn-sm" @click="loadDefects()">
+          <i data-lucide="refresh-cw"></i>刷新
+        </button>
+        <button class="btn btn-text btn-sm" @click="repairTreeCollapsed = !repairTreeCollapsed">
+          <i data-lucide="chevron-up" x-show="!repairTreeCollapsed"></i>
+          <i data-lucide="chevron-down" x-show="repairTreeCollapsed"></i>
+          <span x-text="repairTreeCollapsed ? '展开' : '收起'"></span>
+        </button>
+      </div>
+    </div>
+    <div class="card-body" x-show="!repairTreeCollapsed" x-collapse>
+      <!-- 顶层决策入口：6 大缺陷分类 -->
+      <div class="decision-entry">
+        <template x-for="cat in defectCategories" :key="cat.name">
+          <div class="decision-entry-item" :class="{ active: activeCategory === cat.name }"
+               @click="selectCategory(cat.name)">
+            <div class="decision-entry-icon">
+              <i :data-lucide="cat.icon"></i>
+            </div>
+            <div class="decision-entry-text">
+              <div class="decision-entry-title" x-text="cat.name"></div>
+              <div class="decision-entry-meta" x-text="cat.count + ' 类缺陷 · ' + cat.severity"></div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- 决策流程：现象 → 原因 → 方案（仅当选中缺陷时显示） -->
+      <div class="decision-flow" x-show="selectedDefect" x-cloak>
+        <div class="decision-flow-step">
+          <div class="decision-flow-step-title">① 现象</div>
+          <div class="decision-flow-step-value" x-text="selectedDefect ? selectedDefect.name : '—'"></div>
+        </div>
+        <div class="decision-flow-arrow"><i data-lucide="arrow-right"></i></div>
+        <div class="decision-flow-step">
+          <div class="decision-flow-step-title">② 原因</div>
+          <div class="decision-flow-step-value" x-text="selectedDefect ? (selectedDefect.causes.length + ' 条') : '—'"></div>
+        </div>
+        <div class="decision-flow-arrow"><i data-lucide="arrow-right"></i></div>
+        <div class="decision-flow-step">
+          <div class="decision-flow-step-title">③ 方案</div>
+          <div class="decision-flow-step-value" x-text="selectedDefect ? (selectedDefect.solutions.length + ' 条 · ' + selectedDefect.repair_steps.length + ' 步骤') : '—'"></div>
+        </div>
+      </div>
+
+      <!-- 缺陷卡片网格 -->
+      <div class="defect-grid" x-show="filteredDefects.length > 0">
+        <template x-for="d in filteredDefects" :key="d.name">
+          <div class="defect-card" :class="{ active: selectedDefect && selectedDefect.name === d.name }"
+               @click="selectDefect(d)">
+            <div class="defect-card-header">
+              <div class="defect-card-name" x-text="d.name"></div>
+              <span class="severity-badge" :class="'severity-' + (d.severity || 'low')" x-text="d.severity || 'low'"></span>
+            </div>
+            <div class="defect-card-meta">
+              <i :data-lucide="d.category_icon"></i>
+              <span x-text="d.category"></span>
+            </div>
+            <div class="defect-card-stats">
+              <span class="defect-stat"><i data-lucide="alert-circle" style="width:12px;height:12px;"></i><span x-text="d.cause_count + ' 原因'"></span></span>
+              <span class="defect-stat"><i data-lucide="check-circle" style="width:12px;height:12px;"></i><span x-text="d.solution_count + ' 方案'"></span></span>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <!-- 空态 -->
+      <div class="empty-state" x-show="filteredDefects.length === 0">
+        <i data-lucide="search-x" class="empty-state-icon"></i>
+        <div class="empty-state-title">未找到匹配缺陷</div>
+        <div class="empty-state-desc">尝试调整关键词或选择其他分类</div>
+      </div>
+
+      <!-- 缺陷详情面板 -->
+      <div class="defect-detail-panel" x-show="selectedDefect" x-cloak>
+        <div class="defect-detail-header">
+          <div class="defect-detail-title">
+            <i :data-lucide="selectedDefect ? selectedDefect.category_icon : 'circle'"></i>
+            <span x-text="selectedDefect ? selectedDefect.name : ''"></span>
+            <span class="severity-badge" :class="selectedDefect ? ('severity-' + selectedDefect.severity) : ''"
+                  x-text="selectedDefect ? selectedDefect.severity : ''"></span>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-secondary btn-sm" @click="copyDefectDetail()" title="复制诊断信息">
+              <i data-lucide="copy"></i>复制
+            </button>
+            <button class="btn btn-primary btn-sm" x-show="selectedDefect && selectedDefect.calc_type"
+                    @click="goToCalculation(selectedDefect.calc_type)" title="前往对应计算">
+              <i data-lucide="arrow-up-right"></i>
+              <span x-text="'前往 ' + (selectedDefect ? calcTypeLabel(selectedDefect.calc_type) : '计算')"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 原因列表 -->
+        <div class="defect-detail-section" x-show="selectedDefect && selectedDefect.causes.length > 0">
+          <div class="defect-detail-section-title">
+            <i data-lucide="alert-circle" style="color:#ffa940;"></i>
+            <span>可能原因</span>
+            <span class="badge badge-warning" x-text="selectedDefect ? selectedDefect.causes.length : 0"></span>
+          </div>
+          <ul class="defect-detail-list">
+            <template x-for="(c, idx) in (selectedDefect ? selectedDefect.causes : [])" :key="'c_'+idx">
+              <li class="defect-detail-list-item">
+                <span class="defect-detail-list-item-num" x-text="idx + 1"></span>
+                <span x-text="c"></span>
+              </li>
+            </template>
+          </ul>
+        </div>
+
+        <!-- 解决方案列表 -->
+        <div class="defect-detail-section" x-show="selectedDefect && selectedDefect.solutions.length > 0">
+          <div class="defect-detail-section-title">
+            <i data-lucide="check-circle" style="color:#52c41a;"></i>
+            <span>解决方案</span>
+            <span class="badge badge-success" x-text="selectedDefect ? selectedDefect.solutions.length : 0"></span>
+          </div>
+          <ul class="defect-detail-list">
+            <template x-for="(s, idx) in (selectedDefect ? selectedDefect.solutions : [])" :key="'s_'+idx">
+              <li class="defect-detail-list-item solution">
+                <span class="defect-detail-list-item-num" x-text="idx + 1"></span>
+                <span x-text="s"></span>
+              </li>
+            </template>
+          </ul>
+        </div>
+
+        <!-- 修模步骤时间线 -->
+        <div class="defect-detail-section" x-show="selectedDefect && selectedDefect.repair_steps.length > 0">
+          <div class="defect-detail-section-title">
+            <i data-lucide="list-ordered" style="color:#faad14;"></i>
+            <span>修模步骤 SOP</span>
+            <span class="badge badge-warning" x-text="selectedDefect ? selectedDefect.repair_steps.length : 0"></span>
+          </div>
+          <div class="repair-steps-timeline">
+            <template x-for="step in (selectedDefect ? selectedDefect.repair_steps : [])" :key="'step_'+step.step">
+              <div class="repair-step-item">
+                <div class="repair-step-num" x-text="step.step"></div>
+                <div class="repair-step-body">
+                  <div class="repair-step-title" x-text="step.title"></div>
+                  <div class="repair-step-desc" x-text="step.desc"></div>
+                  <div class="repair-step-tools" x-show="step.tools && step.tools.length > 0">
+                    <template x-for="t in (step.tools || [])" :key="'t_'+t">
+                      <span class="repair-step-tool" x-text="t"></span>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="expert-layout">
+    <!-- 左栏：计算类型 + 材料选择 + 参数表单 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="sliders"></i>
+          <div class="card-title">设计参数</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- 计算类型卡片选择（替代 select） -->
+        <div class="form-section">
+          <div class="form-section-title">
+            <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+            <i data-lucide="calculator" class="form-section-icon"></i>
+            <span>计算类型</span>
+            <span class="required">*</span>
+          </div>
+          <div class="form-section-body">
+            <div class="option-cards">
+              <template x-for="opt in calcTypeOptions" :key="opt.value">
+                <div class="option-card" :class="{ active: calcType === opt.value }" @click="pickCalcType(opt.value)">
+                  <i :data-lucide="opt.icon"></i>
+                  <div class="option-card-body">
+                    <div class="option-card-label" x-text="opt.label"></div>
+                    <div class="option-card-desc" x-show="opt.desc" x-text="opt.desc"></div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <!-- 材料卡片选择（替代 select） -->
+        <div class="form-section">
+          <div class="form-section-title">
+            <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+            <i data-lucide="package" class="form-section-icon"></i>
+            <span>材料选择</span>
+            <span class="required">*</span>
+          </div>
+          <div class="form-section-body">
+            <div class="form-row">
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="materialKeyword"
+                       placeholder="搜索材料名称/分类...">
+              </div>
+              <div class="linked-hint" x-show="materialLinked" x-cloak>
+                <i data-lucide="link"></i><span>已按材料自动填入强度</span>
+              </div>
+            </div>
+            <div class="material-picker">
+              <template x-for="(m, idx) in filteredMaterials" :key="m.uid || m.id + '_' + (m.name || m.code) || idx">
+                <div class="material-card" :class="{ active: params.material === (m.name || m.code) }" @click="pickMaterial(m)">
+                  <div class="material-card-name" x-text="m.name || m.code"></div>
+                  <div class="material-card-meta">
+                    <span class="tag" x-show="m.category" x-text="m.category"></span>
+                    <span x-show="m.hardness" x-text="m.hardness ? 'HRC ' + m.hardness : ''"></span>
+                  </div>
+                </div>
+              </template>
+              <div class="empty-state" x-show="filteredMaterials.length === 0">
+                <i data-lucide="package-x" class="empty-state-icon"></i>
+                <div class="empty-state-desc">未找到匹配材料</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 最近使用芯片条：点击一键回填历史参数（SmartHistory 按 calcType 分桶） -->
+        <div class="smart-history-bar">
+          <div class="smart-history-label">
+            <i data-lucide="history"></i>最近使用:
+          </div>
+          <template x-for="(h, idx) in recentList" :key="h.ts + '_' + idx">
+            <div class="smart-history-chip" @click="applyRecent(h)" :title="summarizeHistory(h.params)">
+              <span x-text="summarizeHistory(h.params)"></span>
+              <span class="smart-history-chip-time" x-text="formatHistoryTime(h.ts)"></span>
+            </div>
+          </template>
+          <div class="smart-history-empty" x-show="recentList.length === 0">暂无历史，计算后将自动记录</div>
+        </div>
+
+        <!-- 场景模板栏：一键填入典型参数组合 -->
+        <template x-if="scenes.length > 0">
+          <div class="scene-bar">
+            <template x-for="sc in scenes" :key="sc.key">
+              <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+                <div class="scene-card-header">
+                  <i :data-lucide="sc.icon"></i>
+                  <div class="scene-card-name" x-text="sc.label"></div>
+                </div>
+                <div class="scene-card-desc" x-text="sc.desc"></div>
+              </div>
+            </template>
+          </div>
+        </template>
+
+        <!-- 参数表单：可折叠分组 -->
+        <template x-if="currentFields.length > 0">
+          <div class="form-sections">
+            <!-- 智能推荐按钮栏：基于历史+手册推荐典型参数 -->
+            <div class="smart-recommend-bar">
+              <button class="btn btn-secondary btn-sm" @click="smartRecommend()" :disabled="recommendLoading">
+                <i data-lucide="wand-sparkles" x-show="!recommendLoading"></i>
+                <i data-lucide="loader-2" class="animate-spin" x-show="recommendLoading"></i>
+                <span x-text="recommendLoading ? '推荐中...' : '智能推荐'"></span>
+              </button>
+              <span class="smart-recommend-hint">基于历史与手册推荐典型参数</span>
+            </div>
+
+            <!-- 基本参数组 -->
+            <div class="form-section" :class="{ collapsed: sectionCollapsed.basic }" x-show="basicFields.length > 0">
+              <div class="form-section-title" @click="toggleSection('basic')">
+                <i data-lucide="chevron-down" class="collapse-icon"></i>
+                <i data-lucide="ruler" class="form-section-icon"></i>
+                <span>基本参数</span>
+                <span class="badge badge-info" x-text="basicFields.length + ' 项'"></span>
+              </div>
+              <div class="form-section-body">
+                <template x-for="field in basicFields" :key="field.name">
+                  <div class="form-row" :class="{ 'field-with-quickpick': field.quickpick && field.quickpick.length }">
+                    <label class="form-label">
+                      <span x-text="field.label"></span>
+                      <span class="unit" x-show="field.unit" x-text="field.unit ? '(' + field.unit + ')' : ''"></span>
+                      <span class="required" x-show="field.required !== false">*</span>
+                    </label>
+                    <div class="form-control">
+                      <input type="text" class="form-input" :class="{ 'is-invalid': isFieldInvalid(field) }"
+                             x-model="params[field.name]"
+                             :placeholder="field.placeholder || ''"
+                             @input="validateField(field)">
+                      <div class="field-invalid-tip" x-show="isFieldInvalid(field)" x-cloak
+                           x-text="invalidFields[field.name]"></div>
+                    </div>
+                    <div class="quick-chips" x-show="field.quickpick && field.quickpick.length" x-cloak>
+                      <template x-for="qv in (field.quickpick || [])" :key="qv">
+                        <span class="chip" :class="{ active: String(params[field.name]) === String(qv) }"
+                              @click="pickQuick(field.name, qv)" x-text="qv"></span>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+
+            <!-- 工艺参数组（含下拉和联动字段） -->
+            <div class="form-section" :class="{ collapsed: sectionCollapsed.process }" x-show="processFields.length > 0">
+              <div class="form-section-title" @click="toggleSection('process')">
+                <i data-lucide="chevron-down" class="collapse-icon"></i>
+                <i data-lucide="atom" class="form-section-icon"></i>
+                <span>工艺/力学参数</span>
+                <span class="badge badge-warning" x-text="processFields.length + ' 项'"></span>
+              </div>
+              <div class="form-section-body">
+                <template x-for="field in processFields" :key="field.name">
+                  <div class="form-row">
+                    <label class="form-label">
+                      <span x-text="field.label"></span>
+                      <span class="unit" x-show="field.unit" x-text="field.unit ? '(' + field.unit + ')' : ''"></span>
+                      <span class="required" x-show="field.required !== false">*</span>
+                    </label>
+                    <div class="form-control">
+                      <!-- 枚举下拉（options 数组） -->
+                      <select class="form-select" x-model="params[field.name]" x-show="field.options" x-cloak>
+                        <option value="">请选择</option>
+                        <template x-for="opt in (field.options || [])" :key="opt.value">
+                          <option :value="opt.value" x-text="opt.label"></option>
+                        </template>
+                      </select>
+                      <!-- 普通文本输入 -->
+                      <input type="text" class="form-input" :class="{ 'is-invalid': isFieldInvalid(field) }"
+                             x-model="params[field.name]"
+                             :placeholder="field.placeholder || ''"
+                             @input="validateField(field)"
+                             x-show="!field.options" x-cloak>
+                      <div class="field-invalid-tip" x-show="isFieldInvalid(field)" x-cloak
+                           x-text="invalidFields[field.name]"></div>
+                      <div class="linked-hint" x-show="field.linked && materialLinked" x-cloak>
+                        <i data-lucide="link"></i><span>由材料自动填入</span>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- 中栏：计算结果 + AI 建议 -->
+    <div class="expert-center">
+      <div class="card" x-show="result">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="check-square"></i>
+            <div class="card-title">计算结果</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="empty-state" x-show="result && result.error" x-cloak>
+            <i data-lucide="alert-circle" class="empty-state-icon empty-state-icon-danger"></i>
+            <div class="empty-state-title">计算失败</div>
+            <div class="empty-state-desc" x-text="result && result.error"></div>
+          </div>
+
+          <div class="result-card" x-show="result && !result.error" x-cloak>
+            <div class="result-card-primary" x-show="result && result.main_result !== undefined && result.main_result !== null">
+              <div class="flex-1">
+                <div class="result-card-label" x-text="result && result.main_label || '主结果'"></div>
+                <div>
+                  <span class="result-card-value" x-text="formatResult(result && result.main_result)"></span>
+                  <span class="result-card-unit" x-show="result && result.main_unit" x-text="result && result.main_unit"></span>
+                </div>
+              </div>
+              <span class="badge"
+                    x-show="result && result.safety_status"
+                    :class="result && result.safety_status && result.safety_status.indexOf('安全') >= 0 ? 'badge-success' : 'badge-danger'"
+                    x-text="result && result.safety_status"></span>
+            </div>
+
+            <div class="result-card-secondary"
+                 x-show="result && result.auxiliary && Object.keys(result.auxiliary || {}).length > 0">
+              <template x-for="(v, k) in (result && result.auxiliary || {})" :key="k">
+                <div class="result-card-secondary-item">
+                  <div class="result-card-secondary-label" x-text="resultLabel(k)"></div>
+                  <div class="result-card-secondary-value" x-text="formatResult(v)"></div>
+                </div>
+              </template>
+            </div>
+
+            <div class="result-card-formula" x-show="result && result.formula" x-text="result && result.formula"></div>
+
+            <div class="result-card-detail result-card-detail-text" x-show="result && result.detail"
+                 x-text="result && result.detail"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 相似历史：计算完成后展示相似参数组合，点击一键回填 -->
+      <div class="card" x-show="similarHistory.length > 0" x-cloak>
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="copy"></i>
+            <div class="card-title">相似历史</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-brand" x-text="similarHistory.length + ' 条'"></span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="option-cards">
+            <template x-for="(h, idx) in similarHistory" :key="(h.id || h.ts) + '_' + idx">
+              <div class="option-card" @click="applySimilar(h)" style="cursor:pointer;">
+                <i data-lucide="history"></i>
+                <div class="option-card-body">
+                  <div class="option-card-label" x-text="summarizeHistory(h.params)"></div>
+                  <div class="option-card-desc" x-text="formatHistoryTime(h.ts || h.created_at)"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" x-show="aiSuggestion">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="sparkles"></i>
+            <div class="card-title">AI 设计建议</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-text btn-sm" @click="copySuggestion()">
+              <i data-lucide="copy"></i>复制
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="ai-suggestion" x-html="renderSuggestion()"></div>
+        </div>
+      </div>
+
+      <div class="empty-state" x-show="!result && !aiSuggestion">
+        <i data-lucide="award" class="empty-state-icon"></i>
+        <div class="empty-state-title">等待分析</div>
+        <div class="empty-state-desc">填写参数后点击"专家分析"</div>
+      </div>
+    </div>
+
+    <!-- 右栏：方案对比 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="git-compare"></i>
+          <div class="card-title">方案对比</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="suggestions.length + ' 个'"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <template x-for="(s, idx) in suggestions" :key="idx">
+          <div class="suggestion-card">
+            <div class="suggestion-header">
+              <span class="tag tag-info" x-text="'方案 ' + (idx + 1)"></span>
+              <button class="btn btn-text btn-sm" @click="applySuggestion(s)">
+                <i data-lucide="check"></i>采用
+              </button>
+            </div>
+            <div class="suggestion-body" x-text="typeof s === 'string' ? s : JSON.stringify(s)"></div>
+          </div>
+        </template>
+        <div class="empty-state" x-show="suggestions.length === 0">
+          <i data-lucide="inbox" class="empty-state-icon"></i>
+          <div class="empty-state-desc">暂无对比方案</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部固定操作栏 -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info">
+      <span x-show="result" class="text-success">
+        <i data-lucide="check-circle"></i> 已完成专家分析
+      </span>
+      <span x-show="!result" class="text-tertiary">
+        <i data-lucide="info"></i> 选择计算类型并填写参数
+      </span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="resetForm()">
+      <i data-lucide="rotate-ccw"></i>重置
+    </button>
+    <button class="btn btn-secondary" @click="smartRecommend()" :disabled="recommendLoading">
+      <i data-lucide="wand-sparkles" x-show="!recommendLoading"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="recommendLoading"></i>
+      <span x-text="recommendLoading ? '推荐中...' : '智能推荐'"></span>
+    </button>
+    <button class="btn btn-secondary" @click="aiAnalyze()">
+      <i data-lucide="bot"></i>AI 分析
+    </button>
+    <button class="btn btn-primary" @click="runExpert()" :disabled="loading">
+      <i data-lucide="sparkles" x-show="!loading"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+      <span x-text="loading ? '分析中...' : '开始分析'"></span>
+    </button>
+  </div>
+</section>

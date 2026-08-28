@@ -1,0 +1,290 @@
+<section class="page-container" x-data="helpCenterPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="help-circle"></i>
+      <div>
+        <h1>帮助中心</h1>
+        <div class="page-header-subtitle">智能搜索 · 分类导航 · FAQ · 最近文档 · 使用指南 · 快捷键 · 关于</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-primary btn-sm" @click="askAI()">
+        <i data-lucide="sparkles"></i>AI 问答
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="backToHome()" x-show="viewMode === 'detail'">
+        <i data-lucide="arrow-left"></i>返回分类
+      </button>
+    </div>
+  </div>
+
+  <!-- ============ 主页:搜索 + 分类 + FAQ ============ -->
+  <div x-show="viewMode === 'home'" x-cloak>
+    <!-- 智能分类卡片栏(快速过滤/跳转) -->
+    <div class="scene-bar smart-scene-bar" x-show="smartCategories.length > 0">
+      <template x-for="c in smartCategories" :key="c.value">
+        <div class="scene-card" :class="{ active: activeCategory === c.value }" @click="filterByCategory(c)">
+          <div class="scene-card-header">
+            <i :data-lucide="c.icon"></i>
+            <div class="scene-card-name" x-text="c.label"></div>
+          </div>
+          <div class="scene-card-desc" x-text="c.desc"></div>
+        </div>
+      </template>
+    </div>
+
+    <!-- 顶部大搜索框(带智能建议下拉) -->
+    <div class="card help-search-card">
+      <div class="card-body">
+        <div class="help-search-box" style="position: relative;">
+          <i data-lucide="search" class="help-search-icon"></i>
+          <input type="text"
+                 class="form-input help-search-input"
+                 x-model="searchKeyword"
+                 @input="onSearchInput()"
+                 @focus="searchFocused = true"
+                 @blur="setTimeout(() => searchFocused = false, 200)"
+                 @keydown.enter="onSearchEnter()"
+                 @keydown.down.prevent="moveSuggestion(1)"
+                 @keydown.up.prevent="moveSuggestion(-1)"
+                 placeholder="搜索帮助文档和教程,例如:冲裁力、AI 配置、报价导出...">
+          <!-- 智能搜索建议下拉 -->
+          <div class="smart-recommend-panel" x-show="searchFocused && suggestions.length > 0" x-cloak
+               style="position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin-top: 4px;">
+            <div class="smart-recommend-header">
+              <div class="smart-recommend-title">
+                <i data-lucide="sparkles"></i>
+                <span>搜索建议</span>
+              </div>
+            </div>
+            <div class="smart-recommend-list">
+              <template x-for="(s, idx) in suggestions" :key="s.topic + idx">
+                <div class="smart-recommend-item" :class="{ 'is-best': idx === activeSuggestionIdx }"
+                     @mousedown.prevent="pickSuggestion(s)" @mouseenter="activeSuggestionIdx = idx">
+                  <div class="smart-recommend-rank" x-text="'#' + (idx + 1)"></div>
+                  <div class="smart-recommend-body">
+                    <div class="smart-recommend-name">
+                      <span x-text="s.title"></span>
+                      <span class="tag tag-info" x-text="s.categoryLabel"></span>
+                    </div>
+                    <div class="smart-recommend-desc" x-text="s.matched"></div>
+                  </div>
+                  <i data-lucide="chevron-right" class="smart-recommend-arrow"></i>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+        <div class="help-search-hint">
+          <i data-lucide="lightbulb"></i>
+          <span>输入关键词过滤分类,按回车进入第一个匹配项,↑↓ 选择建议</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 最近查看文档历史芯片 -->
+    <div class="smart-history-bar" x-show="recentList.length > 0">
+      <div class="smart-history-label">
+        <i data-lucide="history"></i>
+        <span>最近查看</span>
+      </div>
+      <div class="smart-history-chips">
+        <template x-for="(it, idx) in recentList" :key="idx">
+          <div class="smart-history-chip" @click="refillRecent(it)">
+            <span class="chip-name" x-text="it.params.title || it.params.topic || '文档'"></span>
+            <span class="chip-summary" x-text="it.params.categoryLabel || ''"></span>
+            <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+          </div>
+        </template>
+        <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- 2 行 3 列分类卡片 -->
+    <div class="help-category-grid">
+      <template x-for="(cat, catIdx) in filteredCategories" :key="cat.id || catIdx">
+        <div class="help-category-card" :class="'cat-' + cat.color" @click="enterCategory(cat.id)">
+          <div class="help-category-icon">
+            <i :data-lucide="cat.icon"></i>
+          </div>
+          <div class="help-category-body">
+            <div class="help-category-name" x-text="cat.label"></div>
+            <div class="help-category-desc" x-text="cat.desc"></div>
+            <div class="help-category-meta">
+              <span class="help-category-count">
+                <i data-lucide="file-text"></i>
+                <span x-text="cat.count + ' 篇文章'"></span>
+              </span>
+              <span class="help-category-arrow">
+                进入 <i data-lucide="arrow-right"></i>
+              </span>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <!-- 空态 -->
+      <div class="help-category-empty" x-show="filteredCategories.length === 0" x-cloak>
+        <i data-lucide="search-x"></i>
+        <div class="empty-state-title">未找到匹配的分类</div>
+        <div class="empty-state-desc">尝试更换关键词或浏览全部分类</div>
+      </div>
+    </div>
+
+    <!-- 热门 FAQ 折叠面板 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="help-circle"></i>
+          <div class="card-title">热门 FAQ</div>
+        </div>
+        <div class="card-header-actions">
+          <button class="btn btn-text btn-sm" @click="enterCategory('faq')">
+            <i data-lucide="chevron-right"></i>查看全部
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <template x-for="(f, fIdx) in faqList" :key="fIdx">
+          <div class="faq-item" :class="{ expanded: faqOpen === fIdx }" style="margin-bottom: 8px;">
+            <div class="faq-question" @click="faqOpen = (faqOpen === fIdx ? -1 : fIdx)">
+              <span x-text="f.q"></span>
+              <i data-lucide="chevron-down"></i>
+            </div>
+            <div class="faq-answer">
+              <p x-text="f.a" style="margin-bottom: 8px;"></p>
+              <button class="btn btn-text btn-sm" @click="enterCategory(f.topic)" x-show="f.topic">
+                查看详细文档<i data-lucide="arrow-right"></i>
+              </button>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ 详情视图:左侧目录 + 右侧内容 ============ -->
+  <div class="help-layout" x-show="viewMode === 'detail'" x-cloak>
+    <!-- 左侧目录 -->
+    <div class="card help-toc">
+      <div class="card-body p-12">
+        <template x-for="(item, itemIdx) in toc" :key="item.id || itemIdx">
+          <div class="toc-item" :class="{ active: currentTopic === item.id }" @click="selectTopic(item.id)">
+            <i :data-lucide="item.icon"></i>
+            <span x-text="item.label"></span>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <!-- 右侧内容 -->
+    <div class="card help-content">
+      <div class="card-body">
+        <div x-show="currentTopic === 'quickstart'" x-cloak>
+          <h2>快速入门</h2>
+          <h3>1. 启动应用</h3>
+          <p>运行 <code>main.py</code> 或使用打包后的可执行文件启动。应用会自动初始化数据库、加载配置并启动 Flask 后台服务,通过 PyWebView 窗口显示界面。</p>
+          <h3>2. 数据目录</h3>
+          <p>用户数据保存在 <code>%APPDATA%\StampDesignToolkit\</code> 目录下,包含配置文件、数据库、日志、图纸、备份等。</p>
+          <h3>3. 基本操作</h3>
+          <p>左侧侧边栏选择功能模块,每个页面通过 HTML+JS 加载,后端通过 Flask API 提供数据。使用 <kbd>Ctrl+P</kbd> 打开命令面板快速跳转。</p>
+        </div>
+
+        <div x-show="currentTopic === 'guide'" x-cloak>
+          <h2>功能指南</h2>
+          <h3>工程计算</h3>
+          <p>选择计算类型(冲裁力/弯曲力/展开/回弹/寿命),填写参数后点击计算。结果自动保存到历史记录。</p>
+          <h3>级进模排样</h3>
+          <p>输入条料参数(料厚/料宽/步距/排样方式),系统自动计算材料利用率和排样方案。</p>
+          <h3>AI 助手</h3>
+          <p>配置 LLM 提供商后,可进行流式对话。支持 7 种提供商:DeepSeek/豆包/通义千问/GLM/Moonshot/ERNIE/Ollama。</p>
+        </div>
+
+        <div x-show="currentTopic === 'cad'" x-cloak>
+          <h2>CAD 绘图</h2>
+          <h3>自动绘图</h3>
+          <p>根据输入参数自动生成标准图纸,支持 DXF/DWG 格式导出。</p>
+          <h3>冲模生成</h3>
+          <p>基于参数化模板快速生成冲模零件图,包含凸模、凹模、固定板等。</p>
+          <h3>模架选型</h3>
+          <p>根据模具尺寸和吨位推荐合适模架,支持标准库和自定义模架。</p>
+          <h3>氮气弹簧选型</h3>
+          <p>计算所需弹簧力,推荐合适型号和数量。</p>
+          <h3>3D 验证</h3>
+          <p>调用 3D 模型验证模块进行空间干涉检查和运动仿真。</p>
+        </div>
+
+        <div x-show="currentTopic === 'ai'" x-cloak>
+          <h2>AI 助手</h2>
+          <h3>LLM 配置</h3>
+          <p>在"AI 设置"页面配置 LLM 提供商和 API Key。支持 DeepSeek、豆包、通义千问、GLM、Moonshot、ERNIE、Ollama 7 种提供商。</p>
+          <h3>流式对话</h3>
+          <p>AI 助手支持流式响应,实时显示生成内容。使用 <kbd>Ctrl+Enter</kbd> 快速发送。</p>
+          <h3>AI 审图</h3>
+          <p>上传图纸后可调用 AI 进行结构分析、工艺评估、风险预警。</p>
+          <h3>提示词模板</h3>
+          <p>内置多种模具设计提示词模板,可快速调用并自定义。</p>
+        </div>
+
+        <div x-show="currentTopic === 'quotation'" x-cloak>
+          <h2>报价管理</h2>
+          <h3>报价创建</h3>
+          <p>选择模具类型、输入参数,系统自动生成详细报价单,包含材料费、加工费、人工费、利润等。</p>
+          <h3>报价模板</h3>
+          <p>支持自定义报价模板,保存常用配置和参数。</p>
+          <h3>报价导出</h3>
+          <p>报价单可导出为 Excel、PDF、Word 格式,支持批量导出。</p>
+        </div>
+
+        <div x-show="currentTopic === 'shortcuts'" x-cloak>
+          <h2>快捷键参考</h2>
+          <table class="data-table">
+            <thead><tr><th>快捷键</th><th>功能</th></tr></thead>
+            <tbody>
+              <tr><td><kbd>Ctrl + B</kbd></td><td>折叠/展开侧边栏</td></tr>
+              <tr><td><kbd>Ctrl + P</kbd></td><td>打开命令面板</td></tr>
+              <tr><td><kbd>Ctrl + Shift + A</kbd></td><td>AI 助手</td></tr>
+              <tr><td><kbd>Ctrl + ,</kbd></td><td>打开设置</td></tr>
+              <tr><td><kbd>F5</kbd></td><td>刷新当前页面</td></tr>
+              <tr><td><kbd>F11</kbd></td><td>全屏切换</td></tr>
+              <tr><td><kbd>Ctrl + Enter</kbd></td><td>AI 对话发送</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div x-show="currentTopic === 'faq'" x-cloak>
+          <h2>常见问题</h2>
+          <h3>Q: 应用启动失败怎么办?</h3>
+          <p>检查依赖是否安装完整(运行 <code>pip install -r requirements.txt</code>),确认 52147 端口未被占用(单实例锁)。</p>
+          <h3>Q: AI 对话不响应?</h3>
+          <p>在"AI 设置"页面配置 LLM 提供商和 API Key,点击"测试连接"验证。未配置时显示模板回退。</p>
+          <h3>Q: 数据存在哪里?</h3>
+          <p>所有用户数据在 <code>%APPDATA%\StampDesignToolkit\</code>,可通过"备份管理"页面创建备份。</p>
+          <h3>Q: 如何导出数据?</h3>
+          <p>访问"导出中心"页面,选择格式(Excel/CSV/JSON/PDF/Word)和数据范围,指定输出路径后导出。</p>
+        </div>
+
+        <div x-show="currentTopic === 'about'" x-cloak>
+          <h2>关于</h2>
+          <div class="about-info">
+            <div class="about-row"><span>应用名称</span><span>冲压设计辅助工具箱 Pro</span></div>
+            <div class="about-row"><span>版本</span><span x-text="appVersion"></span></div>
+            <div class="about-row"><span>技术栈</span><span>Python + Flask + PyWebView + Alpine.js</span></div>
+            <div class="about-row"><span>数据目录</span><span x-text="userDataDir || '未获取'"></span></div>
+            <div class="about-row"><span>主题</span><span>深蓝科技风 v4.0</span></div>
+          </div>
+        </div>
+
+        <!-- 底部反馈（设计文档页面24） -->
+        <div class="help-feedback">
+          <div class="help-feedback-text">这篇文章是否帮助到了您?</div>
+          <div class="help-feedback-actions">
+            <button class="btn btn-secondary btn-sm"><i data-lucide="thumbs-up"></i>有帮助</button>
+            <button class="btn btn-secondary btn-sm"><i data-lucide="thumbs-down"></i>无帮助</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

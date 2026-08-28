@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300">
+  <defs>
+    <style>
+      .dim-line { stroke: #333; stroke-width: 1; fill: none; }
+      .dim-text { font-family: Arial, sans-serif; font-size: 12px; fill: #333; }
+      .main-line { stroke: #1a1a2e; stroke-width: 2; fill: #e8e8e8; }
+      .title-text { font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; fill: #1a1a2e; }
+      .label-text { font-family: Arial, sans-serif; font-size: 11px; fill: #333; }
+    </style>
+  </defs>
+
+  <rect x="10" y="10" width="580" height="280" fill="#fafafa" stroke="#ccc" stroke-width="1"/>
+  <text x="300" y="35" text-anchor="middle" class="title-text">小家具专用 U 型开口叉形端子 M4（辅助类）</text>
+  <text x="300" y="55" text-anchor="middle" class="label-text">材质：黄铜镀锡 | 料厚：0.40mm | 线径：1.0-2.5mm² | 快速接线</text>
+
+  <path d="M 70 145 L 70 155 L 250 155 L 250 150 L 350 150 L 350 140 L 400 120 L 430 120 L 430 100 L 450 100 L 450 200 L 430 200 L 430 180 L 400 180 L 350 160 L 350 150 L 250 150 L 250 155 L 70 155 Z" 
+        class="main-line" stroke="#1a1a2e" fill="#d4d4d4"/>
+
+  <path d="M 400 120 L 430 120 L 430 100 L 450 100 L 450 200 L 430 200 L 430 180 L 400 180 L 380 165 L 380 135 Z" 
+        stroke="#1a1a2e" stroke-width="1.5" fill="#b8b8b8"/>
+  <text x="415" y="90" text-anchor="middle" class="label-text">U型开口</text>
+  <text x="415" y="215" text-anchor="middle" class="label-text">M4螺钉</text>
+
+  <path d="M 70 145 L 70 155 L 55 155 L 55 145 Z" fill="url(#grad2)" stroke="#27ae60" stroke-width="1.5" opacity="0.7"/>
+  <defs>
+    <linearGradient id="grad2" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#f1c40f;stop-opacity:0.6" />
+      <stop offset="50%" style="stop-color:#27ae60;stop-opacity:0.6" />
+      <stop offset="100%" style="stop-color:#f1c40f;stop-opacity:0.6" />
+    </linearGradient>
+  </defs>
+  <text x="62" y="175" text-anchor="middle" class="label-text" fill="#27ae60">黄绿</text>
+
+  <line x1="70" y1="90" x2="450" y2="90" class="dim-line"/>
+  <line x1="70" y1="85" x2="70" y2="95" class="dim-line"/>
+  <line x1="450" y1="85" x2="450" y2="95" class="dim-line"/>
+  <text x="260" y="77" text-anchor="middle" class="dim-text">总长 38.0mm</text>
+
+  <line x1="380" y1="80" x2="450" y2="80" class="dim-line"/>
+  <line x1="380" y1="75" x2="380" y2="85" class="dim-line"/>
+  <line x1="450" y1="75" x2="450" y2="85" class="dim-line"/>
+  <text x="415" y="70" text-anchor="middle" class="dim-text">叉长 7.0mm</text>
+
+  <line x1="470" y1="120" x2="470" y2="180" class="dim-line"/>
+  <line x1="465" y1="120" x2="475" y2="120" class="dim-line"/>
+  <line x1="465" y1="180" x2="475" y2="180" class="dim-line"/>
+  <text x="495" y="153" text-anchor="middle" class="dim-text" transform="rotate(90, 495, 150)">开口宽4.2mm</text>
+
+  <line x1="100" y1="200" x2="250" y2="200" class="dim-line"/>
+  <line x1="100" y1="195" x2="100" y2="205" class="dim-line"/>
+  <line x1="250" y1="195" x2="250" y2="205" class="dim-line"/>
+  <text x="175" y="218" text-anchor="middle" class="dim-text">压接区长15mm</text>
+
+  <line x1="50" y1="130" x2="50" y2="170" class="dim-line"/>
+  <line x1="45" y1="130" x2="55" y2="130" class="dim-line"/>
+  <line x1="45" y1="170" x2="55" y2="170" class="dim-line"/>
+  <text x="25" y="153" text-anchor="middle" class="dim-text" transform="rotate(-90, 25, 150)">4.0mm</text>
+
+  <rect x="450" y="230" width="130" height="45" fill="#fff" stroke="#999" stroke-width="0.5"/>
+  <text x="515" y="248" text-anchor="middle" class="label-text" font-weight="bold">应用</text>
+  <text x="460" y="265" class="label-text">控制板接线排</text>
+
+  <text x="240" y="265" text-anchor="middle" class="label-text">比例 2:1 | 代号 TR-UT-M4-YG-2.5</text>
+</svg>

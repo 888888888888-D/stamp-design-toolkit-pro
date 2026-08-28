@@ -1,0 +1,349 @@
+<section class="page-container" x-data="systemAdminPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="shield"></i>
+      <div>
+        <h1>系统管理</h1>
+        <div class="page-header-subtitle">角色模板 · 权限向导 · 参数 · 日志 · 认证 · 审核</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="askAI()">
+        <i data-lucide="message-circle"></i>问 AI 权限建议
+      </button>
+    </div>
+  </div>
+
+  <!-- 智能角色模板栏 -->
+  <div class="scene-bar smart-scene-bar" x-show="roleTemplates.length > 0">
+    <template x-for="r in roleTemplates" :key="r.value">
+      <div class="scene-card" :class="{ active: selectedRole === r.value }" @click="pickRole(r)">
+        <div class="scene-card-header">
+          <i :data-lucide="r.icon"></i>
+          <div class="scene-card-name" x-text="r.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="r.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近创建/配置用户历史芯片 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近配置用户</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.username || it.params.role || '用户'"></span>
+          <span class="chip-summary" x-text="SmartHistory ? SmartHistory.summarize(it.params) : ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 权限配置向导 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="wand-2"></i>
+        <div class="card-title">权限配置向导</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-brand" x-text="'步骤 ' + wizardStep + ' / ' + wizardSteps.length"></span>
+      </div>
+    </div>
+    <div class="card-body">
+      <!-- 步骤指示器 -->
+      <div class="status-flow">
+        <template x-for="(s, idx) in wizardSteps" :key="s.step">
+          <div class="status-flow-step" :class="{ active: wizardStep === s.step, done: wizardStep > s.step }">
+            <i :data-lucide="s.icon"></i>
+            <span x-text="s.label"></span>
+            <i data-lucide="chevron-right" class="status-flow-arrow" x-show="idx < wizardSteps.length - 1"></i>
+          </div>
+        </template>
+      </div>
+
+      <!-- 步骤 1:选择角色模板 -->
+      <div x-show="wizardStep === 1" x-cloak>
+        <div class="form-section-title" style="margin: 8px 0;">
+          <i data-lucide="shield-check" class="form-section-icon"></i>
+          <span>选择角色模板作为基础权限</span>
+        </div>
+        <div class="radio-card-group">
+          <template x-for="r in roleTemplates" :key="r.value">
+            <label class="radio-card" :class="{ active: selectedRole === r.value }" @click="pickRole(r)">
+              <input type="radio" name="wizRole" :value="r.value" x-model="selectedRole">
+              <div class="radio-card-content">
+                <i :data-lucide="r.icon"></i>
+                <span x-text="r.label"></span>
+              </div>
+            </label>
+          </template>
+        </div>
+        <div class="form-hint-block" x-show="selectedRole">
+          <i data-lucide="info"></i>
+          <span x-text="roleDescText"></span>
+        </div>
+      </div>
+
+      <!-- 步骤 2:调整模块权限 -->
+      <div x-show="wizardStep === 2" x-cloak>
+        <div class="form-section-title" style="margin: 8px 0;">
+          <i data-lucide="sliders" class="form-section-icon"></i>
+          <span>调整模块访问权限(已根据角色预选,可微调)</span>
+        </div>
+        <div class="form-grid-2">
+          <template x-for="mod in modulePermissions" :key="mod.key">
+            <label class="form-check" style="display:flex; align-items:center; gap:8px; padding:6px 0; cursor:pointer;">
+              <input type="checkbox" x-model="mod.enabled">
+              <i :data-lucide="mod.icon" style="width:14px; height:14px;"></i>
+              <span x-text="mod.label"></span>
+            </label>
+          </template>
+        </div>
+      </div>
+
+      <!-- 步骤 3:设置数据范围 -->
+      <div x-show="wizardStep === 3" x-cloak>
+        <div class="form-section-title" style="margin: 8px 0;">
+          <i data-lucide="database" class="form-section-icon"></i>
+          <span>设置数据可见范围</span>
+        </div>
+        <div class="radio-card-group" style="margin-bottom: 12px;">
+          <template x-for="sc in dataScopes" :key="sc.value">
+            <label class="radio-card" :class="{ active: dataScope === sc.value }" @click="dataScope = sc.value">
+              <input type="radio" name="dataScope" :value="sc.value" x-model="dataScope">
+              <div class="radio-card-content">
+                <i :data-lucide="sc.icon"></i>
+                <span x-text="sc.label"></span>
+              </div>
+            </label>
+          </template>
+        </div>
+        <div class="form-row">
+          <label class="form-label">备注(可选)</label>
+          <div class="form-control">
+            <input type="text" class="form-input" x-model="wizardNote" placeholder="该用户权限配置说明">
+          </div>
+        </div>
+      </div>
+
+      <!-- 步骤 4:确认并应用 -->
+      <div x-show="wizardStep === 4" x-cloak>
+        <div class="form-section-title" style="margin: 8px 0;">
+          <i data-lucide="check-circle" class="form-section-icon"></i>
+          <span>确认权限配置摘要</span>
+        </div>
+        <div class="result-card result-info">
+          <div class="result-item">
+            <div class="result-label">角色模板</div>
+            <div class="result-value" x-text="roleLabel(selectedRole)"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">已启用模块</div>
+            <div class="result-value" x-text="enabledModulesText"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">数据范围</div>
+            <div class="result-value" x-text="scopeLabel(dataScope)"></div>
+          </div>
+          <div class="result-item" x-show="wizardNote">
+            <div class="result-label">备注</div>
+            <div class="result-value" x-text="wizardNote"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-action-bar">
+      <div class="action-bar-info">
+        <i data-lucide="wand-2"></i>
+        <span x-text="wizardSteps[wizardStep - 1] ? wizardSteps[wizardStep - 1].label : ''"></span>
+      </div>
+      <div class="action-bar-spacer"></div>
+      <button class="btn btn-secondary" @click="wizardPrev()" :disabled="wizardStep === 1">
+        <i data-lucide="chevron-left"></i>上一步
+      </button>
+      <button class="btn btn-primary" @click="wizardNext()" x-show="wizardStep < 4">
+        下一步<i data-lucide="chevron-right"></i>
+      </button>
+      <button class="btn btn-primary" @click="wizardApply()" x-show="wizardStep === 4">
+        <i data-lucide="check"></i>应用权限配置
+      </button>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab" :class="{ active: tab === 'params' }" @click="switchTab('params')">
+      <i data-lucide="settings"></i><span>系统参数</span>
+    </div>
+    <div class="tab" :class="{ active: tab === 'logs' }" @click="switchTab('logs')">
+      <i data-lucide="file-text"></i><span>操作日志</span>
+    </div>
+    <div class="tab" :class="{ active: tab === 'auth' }" @click="switchTab('auth')">
+      <i data-lucide="lock"></i><span>用户认证</span>
+    </div>
+    <div class="tab" :class="{ active: tab === 'review' }" @click="switchTab('review')">
+      <i data-lucide="check-square"></i><span>审核管理</span>
+    </div>
+  </div>
+
+  <!-- 系统参数 -->
+  <div class="card" x-show="tab === 'params'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="settings"></i>
+        <div class="card-title">系统参数配置</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <template x-for="(value, key) in (params || {})" :key="key">
+        <div class="form-row">
+          <label class="form-label" x-text="paramLabel(key)"></label>
+          <div class="form-control">
+            <input type="text" class="form-input" x-model="params[key]">
+          </div>
+        </div>
+      </template>
+    </div>
+    <div class="bottom-action-bar">
+      <div class="action-bar-info"><i data-lucide="settings"></i> 系统参数</div>
+      <div class="action-bar-spacer"></div>
+      <button class="btn btn-primary" @click="saveParams()">
+        <i data-lucide="save"></i>保存参数
+      </button>
+    </div>
+  </div>
+
+  <!-- 操作日志 -->
+  <div class="card" x-show="tab === 'logs'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="file-text"></i>
+        <div class="card-title">操作日志</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-secondary btn-sm" @click="clearLogs()">
+          <i data-lucide="trash-2"></i>清理
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="filter-bar" style="margin-bottom: 12px;">
+        <div class="radio-card-group">
+          <label class="radio-card" :class="{ active: logLevel === '' }">
+            <input type="radio" name="logLevel" value="" x-model="logLevel" @change="loadLogs()" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="layers"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">全部</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: logLevel === 'INFO' }">
+            <input type="radio" name="logLevel" value="INFO" x-model="logLevel" @change="loadLogs()" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="info"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">INFO</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: logLevel === 'WARNING' }">
+            <input type="radio" name="logLevel" value="WARNING" x-model="logLevel" @change="loadLogs()" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="alert-triangle"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">WARNING</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: logLevel === 'ERROR' }">
+            <input type="radio" name="logLevel" value="ERROR" x-model="logLevel" @change="loadLogs()" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="x-circle"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">ERROR</div></div>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead><tr><th>时间</th><th>级别</th><th>消息</th></tr></thead>
+        <tbody>
+          <template x-for="log in logs" :key="log.id || log.timestamp">
+            <tr>
+              <td x-text="formatTime(log.timestamp || log.created_at)"></td>
+              <td><span class="tag" :class="logTag(log.level)" x-text="log.level || '-'"></span></td>
+              <td x-text="log.message || log.msg || '-'"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state" x-show="logs.length === 0">
+        <i data-lucide="inbox" class="empty-state-icon"></i>
+        <div class="empty-state-desc">暂无日志</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 用户认证 -->
+  <div class="card" x-show="tab === 'auth'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="lock"></i>
+        <div class="card-title">用户认证</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <label class="form-label">用户名<span class="required">*</span></label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="loginForm.username" placeholder="管理员账号">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">密码<span class="required">*</span></label>
+        <div class="form-control">
+          <input type="password" class="form-input" x-model="loginForm.password" placeholder="密码">
+        </div>
+      </div>
+      <div class="result-card result-info mt-12" x-show="permResult">
+        <div class="result-item">
+          <div class="result-label">权限检查结果</div>
+          <div class="result-value" x-text="permResult"></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-action-bar">
+      <div class="action-bar-info"><i data-lucide="lock"></i> 认证状态：<span x-text="loggedIn ? '已登录' : '未登录'"></span></div>
+      <div class="action-bar-spacer"></div>
+      <button class="btn btn-secondary" @click="checkPerm()"><i data-lucide="shield"></i>检查权限</button>
+      <button class="btn btn-secondary" @click="logout()" x-show="loggedIn"><i data-lucide="log-out"></i>登出</button>
+      <button class="btn btn-primary" @click="login()" x-show="!loggedIn"><i data-lucide="log-in"></i>登录</button>
+    </div>
+  </div>
+
+  <!-- 审核管理 -->
+  <div class="card" x-show="tab === 'review'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="check-square"></i>
+        <div class="card-title">审核管理</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid-2">
+        <div class="form-row">
+          <label class="form-label">提交审核</label>
+          <div class="form-control input-with-action">
+            <input type="text" class="form-input flex-1" x-model="reviewForm.item_type" placeholder="类型(如 quotation)">
+            <input type="number" class="form-input w-100" x-model="reviewForm.item_id" placeholder="ID">
+            <button class="btn btn-secondary" @click="submitReview()">提交</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="form-label">审核操作</label>
+          <div class="form-control input-with-action">
+            <input type="number" class="form-input w-100" x-model="reviewForm.review_id" placeholder="审核 ID">
+            <button class="btn btn-primary" @click="approveReview()">通过</button>
+            <button class="btn btn-secondary" @click="rejectReview()">驳回</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

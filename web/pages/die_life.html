@@ -1,0 +1,427 @@
+<section class="page-container" x-data="dieLifePage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="activity"></i>
+      <div>
+        <h1>模具寿命预测</h1>
+        <div class="page-header-subtitle">磨损曲线 · 维护建议 · 更换周期</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="resetForm()">
+        <i data-lucide="rotate-ccw"></i>重置
+      </button>
+      <button class="btn btn-primary btn-sm" @click="predict()" :disabled="loading">
+        <i data-lucide="play" x-show="!loading"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+        <span x-text="loading ? '预测中...' : '寿命预测'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 场景模板栏:一键填入典型工况组合 -->
+  <template x-if="scenes.length > 0">
+    <div class="scene-bar">
+      <template x-for="sc in scenes" :key="sc.key">
+        <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+          <div class="scene-card-header">
+            <i :data-lucide="sc.icon"></i>
+            <div class="scene-card-name" x-text="sc.label"></div>
+          </div>
+          <div class="scene-card-desc" x-text="sc.desc"></div>
+        </div>
+      </template>
+    </div>
+  </template>
+
+  <!-- 最近使用芯片条:点击回填历史参数 -->
+  <div class="smart-history-bar">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>最近使用:
+    </div>
+    <template x-for="(h, idx) in recentList" :key="h.ts + '_' + idx">
+      <div class="smart-history-chip" @click="applyRecent(h)" :title="summarizeHistory(h.params)">
+        <span x-text="summarizeHistory(h.params)"></span>
+        <span class="smart-history-chip-time" x-text="formatHistoryTime(h.ts)"></span>
+      </div>
+    </template>
+    <div class="smart-history-empty" x-show="recentList.length === 0">暂无历史,使用后将自动记录</div>
+  </div>
+
+  <!-- 上:模具材料选择 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="shield"></i>
+        <div class="card-title">模具材料选择</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-secondary btn-sm" @click="recommendDieSteel()" :disabled="recommendLoading">
+          <i data-lucide="wand-2" x-show="!recommendLoading"></i>
+          <i data-lucide="loader-2" class="animate-spin" x-show="recommendLoading"></i>
+          <span x-text="recommendLoading ? '推荐中...' : '模具钢智能推荐'"></span>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="die-steel-grid">
+        <template x-for="s in dieSteels" :key="s.name">
+          <div class="die-steel-card" :class="{ active: params.die_material === s.name }" @click="pickDieSteel(s)">
+            <div class="die-steel-card-name" x-text="s.label"></div>
+            <div class="die-steel-card-desc" x-text="s.desc"></div>
+          </div>
+        </template>
+      </div>
+      <div class="form-row mt-16">
+        <label class="form-label">或手动输入材料牌号<span class="required">*</span></label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="params.die_material"
+                 placeholder="SKD11 / DC53 / D2" @input="searchMaterial()">
+          <div class="autocomplete" x-show="materialHints.length > 0">
+            <template x-for="(m, idx) in materialHints" :key="m.uid || (m.id ? m.id + '_' : '') + (m.name || m.code) || idx">
+              <div class="autocomplete-item" @click="pickMaterial(m)" x-text="(m.name || m.code) + (m.hardness ? ' (HRC ' + m.hardness + ')' : '')"></div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 模具钢智能推荐结果(点击卡片一键应用,带 score 排序) -->
+      <div class="mt-16" x-show="recommendShow" x-cloak>
+        <div class="form-label" x-show="recommendHint">
+          <i data-lucide="sparkles"></i><span x-text="recommendHint"></span>
+        </div>
+        <div class="option-card-grid" x-show="recommendList.length > 0">
+          <template x-for="(s, idx) in recommendList" :key="s.name + '_' + idx">
+            <div class="option-card" :class="{ active: params.die_material === s.name }" @click="applyRecommend(s)">
+              <i data-lucide="award"></i>
+              <div class="option-card-body">
+                <div class="option-card-label">
+                  <span x-text="s.name"></span>
+                  <span class="badge badge-brand" x-show="s.score > 0" x-text="'评分 ' + s.score"></span>
+                </div>
+                <div class="option-card-desc" x-text="(s.category || '') + ' · HRC ' + (s.hardness || '-')"></div>
+                <div class="option-card-desc" x-show="s.scene" x-text="s.scene"></div>
+                <div class="option-card-desc" x-show="s.reasons && s.reasons.length > 0" x-text="(s.reasons || []).join(' · ')"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+        <div class="empty-state" x-show="!recommendLoading && recommendList.length === 0" style="padding: 16px;">
+          <div class="empty-state-desc">暂无推荐结果</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中:工况参数 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="sliders"></i>
+        <div class="card-title">工况参数</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-grid-3">
+        <!-- 被冲材料 -->
+        <div class="form-row">
+          <label class="form-label">被冲材料<span class="required">*</span></label>
+          <div class="form-control">
+            <input type="text" class="form-input" x-model="params.sheet_material" placeholder="SPCC / SUS304 / C5191">
+          </div>
+        </div>
+        <!-- 模具类型（卡片选择） -->
+        <div class="form-row">
+          <label class="form-label">模具类型<span class="required">*</span></label>
+          <div class="form-control">
+            <div class="option-cards">
+              <template x-for="opt in dieTypeOptions" :key="opt.value">
+                <div class="option-card" :class="{ active: params.die_type === opt.value }" @click="pickDieType(opt.value)">
+                  <i :data-lucide="opt.icon"></i>
+                  <div class="option-card-body">
+                    <div class="option-card-label" x-text="opt.label"></div>
+                    <div class="option-card-desc" x-text="opt.desc"></div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+        <!-- 冲压速度 -->
+        <div class="form-row field-with-quickpick">
+          <label class="form-label">冲压速度(次/分)<span class="required">*</span></label>
+          <div class="form-control">
+            <input type="text" class="form-input" x-model="params.speed" placeholder="60">
+          </div>
+          <div class="quick-chips">
+            <template x-for="qv in speedChips" :key="qv">
+              <span class="chip" :class="{ active: String(params.speed) === String(qv) }"
+                    @click="pickQuick('speed', qv)" x-text="qv"></span>
+            </template>
+          </div>
+        </div>
+        <!-- 料厚 -->
+        <div class="form-row field-with-quickpick">
+          <label class="form-label">料厚(mm)</label>
+          <div class="form-control">
+            <input type="text" class="form-input" x-model="params.thickness" placeholder="1.0">
+          </div>
+          <div class="quick-chips">
+            <template x-for="qv in thicknessChips" :key="qv">
+              <span class="chip" :class="{ active: String(params.thickness) === String(qv) }"
+                    @click="pickQuick('thickness', qv)" x-text="qv"></span>
+            </template>
+          </div>
+        </div>
+        <!-- 刃口硬度（可选,影响精度） -->
+        <div class="form-row field-with-quickpick">
+          <label class="form-label">刃口硬度(HRC)</label>
+          <div class="form-control">
+            <input type="text" class="form-input" x-model="params.hardness" placeholder="60">
+          </div>
+          <div class="quick-chips">
+            <template x-for="qv in hardnessChips" :key="qv">
+              <span class="chip" :class="{ active: String(params.hardness) === String(qv) }"
+                    @click="pickQuick('hardness', qv)" x-text="qv"></span>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-row mt-8">
+        <label class="form-label">润滑条件</label>
+        <div class="form-control">
+          <div class="option-cards">
+            <template x-for="opt in lubricationOptions" :key="opt.value">
+              <div class="option-card" :class="{ active: params.lubrication === opt.value }"
+                   @click="pickLubrication(opt.value)">
+                <i :data-lucide="opt.icon"></i>
+                <div class="option-card-body">
+                  <div class="option-card-label" x-text="opt.label"></div>
+                  <div class="option-card-desc" x-text="opt.desc"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下:结果区 -->
+  <div class="die-life-result" x-show="result || chartData">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="trending-up"></i>
+          <div class="card-title">寿命预测结果</div>
+        </div>
+        <div class="card-header-actions">
+          <button class="btn btn-text btn-sm" @click="copyResult()">
+            <i data-lucide="copy"></i>复制
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- 错误提示 -->
+        <div class="empty-state" x-show="result && result.error" x-cloak>
+          <i data-lucide="alert-circle" class="empty-state-icon empty-state-icon-danger"></i>
+          <div class="empty-state-title">预测失败</div>
+          <div class="empty-state-desc" x-text="result && result.error"></div>
+        </div>
+
+        <!-- 结果卡片:主结果 + 辅助结果 + 公式 + 详情 -->
+        <div class="result-card" x-show="result && !result.error" x-cloak>
+          <!-- 主结果行 -->
+          <div class="result-card-primary" x-show="result && result.main_result !== undefined && result.main_result !== null">
+            <div class="flex-1">
+              <div class="result-card-label" x-text="result && result.main_label || '主结果'"></div>
+              <div>
+                <span class="result-card-value" x-text="formatResult(result && result.main_result)"></span>
+                <span class="result-card-unit" x-show="result && result.main_unit" x-text="result && result.main_unit"></span>
+              </div>
+            </div>
+            <!-- 安全状态徽章 -->
+            <span class="badge"
+                  x-show="result && result.safety_status"
+                  :class="result && result.safety_status && result.safety_status.indexOf('正常') >= 0 ? 'badge-success' : 'badge-warning'"
+                  x-text="result && result.safety_status"></span>
+          </div>
+
+          <!-- 辅助结果网格 -->
+          <div class="result-card-secondary"
+               x-show="result && result.auxiliary && Object.keys(result.auxiliary || {}).length > 0">
+            <template x-for="(v, k) in (result && result.auxiliary || {})" :key="k">
+              <div class="result-card-secondary-item">
+                <div class="result-card-secondary-label" x-text="auxiliaryLabel(k)"></div>
+                <div class="result-card-secondary-value" x-text="formatResult(v)"></div>
+              </div>
+            </template>
+          </div>
+
+          <!-- 公式 -->
+          <div class="result-card-formula" x-show="result && result.formula" x-text="result && result.formula"></div>
+        </div>
+
+        <!-- 磨损曲线图表 -->
+        <div class="chart-container mt-16" x-show="chartData">
+          <canvas x-ref="chartCanvas" height="200"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" x-show="maintenances.length > 0">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="wrench"></i>
+          <div class="card-title">维护建议</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="maintenances.length + ' 条'"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="maintenance-list">
+          <template x-for="(m, idx) in maintenances" :key="idx">
+            <div class="maintenance-item">
+              <span class="tag tag-info" x-text="'建议 ' + (idx + 1)"></span>
+              <div class="maintenance-text" x-text="typeof m === 'string' ? m : (m.message || m.advice || JSON.stringify(m))"></div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- 同类工况寿命对比:当前工况 vs 历史相似工况(卡片对比) -->
+    <div class="card" x-show="result && !result.error && similarList.length > 0" x-cloak>
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="bar-chart-3"></i>
+          <div class="card-title">同类工况寿命对比</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="similarList.length + ' 条相似'"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="option-card-grid">
+          <!-- 当前工况(高亮) -->
+          <div class="option-card active">
+            <i data-lucide="target"></i>
+            <div class="option-card-body">
+              <div class="option-card-label">当前工况</div>
+              <div class="option-card-desc" x-text="summarizeHistory(params)"></div>
+              <div class="option-card-label">
+                <span x-text="formatResult(result && result.main_result)"></span>
+                <span x-show="result && result.main_unit" x-text="result && result.main_unit"></span>
+              </div>
+            </div>
+          </div>
+          <!-- 历史相似工况(点击可回填) -->
+          <template x-for="(h, idx) in similarList" :key="'cmp_' + (h.id || (h.created_at || '') + '_' + idx)">
+            <div class="option-card" @click="applySimilar(h)">
+              <i data-lucide="history"></i>
+              <div class="option-card-body">
+                <div class="option-card-label">
+                  相似度 <span x-text="(h.score * 100).toFixed(0) + '%'"></span>
+                </div>
+                <div class="option-card-desc" x-text="summarizeHistory(h.params)"></div>
+                <div class="option-card-label">
+                  <span x-text="extractLife(h.results) === null ? '-' : formatResult(extractLife(h.results))"></span>
+                  <span x-show="extractLife(h.results) !== null"> 次</span>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- 寿命阶段维护建议:基于预测寿命百分比给出维护节点 -->
+    <div class="card" x-show="result && !result.error && maintenanceAdvice.length > 0" x-cloak>
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="flag"></i>
+          <div class="card-title">寿命阶段维护建议</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="maintenanceAdvice.length + ' 节点'"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="maintenance-list">
+          <template x-for="(a, idx) in maintenanceAdvice" :key="idx">
+            <div class="maintenance-item">
+              <span class="tag" :class="a.level === 'danger' ? 'tag-error' : (a.level === 'warning' ? 'tag-active' : 'tag-info')" x-text="a.stage"></span>
+              <div class="maintenance-text">
+                <span class="text-tertiary" x-text="a.thresholdText + ' · '"></span>
+                <span x-text="a.text"></span>
+              </div>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <!-- 相似历史:点击一键回填参数 -->
+    <div class="card" x-show="result && !result.error" x-cloak>
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="history"></i>
+          <div class="card-title">相似历史</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-show="similarList.length > 0" x-text="similarList.length + ' 条'"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="option-card-grid" x-show="similarList.length > 0">
+          <template x-for="(h, idx) in similarList" :key="'sim_' + (h.id || (h.created_at || '') + '_' + idx)">
+            <div class="option-card" @click="applySimilar(h)" :title="summarizeHistory(h.params)">
+              <i data-lucide="clock"></i>
+              <div class="option-card-body">
+                <div class="option-card-label" x-text="'相似度 ' + (h.score * 100).toFixed(0) + '%'"></div>
+                <div class="option-card-desc" x-text="summarizeHistory(h.params)"></div>
+                <div class="option-card-desc" x-show="h.created_at" x-text="formatHistoryTime(h.created_at)"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+        <div class="empty-state" x-show="similarList.length === 0" style="padding: 16px;">
+          <div class="empty-state-desc">暂无相似历史,完成预测后将自动查找</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty-state" x-show="!result && !chartData">
+    <i data-lucide="activity" class="empty-state-icon"></i>
+    <div class="empty-state-title">等待预测</div>
+    <div class="empty-state-desc">选择场景模板或模具钢卡片,点击"寿命预测"</div>
+  </div>
+
+  <!-- 固定底部操作栏 -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info">
+      <span x-show="result" class="text-success"><i data-lucide="check-circle"></i> 已生成寿命预测</span>
+      <span x-show="!result" class="text-tertiary"><i data-lucide="info"></i> 选择模具钢卡片并填写工况参数</span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="resetForm()">
+      <i data-lucide="rotate-ccw"></i>重置
+    </button>
+    <button class="btn btn-secondary" @click="recommendDieSteel()" :disabled="recommendLoading">
+      <i data-lucide="wand-2" x-show="!recommendLoading"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="recommendLoading"></i>
+      <span x-text="recommendLoading ? '推荐中...' : '智能推荐'"></span>
+    </button>
+    <button class="btn btn-secondary" @click="aiAnalyze()">
+      <i data-lucide="sparkles"></i>AI 分析
+    </button>
+    <button class="btn btn-primary" @click="predict()" :disabled="loading">
+      <i data-lucide="play" x-show="!loading"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+      <span x-text="loading ? '预测中...' : '开始预测'"></span>
+    </button>
+  </div>
+</section>

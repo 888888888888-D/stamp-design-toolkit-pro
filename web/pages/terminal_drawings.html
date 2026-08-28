@@ -1,0 +1,495 @@
+<section class="page-container" x-data="terminalDrawingLibrary()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="plug"></i>
+      <div>
+        <h1>端子图纸库</h1>
+        <div class="page-header-subtitle">小家具专用高速冲压端子 · 完整设计图纸体系 · 参数化查询</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="loadAllDrawings()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+      <button class="btn btn-primary btn-sm" @click="openDesigner = true">
+        <i data-lucide="settings"></i>参数化设计
+      </button>
+    </div>
+  </div>
+
+  <!-- 系列快速导航条 -->
+  <div class="terminal-series-bar">
+    <template x-for="ser in seriesList" :key="ser.id">
+      <div class="series-chip" :class="{ active: activeSeries === ser.id }" @click="selectSeries(ser.id)">
+        <div class="series-chip-badge" x-text="ser.id"></div>
+        <div class="series-chip-name" x-text="ser.name"></div>
+        <div class="series-chip-sub" x-text="ser.subtitle || ''"></div>
+        <div class="series-chip-count" x-text="ser.count + '张'"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 顶部 KPI 统计卡（顶部色条 + 大数字 + 错峰入场） -->
+  <div class="terminal-kpi-row">
+    <div class="td-kpi td-kpi--brand" style="--kpi-delay: 0.00s;">
+      <div class="td-kpi-inner">
+        <div class="td-kpi-icon"><i data-lucide="files"></i></div>
+        <div class="td-kpi-main">
+          <div class="td-kpi-value" x-text="totalDrawings + ' 张'"></div>
+          <div class="td-kpi-label">图纸总量</div>
+          <div class="td-kpi-trend"><i data-lucide="database-zap"></i><span>全库索引</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="td-kpi td-kpi--cyan" style="--kpi-delay: 0.04s;">
+      <div class="td-kpi-inner">
+        <div class="td-kpi-icon"><i data-lucide="cog"></i></div>
+        <div class="td-kpi-main">
+          <div class="td-kpi-value" x-text="countByType('零件图') + ' 张'"></div>
+          <div class="td-kpi-label">零件图</div>
+          <div class="td-kpi-trend"><i data-lucide="percent"></i><span x-text="ratioByType('零件图')"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="td-kpi td-kpi--green" style="--kpi-delay: 0.08s;">
+      <div class="td-kpi-inner">
+        <div class="td-kpi-icon"><i data-lucide="puzzle"></i></div>
+        <div class="td-kpi-main">
+          <div class="td-kpi-value" x-text="countByType('装配图') + ' 张'"></div>
+          <div class="td-kpi-label">装配图</div>
+          <div class="td-kpi-trend"><i data-lucide="percent"></i><span x-text="ratioByType('装配图')"></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="td-kpi td-kpi--purple" style="--kpi-delay: 0.12s;">
+      <div class="td-kpi-inner">
+        <div class="td-kpi-icon"><i data-lucide="ruler"></i></div>
+        <div class="td-kpi-main">
+          <div class="td-kpi-value" x-text="(countByType('排样图') + countByType('检验图')) + ' 张'"></div>
+          <div class="td-kpi-label">工艺/检验图</div>
+          <div class="td-kpi-trend"><i data-lucide="layers"></i><span x-text="'覆盖 ' + seriesList.filter(s => s.count > 0).length + ' 系列'"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="terminal-library-layout">
+    <!-- 左侧：分类树 -->
+    <div class="terminal-sidebar">
+      <div class="card">
+        <div class="card-body">
+          <div class="form-section-title">
+            <i data-lucide="folder-tree" class="form-section-icon"></i>
+            <span>图纸分类树</span>
+          </div>
+          <div class="category-tree">
+            <template x-for="group in categoryTree" :key="group.name">
+              <div class="tree-group">
+                <div class="tree-group-header" @click="group.expanded = !group.expanded">
+                  <i :data-lucide="group.expanded ? 'chevron-down' : 'chevron-right'" class="tree-expand-icon"></i>
+                  <i :data-lucide="group.icon" class="tree-group-icon"></i>
+                  <span class="tree-group-name" x-text="group.name"></span>
+                  <span class="tree-group-count" x-text="group.count"></span>
+                </div>
+                <div class="tree-children" x-show="group.expanded">
+                  <template x-for="item in group.items" :key="item.id">
+                    <div class="tree-item" :class="{ active: activeDrawingType === item.id }" @click="selectDrawingType(item.id)">
+                      <i :data-lucide="item.icon" class="tree-item-icon"></i>
+                      <span x-text="item.name"></span>
+                      <span class="tree-item-count" x-text="item.count"></span>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 高级筛选 -->
+      <div class="card">
+        <div class="card-body">
+          <div class="form-section-title">
+            <i data-lucide="sliders-horizontal" class="form-section-icon"></i>
+            <span>高级筛选</span>
+          </div>
+          <div class="filter-form">
+            <div class="form-group">
+              <label class="form-label">图纸类型</label>
+              <select class="form-input" x-model="filterType">
+                <option value="">全部类型</option>
+                <option value="零件图">零件图</option>
+                <option value="装配图">装配图</option>
+                <option value="排样图">排样图</option>
+                <option value="检验图">检验图</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">端子类型</label>
+              <select class="form-input" x-model="filterTerminalType">
+                <option value="">全部</option>
+                <option value="公端">公端</option>
+                <option value="母端">母端</option>
+                <option value="辅助">辅助类</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">材料</label>
+              <select class="form-input" x-model="filterMaterial">
+                <option value="">全部材料</option>
+                <option value="磷铜">磷铜</option>
+                <option value="黄铜">黄铜</option>
+                <option value="紫铜">紫铜</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">电流范围</label>
+              <select class="form-input" x-model="filterCurrent">
+                <option value="">全部</option>
+                <option value="low">≤10A（微电流）</option>
+                <option value="mid">10-20A（中电流）</option>
+                <option value="high">≥20A（大电流）</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">关键词</label>
+              <input type="text" class="form-input" x-model="filterKeyword" placeholder="搜索图纸名称..." @input="applyFilter()">
+            </div>
+            <button class="btn btn-secondary btn-sm btn-block" @click="resetFilter()">
+              <i data-lucide="rotate-ccw"></i>重置筛选
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系列参数概览 -->
+      <div class="card" x-show="activeSeries">
+        <div class="card-body">
+          <div class="form-section-title">
+            <i data-lucide="info" class="form-section-icon"></i>
+            <span>系列参数概览</span>
+          </div>
+          <div class="series-info-panel" x-show="activeSeriesInfo">
+            <div class="info-row">
+              <span class="info-label">插片宽度</span>
+              <span class="info-value" x-text="(activeSeriesInfo||{}).insert_width + ' mm'"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">料厚</span>
+              <span class="info-value" x-text="(activeSeriesInfo||{}).insert_thickness + ' mm'"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">额定电流</span>
+              <span class="info-value" x-text="(activeSeriesInfo||{}).rated_current"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">线径范围</span>
+              <span class="info-value" x-text="(activeSeriesInfo||{}).wire_range + ' mm²'"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">工作温度</span>
+              <span class="info-value" x-text="(activeSeriesInfo||{}).temperature_range"></span>
+            </div>
+            <div class="info-row">
+              <span class="info-label">插拔寿命</span>
+              <span class="info-value" x-text="(activeSeriesInfo||{}).mating_cycles"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧：图纸展示区 -->
+    <div class="terminal-main-content">
+      <!-- 视图切换 + 统计 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="layout-grid"></i>
+            <div class="card-title" x-text="'图纸列表 (' + filteredDrawings.length + ' 张)'"></div>
+          </div>
+          <div class="card-header-actions">
+            <div class="view-switcher">
+              <button class="view-switcher-btn" :class="{ active: viewMode === 'grid' }" @click="viewMode = 'grid'" title="网格视图">
+                <i data-lucide="grid-3x3"></i>
+              </button>
+              <button class="view-switcher-btn" :class="{ active: viewMode === 'large' }" @click="viewMode = 'large'" title="大图视图">
+                <i data-lucide="image"></i>
+              </button>
+              <button class="view-switcher-btn" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'" title="列表视图">
+                <i data-lucide="list"></i>
+              </button>
+            </div>
+            <span class="badge badge-brand" x-text="totalDrawings + ' 张总计'"></span>
+          </div>
+        </div>
+
+        <!-- 网格视图 -->
+        <div class="card-body" x-show="viewMode === 'grid'">
+          <div class="terminal-drawing-grid">
+            <template x-for="(d, dIdx) in filteredDrawings" :key="d.id || dIdx">
+              <div class="terminal-drawing-card" @click="openViewer(d)">
+                <div class="tdc-thumb">
+                  <img :src="drawingPreviewUrl(d)" @error="handleImgError($event)" alt="预览">
+                  <div class="tdc-type-tag" x-text="d.type || '图纸'"></div>
+                  <!-- 3D 按钮：仅 DXF 图纸显示 -->
+                  <button class="tdc-3d-btn" x-show="isDxfFile(d)" @click="to3dDrawing(d, $event)" title="生成 3D 模型">
+                    <i data-lucide="box"></i>
+                    <span x-show="!d._3d_loading">3D</span>
+                    <span class="spinner-sm" x-show="d._3d_loading" x-cloak></span>
+                  </button>
+                </div>
+                <div class="tdc-body">
+                  <div class="tdc-name" x-text="d.name"></div>
+                  <div class="tdc-meta">
+                    <span class="tdc-series" x-text="d.series || ''"></span>
+                    <span class="tdc-size" x-text="formatSize(d.size)"></span>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+          <div class="empty-state" x-show="filteredDrawings.length === 0">
+            <i data-lucide="search-x" class="empty-state-icon"></i>
+            <div class="empty-state-title">未找到匹配图纸</div>
+            <div class="empty-state-desc">请调整筛选条件</div>
+          </div>
+        </div>
+
+        <!-- 大图视图 -->
+        <div class="card-body" x-show="viewMode === 'large'">
+          <div class="terminal-large-grid">
+            <template x-for="(d, dIdx) in filteredDrawings" :key="d.id || dIdx">
+              <div class="terminal-large-card" @click="openViewer(d)">
+                <div class="tlc-thumb">
+                  <img :src="drawingPreviewUrl(d)" @error="handleImgError($event)" alt="预览">
+                  <div class="tlc-overlay">
+                    <div class="tlc-name" x-text="d.name"></div>
+                    <div class="tlc-type" x-text="d.type || '图纸'"></div>
+                  </div>
+                </div>
+                <div class="tlc-footer">
+                  <span class="tlc-series" x-text="d.series || ''"></span>
+                  <span class="tlc-size" x-text="formatSize(d.size)"></span>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- 列表视图 -->
+        <div class="data-table" x-show="viewMode === 'list'">
+          <table>
+            <colgroup>
+              <col>
+              <col style="width:100px;">
+              <col style="width:100px;">
+              <col style="width:100px;">
+              <col style="width:140px;">
+              <col style="width:120px;">
+            </colgroup>
+            <thead>
+              <tr>
+                <th>图纸名称</th>
+                <th>类型</th>
+                <th>系列</th>
+                <th>大小</th>
+                <th>上传时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template x-for="(d, dIdx) in filteredDrawings" :key="d.id || dIdx">
+                <tr>
+                  <td>
+                    <div class="td-table-cell-name">
+                      <i data-lucide="file-image"></i>
+                      <span x-text="d.name"></span>
+                    </div>
+                  </td>
+                  <td><span class="tag tag-info" x-text="d.type || '-'"></span></td>
+                  <td><span class="tag tag-brand" x-text="d.series || '-'"></span></td>
+                  <td x-text="formatSize(d.size)"></td>
+                  <td x-text="formatTime(d.created_at)"></td>
+                  <td>
+                    <div class="table-actions">
+                      <button class="btn btn-icon btn-sm" @click="openViewer(d)" title="查看"><i data-lucide="eye"></i></button>
+                      <button class="btn btn-icon btn-sm" x-show="isDxfFile(d)" @click="to3dDrawing(d, $event)" title="生成 3D 模型"><i data-lucide="box"></i></button>
+                      <button class="btn btn-icon btn-sm" @click="downloadDrawing(d)" title="下载"><i data-lucide="download"></i></button>
+                    </div>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 图纸查看器弹窗 -->
+  <div class="modal-overlay terminal-viewer-modal" x-show="viewerOpen" x-cloak @click.self="closeViewer()">
+    <div class="modal-container modal-xl">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="image"></i>
+          <span x-text="viewerDrawing ? viewerDrawing.name : '图纸查看'"></span>
+          <span class="tag tag-info td-viewer-type-tag" x-text="viewerDrawing ? viewerDrawing.type : ''"></span>
+        </div>
+        <button class="modal-close" @click="closeViewer()"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body terminal-viewer-body">
+        <div class="viewer-canvas">
+          <img x-show="viewerDrawing" :src="drawingPreviewUrl(viewerDrawing)" alt="图纸预览" class="td-viewer-img">
+        </div>
+        <div class="viewer-sidebar">
+          <div class="viewer-info-card">
+            <div class="viewer-info-title">图纸信息</div>
+            <div class="viewer-info-row">
+              <span class="vil">名称</span>
+              <span class="viv" x-text="viewerDrawing ? viewerDrawing.name : ''"></span>
+            </div>
+            <div class="viewer-info-row">
+              <span class="vil">系列</span>
+              <span class="viv"><span class="tag tag-brand" x-text="viewerDrawing ? viewerDrawing.series : ''"></span></span>
+            </div>
+            <div class="viewer-info-row">
+              <span class="vil">类型</span>
+              <span class="viv"><span class="tag tag-info" x-text="viewerDrawing ? viewerDrawing.type : ''"></span></span>
+            </div>
+            <div class="viewer-info-row">
+              <span class="vil">分类</span>
+              <span class="viv" x-text="viewerDrawing ? viewerDrawing.category : ''"></span>
+            </div>
+            <div class="viewer-info-row">
+              <span class="vil">大小</span>
+              <span class="viv" x-text="viewerDrawing ? formatSize(viewerDrawing.size) : ''"></span>
+            </div>
+          </div>
+          <div class="viewer-actions">
+            <button class="btn btn-primary btn-block btn-sm" @click="downloadDrawing(viewerDrawing)">
+              <i data-lucide="download"></i>下载图纸
+            </button>
+            <button class="btn btn-3d btn-block btn-sm" x-show="isDxfFile(viewerDrawing)" @click="to3dDrawing(viewerDrawing, $event)">
+              <i data-lucide="box"></i>
+              <span x-show="!(viewerDrawing && viewerDrawing._3d_loading)">生成 3D 模型</span>
+              <span class="spinner-sm" x-show="viewerDrawing && viewerDrawing._3d_loading" x-cloak></span>
+            </button>
+            <button class="btn btn-secondary btn-block btn-sm" @click="goToDesigner(viewerDrawing)">
+              <i data-lucide="settings"></i>参数化设计
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 参数化设计器弹窗 -->
+  <div class="modal-overlay" x-show="openDesigner" x-cloak @click.self="openDesigner = false">
+    <div class="modal-container modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">
+          <i data-lucide="settings"></i>
+          <span>端子参数化设计器</span>
+        </div>
+        <button class="modal-close" @click="openDesigner = false"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <div class="designer-layout">
+          <div class="designer-form">
+            <div class="form-section-title td-designer-section">
+              <i data-lucide="sliders" class="form-section-icon"></i>
+              <span>设计参数</span>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">端子系列</label>
+                <select class="form-input" x-model="designerParams.series">
+                  <option value="110">110系列 (2.8mm)</option>
+                  <option value="187">187系列 (4.75mm)</option>
+                  <option value="205">205系列 (5.2mm)</option>
+                  <option value="250">250系列 (6.35mm)</option>
+                  <option value="312">312系列 (7.92mm)</option>
+                  <option value="375">375系列 (9.5mm)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">图纸类型</label>
+                <select class="form-input" x-model="designerParams.type">
+                  <option value="male">公端零件图</option>
+                  <option value="female">母端零件图</option>
+                  <option value="assembly">公母端装配图</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">插片宽度 (mm)</label>
+                <input type="number" class="form-input" step="0.05" x-model.number="designerParams.insert_width">
+              </div>
+              <div class="form-group">
+                <label class="form-label">料厚 (mm)</label>
+                <input type="number" class="form-input" step="0.01" x-model.number="designerParams.insert_thickness">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">总长度 (mm)</label>
+                <input type="number" class="form-input" step="0.1" x-model.number="designerParams.total_length">
+              </div>
+              <div class="form-group">
+                <label class="form-label">锁扣高度 (mm)</label>
+                <input type="number" class="form-input" step="0.05" x-model.number="designerParams.lock_bump_height">
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">材料</label>
+                <select class="form-input" x-model="designerParams.material">
+                  <option value="磷铜镀锡">磷铜镀锡</option>
+                  <option value="磷铜镀银">磷铜镀银</option>
+                  <option value="黄铜镀锡">黄铜镀锡</option>
+                  <option value="黄铜镀银">黄铜镀银</option>
+                  <option value="紫铜镀锡">紫铜镀锡</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">表面处理</label>
+                <select class="form-input" x-model="designerParams.plating">
+                  <option value="镀锡">镀锡</option>
+                  <option value="镀银">镀银</option>
+                  <option value="镀金">镀金</option>
+                  <option value="镀镍">镀镍</option>
+                </select>
+              </div>
+            </div>
+            <div class="designer-actions-row">
+              <button class="btn btn-primary" @click="generatePreview()">
+                <i data-lucide="refresh-cw"></i>生成预览
+              </button>
+              <button class="btn btn-secondary" @click="resetDesigner()">
+                <i data-lucide="rotate-ccw"></i>重置参数
+              </button>
+              <button class="btn btn-success" @click="exportDrawing()">
+                <i data-lucide="download"></i>导出SVG
+              </button>
+            </div>
+          </div>
+          <div class="designer-preview">
+            <div class="form-section-title td-designer-section">
+              <i data-lucide="eye" class="form-section-icon"></i>
+              <span>实时预览</span>
+            </div>
+            <div class="designer-preview-box">
+              <div class="designer-preview-placeholder" x-show="!designerPreviewSvg">
+                <i data-lucide="image" class="td-preview-ph-icon"></i>
+                <div>调整参数后点击「生成预览」</div>
+              </div>
+              <div x-show="designerPreviewSvg" x-html="designerPreviewSvg" class="td-preview-box"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

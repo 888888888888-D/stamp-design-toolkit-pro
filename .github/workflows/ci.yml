@@ -1,0 +1,232 @@
+# ============================================================
+# 任务八：CI 工作流 —— 代码质量 + 测试 + 安全扫描
+# ------------------------------------------------------------
+# 触发：push 到 main/master 分支 / 任意 PR
+# 矩阵：Python 3.10 / 3.11 / 3.12（windows-latest 优先，与桌面应用环境一致）
+# 缓存：pip 缓存加速依赖安装
+# 总耗时目标：< 10 分钟
+# ============================================================
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  # 支持手动触发
+  workflow_dispatch:
+
+# 同一 PR 重复推送时取消旧运行，节省 CI 资源
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ====== Job 1: 代码质量检查（lint + format + typecheck + security） ======
+  quality:
+    name: Code Quality (Python ${{ matrix.python-version }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'  # 自动缓存 .pip 目录
+
+      - name: 安装开发依赖
+        # 仅安装 lint/format/security 工具，不安装完整生产依赖（节省时间）
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff==0.1.13 black==23.12.1 mypy==1.8.0 bandit[toml]==1.7.16 pip-audit==2.6.0
+
+      - name: Black 格式检查（不修改）
+        run: black --check --line-length=120 core backend webapp config app tests
+        continue-on-error: false
+
+      - name: Ruff 代码规范检查
+        run: ruff check core backend webapp config app tests
+        continue-on-error: false
+
+      - name: MyPy 类型检查（渐进式，仅警告不阻塞）
+        run: mypy --config-file=pyproject.toml core webapp
+        continue-on-error: true  # 渐进式，不阻塞 CI
+
+      - name: Bandit 安全扫描
+        run: bandit -c pyproject.toml -r core backend webapp
+        continue-on-error: false
+
+      - name: pip-audit 依赖漏洞扫描
+        # 扫描 pyproject.toml 声明的依赖是否有已知 CVE
+        run: pip-audit --strict
+        continue-on-error: true  # 第三方漏洞不阻塞，仅提示
+
+  # ====== Job 2: 单元测试 + 覆盖率 ======
+  test:
+    name: Tests (Python ${{ matrix.python-version }})
+    runs-on: windows-latest
+    needs: quality  # 质量检查通过后再跑测试
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12']
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: 'pip'
+
+      - name: 安装项目依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+        # 使用 -e 模式安装项目本身，确保 import 可用
+
+      - name: 运行测试（含覆盖率）
+        run: |
+          pytest tests/ --cov --cov-report=xml:coverage.xml --cov-report=term
+        env:
+          # CI 环境变量：禁用 PyWebView GUI 启动
+          PYWEBVIEW_GUI: 'none'
+          # 使用临时数据库目录
+          APP_DATA_DIR: ${{ runner.temp }}/app_data
+
+      - name: 上传覆盖率报告
+        if: matrix.python-version == '3.12'  # 仅上传一次，避免重复
+        uses: codecov/codecov-action@v4
+        with:
+          file: ./coverage.xml
+          fail_ci_if_error: false  # codecov 服务异常不阻塞 CI
+          verbose: true
+
+      - name: 上传测试产物（失败的截图/日志）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-artifacts-py${{ matrix.python-version }}
+          path: |
+            _data/logs/
+            .pytest_cache/
+            coverage.xml
+          retention-days: 7
+
+  # ====== Job 3: 前端构建验证（任务四引入的构建流程） ======
+  frontend:
+    name: Frontend Build
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 验证前端构建脚本
+        # 验证 build_frontend.py 和 build_lucide_subset.py 语法可用
+        run: |
+          python -c "import ast; ast.parse(open('tools/build_frontend.py', encoding='utf-8').read())"
+          python -c "import ast; ast.parse(open('tools/build_lucide_subset.py', encoding='utf-8').read())"
+
+      - name: 执行 prod 构建（验证产物生成）
+        run: python tools/build_frontend.py --prod
+
+      - name: 执行 dev 构建（验证 manifest 生成）
+        run: python tools/build_frontend.py
+
+      - name: 验证构建产物
+        run: |
+          python -c "
+          import json, sys
+          from pathlib import Path
+          m = json.loads(Path('web/static/build-manifest.json').read_text(encoding='utf-8'))
+          assert 'fingerprints' in m, 'manifest 缺少 fingerprints'
+          assert len(m['fingerprints']) >= 10, f'指纹数量过少: {len(m[\"fingerprints\"])}'
+          print(f'✓ Manifest 验证通过：{len(m[\"fingerprints\"])} 个指纹')
+          "
+
+      - name: 运行前端构建测试
+        run: python -m pytest tests/unit/test_frontend_build.py -v
+
+  # ====== Job 4: PyInstaller 打包验证（P2-7：防止打包配置回归） ======
+  # 验证 StampDesignToolkit.spec 能正确打包，避免类似 P0-1（pyside_app 被错误排除）
+  # 的阻断性 bug 再次出现。仅在 main 分支推送或手动触发时运行（避免每次 PR 都打包）。
+  packaging:
+    name: PyInstaller Packaging Verify
+    runs-on: windows-latest
+    # 仅 main 分支推送时运行（PR 不跑，节省 CI 时间）
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: 安装项目依赖 + PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+          pip install pyinstaller==6.5.0
+
+      - name: 执行 PyInstaller 打包
+        run: pyinstaller StampDesignToolkit.spec --noconfirm
+        env:
+          # 打包时禁用 GUI 启动
+          PYWEBVIEW_GUI: 'none'
+
+      - name: 验证打包产物
+        run: |
+          python -c "
+          from pathlib import Path
+          import sys
+
+          dist = Path('dist/StampDesignToolkit')
+          exe = dist / 'StampDesignToolkit.exe'
+          assert exe.exists(), f'打包产物不存在: {exe}'
+
+          # 验证关键服务层模块被打包（避免 P0-1 类似 bug）
+          internal = dist / '_internal'
+          if internal.exists():
+              # 检查 app/services/ 服务层是否被打包
+              app_services = internal / 'app' / 'services'
+              if app_services.exists():
+                  service_files = list(app_services.glob('*.pyc'))
+                  assert len(service_files) >= 10, (
+                      f'服务层模块打包不完整: 仅 {len(service_files)} 个 .pyc（预期 >= 10）'
+                  )
+                  print(f'✓ 服务层模块验证通过: {len(service_files)} 个服务已打包')
+              else:
+                  # 某些 PyInstaller 版本会打包到 _internal/app/
+                  app_pkg = internal / 'app'
+                  assert app_pkg.exists(), f'app 包未被打包: {app_pkg}'
+                  print(f'✓ app 包已打包: {list(app_pkg.iterdir())}')
+
+          # 验证 web/ 静态资源被打包
+          web_static = internal / 'web' / 'static'
+          assert web_static.exists(), f'Web 静态资源未打包: {web_static}'
+
+          print(f'✓ 打包验证通过: {exe} ({exe.stat().st_size / 1024 / 1024:.1f} MB)')
+          "
+
+      - name: 上传打包产物（仅手动触发时）
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: StampDesignToolkit-dist
+          path: dist/StampDesignToolkit/
+          retention-days: 7

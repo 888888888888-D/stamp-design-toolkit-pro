@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 620">
+<rect width="900" height="500" fill="white"/>
+<text x="450" y="30" text-anchor="middle" class="title">205系列 关键尺寸检验图</text>
+<text x="450" y="50" text-anchor="middle" class="subtitle">质量控制 · 全尺寸检验规范 · AQL 0.65</text>
+<style>
+.section-title { font-family: "Microsoft YaHei", sans-serif; font-size: 14px; font-weight: bold; fill: #1565c0; }
+.table-border { stroke: #999; stroke-width: 1; fill: none; }
+.table-header { fill: #e3f2fd; }
+.table-text { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #333; }
+.critical { fill: #c62828; font-weight: bold; }
+.important { fill: #e65100; }
+.note-title { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; font-weight: bold; fill: #333; }
+.note-text { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #555; }
+</style>
+<text x="50" y="80" class="section-title">▎公端尺寸检验</text>
+<g transform="translate(40, 90)">
+<rect x="0" y="0" width="40" height="24" class="table-border table-header"/>
+<text x="20" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">序号</text>
+<rect x="40" y="0" width="100" height="24" class="table-border table-header"/>
+<text x="90" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">检验项目</text>
+<rect x="140" y="0" width="90" height="24" class="table-border table-header"/>
+<text x="185" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">公称尺寸</text>
+<rect x="230" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="260" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">上偏差</text>
+<rect x="290" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="320" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">下偏差</text>
+<rect x="350" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="380" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">公差</text>
+<rect x="410" y="0" width="70" height="24" class="table-border table-header"/>
+<text x="445" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">检验工具</text>
+<rect x="480" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="510" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">重要度</text>
+<rect x="540" y="0" width="100" height="24" class="table-border table-header"/>
+<text x="590" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">判定</text>
+<rect x="0" y="24" width="40" height="24" class="table-border "/>
+<text x="20" y="40" text-anchor="middle" class="table-text " >1</text>
+<rect x="40" y="24" width="100" height="24" class="table-border "/>
+<text x="90" y="40" text-anchor="middle" class="table-text " >插片宽度</text>
+<rect x="140" y="24" width="90" height="24" class="table-border "/>
+<text x="185" y="40" text-anchor="middle" class="table-text " >5.2 mm</text>
+<rect x="230" y="24" width="60" height="24" class="table-border "/>
+<text x="260" y="40" text-anchor="middle" class="table-text " >+0.05</text>
+<rect x="290" y="24" width="60" height="24" class="table-border "/>
+<text x="320" y="40" text-anchor="middle" class="table-text " >-0.03</text>
+<rect x="350" y="24" width="60" height="24" class="table-border "/>
+<text x="380" y="40" text-anchor="middle" class="table-text " >0.08</text>
+<rect x="410" y="24" width="70" height="24" class="table-border "/>
+<text x="445" y="40" text-anchor="middle" class="table-text " >千分尺</text>
+<rect x="480" y="24" width="60" height="24" class="table-border "/>
+<text x="510" y="40" text-anchor="middle" class="table-text critical" >★关键</text>
+<rect x="540" y="24" width="100" height="24" class="table-border "/>
+<text x="590" y="40" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="48" width="40" height="24" class="table-border "/>
+<text x="20" y="64" text-anchor="middle" class="table-text " >2</text>
+<rect x="40" y="48" width="100" height="24" class="table-border "/>
+<text x="90" y="64" text-anchor="middle" class="table-text " >插片厚度</text>
+<rect x="140" y="48" width="90" height="24" class="table-border "/>
+<text x="185" y="64" text-anchor="middle" class="table-text " >0.35 mm</text>
+<rect x="230" y="48" width="60" height="24" class="table-border "/>
+<text x="260" y="64" text-anchor="middle" class="table-text " >+0.02</text>
+<rect x="290" y="48" width="60" height="24" class="table-border "/>
+<text x="320" y="64" text-anchor="middle" class="table-text " >-0.02</text>
+<rect x="350" y="48" width="60" height="24" class="table-border "/>
+<text x="380" y="64" text-anchor="middle" class="table-text " >0.04</text>
+<rect x="410" y="48" width="70" height="24" class="table-border "/>
+<text x="445" y="64" text-anchor="middle" class="table-text " >千分尺</text>
+<rect x="480" y="48" width="60" height="24" class="table-border "/>
+<text x="510" y="64" text-anchor="middle" class="table-text critical" >★关键</text>
+<rect x="540" y="48" width="100" height="24" class="table-border "/>
+<text x="590" y="64" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="72" width="40" height="24" class="table-border "/>
+<text x="20" y="88" text-anchor="middle" class="table-text " >3</text>
+<rect x="40" y="72" width="100" height="24" class="table-border "/>
+<text x="90" y="88" text-anchor="middle" class="table-text " >总长度</text>
+<rect x="140" y="72" width="90" height="24" class="table-border "/>
+<text x="185" y="88" text-anchor="middle" class="table-text " >19.0 mm</text>
+<rect x="230" y="72" width="60" height="24" class="table-border "/>
+<text x="260" y="88" text-anchor="middle" class="table-text " >+0.15</text>
+<rect x="290" y="72" width="60" height="24" class="table-border "/>
+<text x="320" y="88" text-anchor="middle" class="table-text " >-0.10</text>
+<rect x="350" y="72" width="60" height="24" class="table-border "/>
+<text x="380" y="88" text-anchor="middle" class="table-text " >0.25</text>
+<rect x="410" y="72" width="70" height="24" class="table-border "/>
+<text x="445" y="88" text-anchor="middle" class="table-text " >游标卡尺</text>
+<rect x="480" y="72" width="60" height="24" class="table-border "/>
+<text x="510" y="88" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="72" width="100" height="24" class="table-border "/>
+<text x="590" y="88" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="96" width="40" height="24" class="table-border "/>
+<text x="20" y="112" text-anchor="middle" class="table-text " >4</text>
+<rect x="40" y="96" width="100" height="24" class="table-border "/>
+<text x="90" y="112" text-anchor="middle" class="table-text " >锁扣凸台高度</text>
+<rect x="140" y="96" width="90" height="24" class="table-border "/>
+<text x="185" y="112" text-anchor="middle" class="table-text " >0.4 mm</text>
+<rect x="230" y="96" width="60" height="24" class="table-border "/>
+<text x="260" y="112" text-anchor="middle" class="table-text " >+0.05</text>
+<rect x="290" y="96" width="60" height="24" class="table-border "/>
+<text x="320" y="112" text-anchor="middle" class="table-text " >-0.03</text>
+<rect x="350" y="96" width="60" height="24" class="table-border "/>
+<text x="380" y="112" text-anchor="middle" class="table-text " >0.08</text>
+<rect x="410" y="96" width="70" height="24" class="table-border "/>
+<text x="445" y="112" text-anchor="middle" class="table-text " >投影仪</text>
+<rect x="480" y="96" width="60" height="24" class="table-border "/>
+<text x="510" y="112" text-anchor="middle" class="table-text critical" >★关键</text>
+<rect x="540" y="96" width="100" height="24" class="table-border "/>
+<text x="590" y="112" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="120" width="40" height="24" class="table-border "/>
+<text x="20" y="136" text-anchor="middle" class="table-text " >5</text>
+<rect x="40" y="120" width="100" height="24" class="table-border "/>
+<text x="90" y="136" text-anchor="middle" class="table-text " >锁扣位置</text>
+<rect x="140" y="120" width="90" height="24" class="table-border "/>
+<text x="185" y="136" text-anchor="middle" class="table-text " >4.8 mm</text>
+<rect x="230" y="120" width="60" height="24" class="table-border "/>
+<text x="260" y="136" text-anchor="middle" class="table-text " >+0.10</text>
+<rect x="290" y="120" width="60" height="24" class="table-border "/>
+<text x="320" y="136" text-anchor="middle" class="table-text " >-0.10</text>
+<rect x="350" y="120" width="60" height="24" class="table-border "/>
+<text x="380" y="136" text-anchor="middle" class="table-text " >0.20</text>
+<rect x="410" y="120" width="70" height="24" class="table-border "/>
+<text x="445" y="136" text-anchor="middle" class="table-text " >投影仪</text>
+<rect x="480" y="120" width="60" height="24" class="table-border "/>
+<text x="510" y="136" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="120" width="100" height="24" class="table-border "/>
+<text x="590" y="136" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="144" width="40" height="24" class="table-border "/>
+<text x="20" y="160" text-anchor="middle" class="table-text " >6</text>
+<rect x="40" y="144" width="100" height="24" class="table-border "/>
+<text x="90" y="160" text-anchor="middle" class="table-text " >定位肩宽度</text>
+<rect x="140" y="144" width="90" height="24" class="table-border "/>
+<text x="185" y="160" text-anchor="middle" class="table-text " >7 mm</text>
+<rect x="230" y="144" width="60" height="24" class="table-border "/>
+<text x="260" y="160" text-anchor="middle" class="table-text " >+0.05</text>
+<rect x="290" y="144" width="60" height="24" class="table-border "/>
+<text x="320" y="160" text-anchor="middle" class="table-text " >-0.05</text>
+<rect x="350" y="144" width="60" height="24" class="table-border "/>
+<text x="380" y="160" text-anchor="middle" class="table-text " >0.10</text>
+<rect x="410" y="144" width="70" height="24" class="table-border "/>
+<text x="445" y="160" text-anchor="middle" class="table-text " >千分尺</text>
+<rect x="480" y="144" width="60" height="24" class="table-border "/>
+<text x="510" y="160" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="144" width="100" height="24" class="table-border "/>
+<text x="590" y="160" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="168" width="40" height="24" class="table-border "/>
+<text x="20" y="184" text-anchor="middle" class="table-text " >7</text>
+<rect x="40" y="168" width="100" height="24" class="table-border "/>
+<text x="90" y="184" text-anchor="middle" class="table-text " >定位肩距离</text>
+<rect x="140" y="168" width="90" height="24" class="table-border "/>
+<text x="185" y="184" text-anchor="middle" class="table-text " >6.5 mm</text>
+<rect x="230" y="168" width="60" height="24" class="table-border "/>
+<text x="260" y="184" text-anchor="middle" class="table-text " >+0.10</text>
+<rect x="290" y="168" width="60" height="24" class="table-border "/>
+<text x="320" y="184" text-anchor="middle" class="table-text " >-0.10</text>
+<rect x="350" y="168" width="60" height="24" class="table-border "/>
+<text x="380" y="184" text-anchor="middle" class="table-text " >0.20</text>
+<rect x="410" y="168" width="70" height="24" class="table-border "/>
+<text x="445" y="184" text-anchor="middle" class="table-text " >游标卡尺</text>
+<rect x="480" y="168" width="60" height="24" class="table-border "/>
+<text x="510" y="184" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="168" width="100" height="24" class="table-border "/>
+<text x="590" y="184" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="192" width="40" height="24" class="table-border "/>
+<text x="20" y="208" text-anchor="middle" class="table-text " >8</text>
+<rect x="40" y="192" width="100" height="24" class="table-border "/>
+<text x="90" y="208" text-anchor="middle" class="table-text " >插片头部倒角</text>
+<rect x="140" y="192" width="90" height="24" class="table-border "/>
+<text x="185" y="208" text-anchor="middle" class="table-text " >C0.5</text>
+<rect x="230" y="192" width="60" height="24" class="table-border "/>
+<text x="260" y="208" text-anchor="middle" class="table-text " >+0.2</text>
+<rect x="290" y="192" width="60" height="24" class="table-border "/>
+<text x="320" y="208" text-anchor="middle" class="table-text " >-0.2</text>
+<rect x="350" y="192" width="60" height="24" class="table-border "/>
+<text x="380" y="208" text-anchor="middle" class="table-text " >0.4</text>
+<rect x="410" y="192" width="70" height="24" class="table-border "/>
+<text x="445" y="208" text-anchor="middle" class="table-text " >投影仪</text>
+<rect x="480" y="192" width="60" height="24" class="table-border "/>
+<text x="510" y="208" text-anchor="middle" class="table-text " >○一般</text>
+<rect x="540" y="192" width="100" height="24" class="table-border "/>
+<text x="590" y="208" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="216" width="40" height="24" class="table-border "/>
+<text x="20" y="232" text-anchor="middle" class="table-text " >9</text>
+<rect x="40" y="216" width="100" height="24" class="table-border "/>
+<text x="90" y="232" text-anchor="middle" class="table-text " >表面粗糙度</text>
+<rect x="140" y="216" width="90" height="24" class="table-border "/>
+<text x="185" y="232" text-anchor="middle" class="table-text " >Ra 1.6</text>
+<rect x="230" y="216" width="60" height="24" class="table-border "/>
+<text x="260" y="232" text-anchor="middle" class="table-text " >—</text>
+<rect x="290" y="216" width="60" height="24" class="table-border "/>
+<text x="320" y="232" text-anchor="middle" class="table-text " >—</text>
+<rect x="350" y="216" width="60" height="24" class="table-border "/>
+<text x="380" y="232" text-anchor="middle" class="table-text " >—</text>
+<rect x="410" y="216" width="70" height="24" class="table-border "/>
+<text x="445" y="232" text-anchor="middle" class="table-text " >粗糙度仪</text>
+<rect x="480" y="216" width="60" height="24" class="table-border "/>
+<text x="510" y="232" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="216" width="100" height="24" class="table-border "/>
+<text x="590" y="232" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+</g>
+<text x="50" y="380" class="section-title">▎母端尺寸检验</text>
+<g transform="translate(40, 390)">
+<rect x="0" y="0" width="40" height="24" class="table-border table-header"/>
+<text x="20" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">序号</text>
+<rect x="40" y="0" width="100" height="24" class="table-border table-header"/>
+<text x="90" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">检验项目</text>
+<rect x="140" y="0" width="90" height="24" class="table-border table-header"/>
+<text x="185" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">公称尺寸</text>
+<rect x="230" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="260" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">上偏差</text>
+<rect x="290" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="320" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">下偏差</text>
+<rect x="350" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="380" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">公差</text>
+<rect x="410" y="0" width="70" height="24" class="table-border table-header"/>
+<text x="445" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">检验工具</text>
+<rect x="480" y="0" width="60" height="24" class="table-border table-header"/>
+<text x="510" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">重要度</text>
+<rect x="540" y="0" width="100" height="24" class="table-border table-header"/>
+<text x="590" y="16" text-anchor="middle" class="table-text " style="font-weight:bold;">判定</text>
+<rect x="0" y="24" width="40" height="24" class="table-border "/>
+<text x="20" y="40" text-anchor="middle" class="table-text " >1</text>
+<rect x="40" y="24" width="100" height="24" class="table-border "/>
+<text x="90" y="40" text-anchor="middle" class="table-text " >插口宽度</text>
+<rect x="140" y="24" width="90" height="24" class="table-border "/>
+<text x="185" y="40" text-anchor="middle" class="table-text " >5.2 mm</text>
+<rect x="230" y="24" width="60" height="24" class="table-border "/>
+<text x="260" y="40" text-anchor="middle" class="table-text " >+0.06</text>
+<rect x="290" y="24" width="60" height="24" class="table-border "/>
+<text x="320" y="40" text-anchor="middle" class="table-text " >-0.02</text>
+<rect x="350" y="24" width="60" height="24" class="table-border "/>
+<text x="380" y="40" text-anchor="middle" class="table-text " >0.08</text>
+<rect x="410" y="24" width="70" height="24" class="table-border "/>
+<text x="445" y="40" text-anchor="middle" class="table-text " >塞规</text>
+<rect x="480" y="24" width="60" height="24" class="table-border "/>
+<text x="510" y="40" text-anchor="middle" class="table-text critical" >★关键</text>
+<rect x="540" y="24" width="100" height="24" class="table-border "/>
+<text x="590" y="40" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="48" width="40" height="24" class="table-border "/>
+<text x="20" y="64" text-anchor="middle" class="table-text " >2</text>
+<rect x="40" y="48" width="100" height="24" class="table-border "/>
+<text x="90" y="64" text-anchor="middle" class="table-text " >筒身外径</text>
+<rect x="140" y="48" width="90" height="24" class="table-border "/>
+<text x="185" y="64" text-anchor="middle" class="table-text " >6.0 mm</text>
+<rect x="230" y="48" width="60" height="24" class="table-border "/>
+<text x="260" y="64" text-anchor="middle" class="table-text " >+0.10</text>
+<rect x="290" y="48" width="60" height="24" class="table-border "/>
+<text x="320" y="64" text-anchor="middle" class="table-text " >-0.05</text>
+<rect x="350" y="48" width="60" height="24" class="table-border "/>
+<text x="380" y="64" text-anchor="middle" class="table-text " >0.15</text>
+<rect x="410" y="48" width="70" height="24" class="table-border "/>
+<text x="445" y="64" text-anchor="middle" class="table-text " >千分尺</text>
+<rect x="480" y="48" width="60" height="24" class="table-border "/>
+<text x="510" y="64" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="48" width="100" height="24" class="table-border "/>
+<text x="590" y="64" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="72" width="40" height="24" class="table-border "/>
+<text x="20" y="88" text-anchor="middle" class="table-text " >3</text>
+<rect x="40" y="72" width="100" height="24" class="table-border "/>
+<text x="90" y="88" text-anchor="middle" class="table-text " >总长度</text>
+<rect x="140" y="72" width="90" height="24" class="table-border "/>
+<text x="185" y="88" text-anchor="middle" class="table-text " >20.0 mm</text>
+<rect x="230" y="72" width="60" height="24" class="table-border "/>
+<text x="260" y="88" text-anchor="middle" class="table-text " >+0.15</text>
+<rect x="290" y="72" width="60" height="24" class="table-border "/>
+<text x="320" y="88" text-anchor="middle" class="table-text " >-0.10</text>
+<rect x="350" y="72" width="60" height="24" class="table-border "/>
+<text x="380" y="88" text-anchor="middle" class="table-text " >0.25</text>
+<rect x="410" y="72" width="70" height="24" class="table-border "/>
+<text x="445" y="88" text-anchor="middle" class="table-text " >游标卡尺</text>
+<rect x="480" y="72" width="60" height="24" class="table-border "/>
+<text x="510" y="88" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="72" width="100" height="24" class="table-border "/>
+<text x="590" y="88" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="96" width="40" height="24" class="table-border "/>
+<text x="20" y="112" text-anchor="middle" class="table-text " >4</text>
+<rect x="40" y="96" width="100" height="24" class="table-border "/>
+<text x="90" y="112" text-anchor="middle" class="table-text " >接触片弹力</text>
+<rect x="140" y="96" width="90" height="24" class="table-border "/>
+<text x="185" y="112" text-anchor="middle" class="table-text " >15~25 N</text>
+<rect x="230" y="96" width="60" height="24" class="table-border "/>
+<text x="260" y="112" text-anchor="middle" class="table-text " >—</text>
+<rect x="290" y="96" width="60" height="24" class="table-border "/>
+<text x="320" y="112" text-anchor="middle" class="table-text " >—</text>
+<rect x="350" y="96" width="60" height="24" class="table-border "/>
+<text x="380" y="112" text-anchor="middle" class="table-text " >10</text>
+<rect x="410" y="96" width="70" height="24" class="table-border "/>
+<text x="445" y="112" text-anchor="middle" class="table-text " >推拉力计</text>
+<rect x="480" y="96" width="60" height="24" class="table-border "/>
+<text x="510" y="112" text-anchor="middle" class="table-text critical" >★关键</text>
+<rect x="540" y="96" width="100" height="24" class="table-border "/>
+<text x="590" y="112" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="120" width="40" height="24" class="table-border "/>
+<text x="20" y="136" text-anchor="middle" class="table-text " >5</text>
+<rect x="40" y="120" width="100" height="24" class="table-border "/>
+<text x="90" y="136" text-anchor="middle" class="table-text " >接触电阻</text>
+<rect x="140" y="120" width="90" height="24" class="table-border "/>
+<text x="185" y="136" text-anchor="middle" class="table-text " >≤5 mΩ</text>
+<rect x="230" y="120" width="60" height="24" class="table-border "/>
+<text x="260" y="136" text-anchor="middle" class="table-text " >—</text>
+<rect x="290" y="120" width="60" height="24" class="table-border "/>
+<text x="320" y="136" text-anchor="middle" class="table-text " >—</text>
+<rect x="350" y="120" width="60" height="24" class="table-border "/>
+<text x="380" y="136" text-anchor="middle" class="table-text " >—</text>
+<rect x="410" y="120" width="70" height="24" class="table-border "/>
+<text x="445" y="136" text-anchor="middle" class="table-text " >微欧计</text>
+<rect x="480" y="120" width="60" height="24" class="table-border "/>
+<text x="510" y="136" text-anchor="middle" class="table-text critical" >★关键</text>
+<rect x="540" y="120" width="100" height="24" class="table-border "/>
+<text x="590" y="136" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="144" width="40" height="24" class="table-border "/>
+<text x="20" y="160" text-anchor="middle" class="table-text " >6</text>
+<rect x="40" y="144" width="100" height="24" class="table-border "/>
+<text x="90" y="160" text-anchor="middle" class="table-text " >耐压测试</text>
+<rect x="140" y="144" width="90" height="24" class="table-border "/>
+<text x="185" y="160" text-anchor="middle" class="table-text " >AC 2kV/min</text>
+<rect x="230" y="144" width="60" height="24" class="table-border "/>
+<text x="260" y="160" text-anchor="middle" class="table-text " >—</text>
+<rect x="290" y="144" width="60" height="24" class="table-border "/>
+<text x="320" y="160" text-anchor="middle" class="table-text " >—</text>
+<rect x="350" y="144" width="60" height="24" class="table-border "/>
+<text x="380" y="160" text-anchor="middle" class="table-text " >—</text>
+<rect x="410" y="144" width="70" height="24" class="table-border "/>
+<text x="445" y="160" text-anchor="middle" class="table-text " >耐压测试仪</text>
+<rect x="480" y="144" width="60" height="24" class="table-border "/>
+<text x="510" y="160" text-anchor="middle" class="table-text critical" >★关键</text>
+<rect x="540" y="144" width="100" height="24" class="table-border "/>
+<text x="590" y="160" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="168" width="40" height="24" class="table-border "/>
+<text x="20" y="184" text-anchor="middle" class="table-text " >7</text>
+<rect x="40" y="168" width="100" height="24" class="table-border "/>
+<text x="90" y="184" text-anchor="middle" class="table-text " >插拔寿命</text>
+<rect x="140" y="168" width="90" height="24" class="table-border "/>
+<text x="185" y="184" text-anchor="middle" class="table-text " >≥5000次</text>
+<rect x="230" y="168" width="60" height="24" class="table-border "/>
+<text x="260" y="184" text-anchor="middle" class="table-text " >—</text>
+<rect x="290" y="168" width="60" height="24" class="table-border "/>
+<text x="320" y="184" text-anchor="middle" class="table-text " >—</text>
+<rect x="350" y="168" width="60" height="24" class="table-border "/>
+<text x="380" y="184" text-anchor="middle" class="table-text " >—</text>
+<rect x="410" y="168" width="70" height="24" class="table-border "/>
+<text x="445" y="184" text-anchor="middle" class="table-text " >插拔试验机</text>
+<rect x="480" y="168" width="60" height="24" class="table-border "/>
+<text x="510" y="184" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="168" width="100" height="24" class="table-border "/>
+<text x="590" y="184" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+<rect x="0" y="192" width="40" height="24" class="table-border "/>
+<text x="20" y="208" text-anchor="middle" class="table-text " >8</text>
+<rect x="40" y="192" width="100" height="24" class="table-border "/>
+<text x="90" y="208" text-anchor="middle" class="table-text " >外观</text>
+<rect x="140" y="192" width="90" height="24" class="table-border "/>
+<text x="185" y="208" text-anchor="middle" class="table-text " >无毛刺裂纹</text>
+<rect x="230" y="192" width="60" height="24" class="table-border "/>
+<text x="260" y="208" text-anchor="middle" class="table-text " >—</text>
+<rect x="290" y="192" width="60" height="24" class="table-border "/>
+<text x="320" y="208" text-anchor="middle" class="table-text " >—</text>
+<rect x="350" y="192" width="60" height="24" class="table-border "/>
+<text x="380" y="208" text-anchor="middle" class="table-text " >—</text>
+<rect x="410" y="192" width="70" height="24" class="table-border "/>
+<text x="445" y="208" text-anchor="middle" class="table-text " >目视/放大镜</text>
+<rect x="480" y="192" width="60" height="24" class="table-border "/>
+<text x="510" y="208" text-anchor="middle" class="table-text important" >●重要</text>
+<rect x="540" y="192" width="100" height="24" class="table-border "/>
+<text x="590" y="208" text-anchor="middle" class="table-text " >□Pass □Fail</text>
+</g>
+<g transform="translate(40, 530)">
+<text x="0" y="0" class="note-title">检验说明：</text>
+<text x="0" y="18" class="note-text">1. ★关键尺寸100%%全检，●重要尺寸抽检AQL 0.65，○一般尺寸抽检AQL 1.0</text>
+<text x="0" y="34" class="note-text">2. 测量环境：温度20±5℃，相对湿度45%%~75%%</text>
+</g>
+<rect x="20" y="15" width="860" height="590" fill="none" stroke="#333" stroke-width="1.5"/>
+<rect x="20" y="15" width="860" height="25" fill="#f0f0f0" stroke="#333" stroke-width="1"/>
+<text x="40" y="32" class="table-text" style="font-weight:bold;">图纸名称：205系列关键尺寸检验图</text>
+<text x="860" y="32" text-anchor="end" class="table-text">比例：1:1</text>
+<text x="450" y="612" text-anchor="middle" class="table-text">版本：V1.0 · 设计：端子设计部</text>
+</svg>

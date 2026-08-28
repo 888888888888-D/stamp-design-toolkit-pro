@@ -1,0 +1,36 @@
+# Web 桌面版核心
+flask>=3.0.0
+pywebview>=5.0.0
+werkzeug>=3.0.0
+
+# 计算与数据处理
+numpy>=1.24.0
+scipy>=1.10.0
+pandas>=2.0.0
+httpx>=0.25.0
+shapely>=2.0.0
+
+# CAD/图纸
+ezdxf>=1.1.0
+PyMuPDF>=1.23.0
+Pillow>=12.3.0  # 安全基线（PYSEC-2026-2253..2257/3451..3453）
+
+# 文档导出
+openpyxl>=3.1.0
+fpdf2>=2.7.0
+python-docx>=0.8.11
+reportlab>=4.0.0
+
+# 安全/配置
+cryptography>=41.0.0
+PyYAML>=6.0
+
+# 开发工具
+pytest>=7.4.0
+pytest-cov>=4.1.0
+ruff>=0.1.0
+black>=23.0.0
+
+# 打包
+pyinstaller>=6.0.0
+setuptools>=83.0.0  # 安全基线（PYSEC-2026-3447）

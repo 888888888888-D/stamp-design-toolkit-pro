@@ -1,0 +1,38 @@
+# ============================================================
+# 任务八：开发依赖清单（pip-tools 输入）
+# ------------------------------------------------------------
+# 包含生产依赖 + 开发工具依赖。
+# 用 pip-tools 生成锁定版本的 requirements-dev.txt：
+#
+#   pip-compile requirements-dev.in
+#
+# 安装锁定版本（开发环境）：
+#   pip-sync requirements-dev.txt
+#   # 或 pip install -r requirements-dev.txt
+# ============================================================
+
+-c requirements.txt
+
+# 测试框架
+pytest>=7.4.0
+pytest-cov>=4.1.0
+
+# 代码质量
+ruff>=0.1.0
+black>=23.0.0
+mypy>=1.8.0
+bandit>=1.7.0
+pip-audit>=2.6.0
+
+# pre-commit 钩子
+pre-commit>=3.5.0
+
+# 打包
+pyinstaller>=6.0.0
+
+# pip-tools 自身
+pip-tools>=7.0.0
+
+# 类型存根（mypy 用）
+types-PyYAML
+types-requests

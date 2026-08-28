@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 500">
+<defs>
+<style>
+.title { font-family: "Microsoft YaHei", sans-serif; font-size: 20px; font-weight: bold; fill: #1a1a1a; }
+.subtitle { font-family: "Microsoft YaHei", sans-serif; font-size: 14px; fill: #666; }
+.dim-text { font-family: Consolas, monospace; font-size: 11px; fill: #d32f2f; }
+.dim-line { stroke: #d32f2f; stroke-width: 1; fill: none; }
+.part-outline { stroke: #1565c0; stroke-width: 2; fill: none; }
+.section-line { stroke: #1565c0; stroke-width: 1; stroke-dasharray: 4,3; fill: none; }
+.insulation { fill: #f44336; fill-opacity: 0.3; stroke: #c62828; stroke-width: 1.5; stroke-dasharray: 6,3; }
+.table-border { stroke: #999; stroke-width: 1; fill: none; }
+.table-header { fill: #f5f5f5; }
+.table-text { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #333; }
+</style>
+<pattern id="hatch-aux_U_M4" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="6" stroke="#90caf9" stroke-width="2"/>
+</pattern>
+</defs>
+<rect width="700" height="500" fill="white"/>
+<text x="350" y="30" text-anchor="middle" class="title">U型叉形端子M4 零件图</text>
+<text x="350" y="50" text-anchor="middle" class="subtitle">辅助类端子 · 黄铜镀锡 · PVC绝缘</text>
+<g>
+<path class="part-outline" d="M 270 195 L 330 195 L 335 197.5 L 430 197.5 L 430 242.5 L 335 242.5 L 330 245 Z"/>
+<path class="part-outline" d="M 270 202.8 L 306 202.8 L 312 205.8 L 312 234.2 L 306 237.2 L 270 237.2"/>
+<rect class="insulation" x="420" y="194.5" width="35" height="51" rx="3"/>
+</g>
+<rect x="50" y="380" width="150" height="22" class="table-border table-header"/>
+<text x="125" y="395" text-anchor="middle" class="table-text" style="font-weight:bold;">项目</text>
+<rect x="200" y="380" width="150" height="22" class="table-border table-header"/>
+<text x="275" y="395" text-anchor="middle" class="table-text" style="font-weight:bold;">参数值</text>
+<rect x="350" y="380" width="150" height="22" class="table-border table-header"/>
+<text x="425" y="395" text-anchor="middle" class="table-text" style="font-weight:bold;">项目</text>
+<rect x="500" y="380" width="150" height="22" class="table-border table-header"/>
+<text x="575" y="395" text-anchor="middle" class="table-text" style="font-weight:bold;">参数值</text>
+<rect x="50" y="402" width="150" height="22" class="table-border "/>
+<text x="125" y="417" text-anchor="middle" class="table-text" >产品型号</text>
+<rect x="200" y="402" width="150" height="22" class="table-border "/>
+<text x="275" y="417" text-anchor="middle" class="table-text" >U型叉形端子M4</text>
+<rect x="350" y="402" width="150" height="22" class="table-border "/>
+<text x="425" y="417" text-anchor="middle" class="table-text" >材质</text>
+<rect x="500" y="402" width="150" height="22" class="table-border "/>
+<text x="575" y="417" text-anchor="middle" class="table-text" >黄铜镀锡</text>
+<rect x="50" y="424" width="150" height="22" class="table-border "/>
+<text x="125" y="439" text-anchor="middle" class="table-text" >线径范围</text>
+<rect x="200" y="424" width="150" height="22" class="table-border "/>
+<text x="275" y="439" text-anchor="middle" class="table-text" >0.5~4.0</text>
+<rect x="350" y="424" width="150" height="22" class="table-border "/>
+<text x="425" y="439" text-anchor="middle" class="table-text" >额定电流</text>
+<rect x="500" y="424" width="150" height="22" class="table-border "/>
+<text x="575" y="439" text-anchor="middle" class="table-text" >—</text>
+<rect x="50" y="446" width="150" height="22" class="table-border "/>
+<text x="125" y="461" text-anchor="middle" class="table-text" >绝缘类型</text>
+<rect x="200" y="446" width="150" height="22" class="table-border "/>
+<text x="275" y="461" text-anchor="middle" class="table-text" >PVC绝缘</text>
+<rect x="350" y="446" width="150" height="22" class="table-border "/>
+<text x="425" y="461" text-anchor="middle" class="table-text" >表面处理</text>
+<rect x="500" y="446" width="150" height="22" class="table-border "/>
+<text x="575" y="461" text-anchor="middle" class="table-text" >镀锡</text>
+<rect x="50" y="468" width="150" height="22" class="table-border "/>
+<text x="125" y="483" text-anchor="middle" class="table-text" >适用螺钉</text>
+<rect x="200" y="468" width="150" height="22" class="table-border "/>
+<text x="275" y="483" text-anchor="middle" class="table-text" >M4.3</text>
+<rect x="350" y="468" width="150" height="22" class="table-border "/>
+<text x="425" y="483" text-anchor="middle" class="table-text" >压线方式</text>
+<rect x="500" y="468" width="150" height="22" class="table-border "/>
+<text x="575" y="483" text-anchor="middle" class="table-text" >管式压接</text>
+<rect x="20" y="15" width="660" height="470" fill="none" stroke="#333" stroke-width="1.5"/>
+<rect x="20" y="15" width="660" height="25" fill="#f0f0f0" stroke="#333" stroke-width="1"/>
+<text x="40" y="32" class="table-text" style="font-weight:bold;">图纸名称：U型叉形端子M4零件图</text>
+<text x="660" y="32" text-anchor="end" class="table-text">比例：1:1</text>
+<text x="350" y="492" text-anchor="middle" class="table-text">版本：V1.0 · 设计：端子设计部</text>
+</svg>

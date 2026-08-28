@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" width="600" height="300">
+  <defs>
+    <style>
+      .dim-line { stroke: #333; stroke-width: 1; fill: none; }
+      .dim-text { font-family: Arial, sans-serif; font-size: 12px; fill: #333; }
+      .main-line { stroke: #1a1a2e; stroke-width: 2; fill: #e8e8e8; }
+      .center-line { stroke: #d62828; stroke-width: 0.8; stroke-dasharray: 8,4; fill: none; }
+      .section-hatch { stroke: #666; stroke-width: 0.5; fill: none; }
+      .title-text { font-family: Arial, sans-serif; font-size: 16px; font-weight: bold; fill: #1a1a2e; }
+      .label-text { font-family: Arial, sans-serif; font-size: 11px; fill: #333; }
+      .insulation { stroke: #c41e3a; stroke-width: 1.5; fill: rgba(196,30,58,0.15); }
+    </style>
+  </defs>
+
+  <rect x="10" y="10" width="580" height="280" fill="#fafafa" stroke="#ccc" stroke-width="1"/>
+  <text x="300" y="35" text-anchor="middle" class="title-text">小家具专用 110 直插公端（2.8mm系列）</text>
+  <text x="300" y="55" text-anchor="middle" class="label-text">材质：磷铜镀锡 | 料厚：0.25mm | 额定电流：3A | 线径：0.3-0.5mm²</text>
+
+  <line x1="50" y1="150" x2="550" y2="150" class="center-line"/>
+
+  <path d="M 100 148.6 L 180 148.6 L 180 140 L 340 140 L 340 130 L 380 120 L 400 120 L 400 150 L 400 180 L 380 180 L 340 170 L 340 160 L 180 160 L 180 151.4 L 100 151.4 Z" 
+        class="main-line" stroke="#1a1a2e" fill="#d4d4d4"/>
+  
+  <path d="M 100 148.6 L 130 148.6 L 130 145 L 200 145 L 200 142 L 230 140 L 250 140 L 250 150 L 250 160 L 230 158 L 200 155 L 200 152 L 130 152 L 130 151.4 L 100 151.4 Z" 
+        stroke="#1a1a2e" stroke-width="1.5" fill="#b8b8b8"/>
+
+  <rect x="340" y="143" width="60" height="14" fill="#c41e3a" opacity="0.3" stroke="#c41e3a" stroke-width="1" stroke-dasharray="4,2"/>
+  <text x="370" y="175" text-anchor="middle" class="label-text" fill="#c41e3a">PVC预绝缘(红)</text>
+
+  <line x1="180" y1="90" x2="400" y2="90" class="dim-line"/>
+  <line x1="180" y1="85" x2="180" y2="95" class="dim-line"/>
+  <line x1="400" y1="85" x2="400" y2="95" class="dim-line"/>
+  <text x="290" y="82" text-anchor="middle" class="dim-text">总长 16.0mm</text>
+
+  <line x1="250" y1="105" x2="400" y2="105" class="dim-line"/>
+  <line x1="250" y1="100" x2="250" y2="110" class="dim-line"/>
+  <line x1="400" y1="100" x2="400" y2="110" class="dim-line"/>
+  <text x="325" y="97" text-anchor="middle" class="dim-text">插片长 15.0mm</text>
+
+  <line x1="80" y1="140" x2="80" y2="160" class="dim-line"/>
+  <line x1="75" y1="140" x2="85" y2="140" class="dim-line"/>
+  <line x1="75" y1="160" x2="85" y2="160" class="dim-line"/>
+  <text x="55" y="153" text-anchor="middle" class="dim-text" transform="rotate(-90, 55, 150)">2.8mm</text>
+
+  <line x1="420" y1="120" x2="420" y2="180" class="dim-line"/>
+  <line x1="415" y1="120" x2="425" y2="120" class="dim-line"/>
+  <line x1="415" y1="180" x2="425" y2="180" class="dim-line"/>
+  <text x="445" y="153" text-anchor="middle" class="dim-text" transform="rotate(90, 445, 150)">6.0mm</text>
+
+  <line x1="100" y1="200" x2="180" y2="200" class="dim-line"/>
+  <line x1="100" y1="195" x2="100" y2="205" class="dim-line"/>
+  <line x1="180" y1="195" x2="180" y2="205" class="dim-line"/>
+  <text x="140" y="218" text-anchor="middle" class="dim-text">线芯槽宽 1.2mm</text>
+
+  <line x1="200" y1="200" x2="340" y2="200" class="dim-line"/>
+  <line x1="200" y1="195" x2="200" y2="205" class="dim-line"/>
+  <line x1="340" y1="195" x2="340" y2="205" class="dim-line"/>
+  <text x="270" y="218" text-anchor="middle" class="dim-text">绝缘皮槽宽 2.0mm</text>
+
+  <line x1="370" y1="195" x2="370" y2="210" class="dim-line"/>
+  <text x="370" y="225" text-anchor="middle" class="dim-text">C0.3×45°</text>
+
+  <rect x="460" y="220" width="120" height="60" fill="#fff" stroke="#999" stroke-width="0.5"/>
+  <text x="520" y="238" text-anchor="middle" class="label-text" font-weight="bold">技术要求</text>
+  <text x="470" y="255" class="label-text">1. 插片宽度 2.8±0.03mm</text>
+  <text x="470" y="270" class="label-text">2. 材料厚度 0.25±0.02mm</text>
+  <text x="470" y="285" class="label-text">3. 镀层：镀锡3-5μm</text>
+
+  <text x="300" y="270" text-anchor="middle" class="label-text">比例 2:1 | 代号 TR-110-MP-Sn-0.5</text>
+</svg>

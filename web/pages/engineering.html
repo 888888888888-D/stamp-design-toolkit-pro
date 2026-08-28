@@ -1,0 +1,317 @@
+<section class="page-container" x-data="engineeringPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="calculator"></i>
+      <div>
+        <h1>工程计算</h1>
+        <div class="page-header-subtitle">18 种冲压计算 · 场景模板 · 实时验证 · 历史追溯</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="resetForm()">
+        <i data-lucide="rotate-ccw"></i>重置
+      </button>
+      <button class="btn btn-primary btn-sm" @click="calculate()" :disabled="calculating">
+        <i data-lucide="play" x-show="!calculating"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="calculating"></i>
+        <span x-text="calculating ? '计算中...' : '开始计算'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 最近使用芯片条：SmartHistory.recent 按当前类型分桶，点击回填参数 -->
+  <div class="smart-history-bar">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>最近使用:
+    </div>
+    <template x-for="(h, idx) in recentList" :key="(h.ts || '') + '_' + idx">
+      <div class="smart-history-chip" @click="applyRecent(h)" :title="summarizeHistory(h.params)">
+        <span x-text="summarizeHistory(h.params)"></span>
+        <span class="smart-history-chip-time" x-text="formatHistoryTime(h.ts)"></span>
+      </div>
+    </template>
+    <div class="smart-history-empty" x-show="recentList.length === 0">暂无历史，使用后将自动记录</div>
+  </div>
+
+  <!-- 场景模板栏：一键填入典型工况组合 -->
+  <template x-if="scenes.length > 0">
+    <div class="scene-bar">
+      <template x-for="sc in scenes" :key="sc.key">
+        <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+          <div class="scene-card-header">
+            <i :data-lucide="sc.icon"></i>
+            <div class="scene-card-name" x-text="sc.label"></div>
+          </div>
+          <div class="scene-card-desc" x-text="sc.desc"></div>
+        </div>
+      </template>
+    </div>
+  </template>
+
+  <div class="engineering-layout">
+    <!-- 左栏：计算类型 + 参数输入 -->
+    <div class="engineering-left">
+      <!-- 计算类型卡片网格 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="list"></i>
+            <div class="card-title">计算类型</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-brand" x-text="calcTypes.length + ' 种'"></span>
+          </div>
+        </div>
+        <div class="card-body p-8">
+          <div class="calc-type-grid">
+            <template x-for="t in calcTypes" :key="t.key">
+              <div class="calc-type-item" :class="{ active: currentType === t.key }" @click="selectType(t.key)" :title="t.desc || t.label">
+                <i :data-lucide="t.icon || 'calculator'"></i>
+                <div class="calc-type-item-body">
+                  <div class="calc-type-item-name" x-text="t.label || t.name"></div>
+                  <div class="calc-type-item-desc" x-show="t.desc" x-text="t.desc"></div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <!-- 参数输入表单 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="sliders-horizontal"></i>
+            <div>
+              <div class="card-title">参数输入</div>
+              <div class="card-subtitle" x-text="currentTypeLabel"></div>
+            </div>
+          </div>
+          <div class="card-header-actions" x-show="currentFields.length > 0">
+            <span class="badge" x-text="currentFields.length + ' 项'"></span>
+            <button class="btn btn-secondary btn-sm" @click="recommendParams()" :disabled="recommending">
+              <i data-lucide="wand-sparkles" x-show="!recommending"></i>
+              <i data-lucide="loader-2" class="animate-spin" x-show="recommending"></i>
+              <span x-text="recommending ? '推荐中...' : '智能推荐'"></span>
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <template x-if="currentFields.length > 0">
+            <div class="form-sections">
+              <!-- 基本参数组（默认展开） -->
+              <div class="form-section" :class="{ collapsed: sectionCollapsed.basic }" x-show="basicFields.length > 0">
+                <div class="form-section-title" @click="toggleSection('basic')">
+                  <i data-lucide="chevron-down" class="collapse-icon"></i>
+                  <i data-lucide="ruler" class="form-section-icon"></i>
+                  <span>基本参数</span>
+                  <span class="badge badge-info" x-text="basicFields.length + ' 项'"></span>
+                </div>
+                <div class="form-section-body">
+                  <template x-for="field in basicFields" :key="field.name">
+                    <div class="form-row" :class="{ 'field-with-quickpick': quickpickValues(field).length > 0 }">
+                      <label class="form-label">
+                        <span x-text="field.label || field.name"></span>
+                        <span class="unit" x-show="field.unit" x-text="field.unit ? '(' + field.unit + ')' : ''"></span>
+                        <span class="required" x-show="field.required !== false">*</span>
+                      </label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" :class="{ error: fieldErrors[field.name] }"
+                               :placeholder="field.placeholder || ('请输入' + (field.label || field.name))"
+                               x-model="params[field.name]"
+                               @blur="validateField(field)"
+                               @input="fieldErrors[field.name] = ''">
+                        <div class="form-error-msg" x-show="fieldErrors[field.name]">
+                          <i data-lucide="alert-circle"></i>
+                          <span x-text="fieldErrors[field.name]"></span>
+                        </div>
+                        <div class="form-hint" x-show="field.hint" x-text="field.hint"></div>
+                      </div>
+                      <div class="quick-chips" x-show="quickpickValues(field).length > 0">
+                        <template x-for="qv in quickpickValues(field)" :key="qv">
+                          <span class="chip" :class="{ active: String(params[field.name]) === String(qv) }"
+                                @click="pickQuick(field.name, qv)" x-text="qv"></span>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+
+              <!-- 力学/工艺参数组（默认折叠） -->
+              <div class="form-section" :class="{ collapsed: sectionCollapsed.mech }" x-show="mechFields.length > 0">
+                <div class="form-section-title" @click="toggleSection('mech')">
+                  <i data-lucide="chevron-down" class="collapse-icon"></i>
+                  <i data-lucide="atom" class="form-section-icon"></i>
+                  <span>力学/工艺参数</span>
+                  <span class="badge badge-warning" x-text="mechFields.length + ' 项'"></span>
+                </div>
+                <div class="form-section-body">
+                  <template x-for="field in mechFields" :key="field.name">
+                    <div class="form-row" :class="{ 'field-with-quickpick': quickpickValues(field).length > 0 }">
+                      <label class="form-label">
+                        <span x-text="field.label || field.name"></span>
+                        <span class="unit" x-show="field.unit" x-text="field.unit ? '(' + field.unit + ')' : ''"></span>
+                        <span class="required" x-show="field.required !== false">*</span>
+                      </label>
+                      <div class="form-control">
+                        <input type="text" class="form-input" :class="{ error: fieldErrors[field.name] }"
+                               :placeholder="field.placeholder || ('请输入' + (field.label || field.name))"
+                               x-model="params[field.name]"
+                               @blur="validateField(field)"
+                               @input="fieldErrors[field.name] = ''">
+                        <div class="form-error-msg" x-show="fieldErrors[field.name]">
+                          <i data-lucide="alert-circle"></i>
+                          <span x-text="fieldErrors[field.name]"></span>
+                        </div>
+                        <div class="form-hint" x-show="field.hint" x-text="field.hint"></div>
+                      </div>
+                      <div class="quick-chips" x-show="quickpickValues(field).length > 0">
+                        <template x-for="qv in quickpickValues(field)" :key="qv">
+                          <span class="chip" :class="{ active: String(params[field.name]) === String(qv) }"
+                                @click="pickQuick(field.name, qv)" x-text="qv"></span>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <div class="empty-state" x-show="currentFields.length === 0">
+            <i data-lucide="mouse-pointer-click" class="empty-state-icon"></i>
+            <div class="empty-state-title">请选择计算类型</div>
+            <div class="empty-state-desc">从上方选择一种计算类型以加载参数表单</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏：计算结果 + 历史记录 -->
+    <div class="engineering-right">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="check-square"></i>
+            <div class="card-title">计算结果</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-text btn-sm" @click="copyResult()" x-show="result">
+              <i data-lucide="copy"></i>复制
+            </button>
+            <button class="btn btn-text btn-sm" @click="saveResult()" x-show="result">
+              <i data-lucide="save"></i>保存
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <template x-if="result">
+            <div class="result-card result-success">
+              <template x-for="(value, key) in (result || {})" :key="key">
+                <div class="result-item">
+                  <div class="result-label" x-text="resultLabel(key)"></div>
+                  <div class="result-value" x-text="formatResult(value)"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+          <div class="empty-state" x-show="!result">
+            <i data-lucide="check-square" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无计算结果</div>
+            <div class="empty-state-desc">填写参数后点击"开始计算"</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 相似历史：计算完成后调用 /api/smart/similar-history 拉取，点击回填参数与结果 -->
+      <div class="card" x-show="similarHistory.length > 0">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="copy-check"></i>
+            <div class="card-title">相似历史</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-info" x-text="similarHistory.length + ' 条'"></span>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="history-list">
+            <template x-for="(h, hIdx) in similarHistory" :key="h.id || h.ts || hIdx">
+              <div class="history-item" @click="applySimilar(h)" style="flex-direction:column;align-items:stretch;gap:6px;">
+                <div class="history-info">
+                  <div class="history-type" x-text="'参数: ' + summarizeHistory(h.input_params || h.params)"></div>
+                  <div class="history-time" x-text="formatHistoryTime(h.created_at || h.ts || h.time)"></div>
+                </div>
+                <div class="history-result" x-show="h.results || h.result"
+                     x-text="'结果: ' + summarizeHistory(h.results || h.result || {})"
+                     style="font-size:12px;color:var(--text-tertiary);padding-left:4px;"></div>
+                <i data-lucide="chevron-right" class="history-arrow"></i>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="history"></i>
+            <div class="card-title">历史记录</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-text btn-sm" @click="loadHistory()">
+              <i data-lucide="refresh-cw"></i>刷新
+            </button>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="history-list">
+            <template x-for="(h, hIdx) in history" :key="h.id || hIdx">
+              <div class="history-item" @click="applyHistory(h)">
+                <div class="history-info">
+                  <div class="history-type" x-text="historyTypeLabel(h.calc_type || h.type)"></div>
+                  <div class="history-time" x-text="formatTime(h.created_at || h.time)"></div>
+                </div>
+                <i data-lucide="chevron-right" class="history-arrow"></i>
+              </div>
+            </template>
+            <div class="empty-state" x-show="history.length === 0">
+              <i data-lucide="inbox" class="empty-state-icon"></i>
+              <div class="empty-state-title">暂无历史</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部固定操作栏 -->
+  <div class="bottom-action-bar" x-show="currentFields.length > 0">
+    <div class="action-bar-info">
+      <span x-show="result" class="text-success">
+        <i data-lucide="check-circle"></i> 已生成结果
+      </span>
+      <span x-show="!result" class="text-tertiary">
+        <i data-lucide="info"></i> 填写参数后开始计算
+      </span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="resetForm()">
+      <i data-lucide="rotate-ccw"></i>重置
+    </button>
+    <button class="btn btn-secondary" @click="recommendParams()" :disabled="recommending">
+      <i data-lucide="wand-sparkles" x-show="!recommending"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="recommending"></i>
+      <span x-text="recommending ? '推荐中...' : '智能推荐'"></span>
+    </button>
+    <button class="btn btn-secondary" @click="aiAnalyze()">
+      <i data-lucide="sparkles"></i>AI 分析
+    </button>
+    <button class="btn btn-primary" @click="calculate()" :disabled="calculating">
+      <i data-lucide="play" x-show="!calculating"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="calculating"></i>
+      <span x-text="calculating ? '计算中...' : '开始计算'"></span>
+    </button>
+  </div>
+</section>

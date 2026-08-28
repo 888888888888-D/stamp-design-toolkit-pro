@@ -1,0 +1,397 @@
+<section class="page-container" x-data="aiSettingsPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="settings-2"></i>
+      <div>
+        <h1>AI 设置</h1>
+        <div class="page-header-subtitle">LLM 推荐 · 一键诊断 · 自动修复 · 模型对比 · 提示词库 · 会话管理</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="runDiagnose()" :disabled="diagnosing">
+        <i data-lucide="stethoscope" x-show="!diagnosing"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="diagnosing"></i>
+        <span x-text="diagnosing ? '诊断中...' : '一键诊断'"></span>
+      </button>
+      <button class="btn btn-primary btn-sm" @click="runAutoFix()" :disabled="fixing">
+        <i data-lucide="wrench" x-show="!fixing"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="fixing"></i>
+        <span x-text="fixing ? '修复中...' : '自动修复'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- LLM 模型推荐卡片栏(DeepSeek[推荐]/通义千问/GPT-4o/智谱GLM) -->
+  <div class="scene-bar smart-scene-bar" x-show="llmRecommendations.length > 0">
+    <template x-for="rc in llmRecommendations" :key="rc.value">
+      <div class="scene-card" :class="{ active: config.provider === rc.value }" @click="pickRecommend(rc)">
+        <div class="scene-card-header">
+          <i :data-lucide="rc.icon"></i>
+          <div class="scene-card-name">
+            <span x-text="rc.label"></span>
+            <span class="tag tag-info" x-show="rc.recommended" x-text="'推荐'"></span>
+          </div>
+        </div>
+        <div class="scene-card-desc" x-text="rc.desc"></div>
+        <div class="scene-card-meta" style="display:flex; gap:8px; margin-top:6px; font-size:11px; color:var(--text-muted);">
+          <span>成本: <strong x-text="rc.cost"></strong></span>
+          <span>速度: <strong x-text="rc.speed"></strong></span>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近配置变更历史 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近变更</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.field || '配置项'"></span>
+          <span class="chip-summary" x-text="SmartHistory ? SmartHistory.summarize(it.params) : ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 诊断结果面板 -->
+  <div class="card" x-show="diagnoseResult" x-transition>
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="activity"></i>
+        <div class="card-title">诊断结果</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-text btn-sm" @click="diagnoseResult = null">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+    </div>
+    <div class="card-body">
+      <template x-if="diagnoseResult">
+        <div>
+          <div class="stat-row">
+            <span class="stat-label">整体状态</span>
+            <span class="stat-value" :class="diagnoseStatusClass" x-text="diagnoseResult.status || '未知'"></span>
+          </div>
+          <div class="stat-row" x-show="diagnoseResult.summary">
+            <span class="stat-label">概要</span>
+            <span class="stat-value" x-text="diagnoseResult.summary"></span>
+          </div>
+          <div class="data-table" x-show="diagnoseResult.items && diagnoseResult.items.length > 0" style="margin-top:8px;">
+            <table>
+              <thead>
+                <tr><th>检查项</th><th>状态</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <template x-for="(it, idx) in (diagnoseResult.items || [])" :key="idx">
+                  <tr>
+                    <td x-text="it.label || it.name || it.key"></td>
+                    <td><span class="tag" :class="it.level === 'ok' ? 'tag-success' : (it.level === 'warning' ? 'tag-warning' : 'tag-danger')" x-text="it.status || it.level || '-'"></span></td>
+                    <td x-text="it.message || it.detail || ''"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- Tab 三分类 -->
+  <div class="tab-bar">
+    <div class="tab" :class="{ active: currentTab === 'basic' }" @click="currentTab = 'basic'">
+      <i data-lucide="settings"></i><span>基础配置</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'advanced' }" @click="currentTab = 'advanced'">
+      <i data-lucide="sliders"></i><span>高级设置</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'resource' }" @click="currentTab = 'resource'; loadResources()">
+      <i data-lucide="database"></i><span>资源管理</span>
+    </div>
+    <div class="tab" :class="{ active: currentTab === 'compare' }" @click="currentTab = 'compare'">
+      <i data-lucide="git-compare"></i><span>模型对比</span>
+    </div>
+  </div>
+
+  <!-- 基础配置 -->
+  <div class="card" x-show="currentTab === 'basic'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="cpu"></i>
+        <div class="card-title">模型提供商配置</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <label class="form-label">模型提供商<span class="required">*</span></label>
+        <div class="form-control">
+          <div class="option-cards">
+            <template x-for="p in providerOptions" :key="p.value">
+              <label class="option-card" :class="{ active: config.provider === p.value }" @click="config.provider = p.value; onProviderChange(); recordField('provider', p.value)">
+                <i :data-lucide="p.icon"></i>
+                <div class="option-card-body">
+                  <div class="option-card-label" x-text="p.label"></div>
+                  <div class="option-card-desc" x-text="p.desc"></div>
+                </div>
+              </label>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">API Key<span class="required">*</span></label>
+        <div class="form-control">
+          <input type="password" class="form-input" x-model="config.api_key" placeholder="sk-..." @change="recordField('api_key', config.api_key ? '***' : '')">
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">Base URL</label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="config.base_url" :placeholder="defaultBaseUrl" @change="recordField('base_url', config.base_url)">
+        </div>
+      </div>
+      <div class="form-row field-with-quickpick">
+        <label class="form-label">模型名称</label>
+        <div class="form-control">
+          <input type="text" class="form-input" x-model="config.model" :placeholder="defaultModel" @change="recordField('model', config.model)">
+        </div>
+        <div class="quick-chips" x-show="modelChips.length > 0">
+          <template x-for="m in modelChips" :key="m.value">
+            <span class="chip" :class="{ active: config.model === m.value }"
+                  @click="pickModel(m.value)" x-text="m.label" :title="m.desc || ''"></span>
+          </template>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">温度(Temperature)</label>
+        <div class="form-control">
+          <input type="range" min="0" max="2" step="0.1" x-model="config.temperature" class="flex-1" @change="recordField('temperature', config.temperature)">
+          <span class="form-hint" x-text="config.temperature"></span>
+        </div>
+      </div>
+      <div class="form-row field-with-quickpick">
+        <label class="form-label">最大 Token</label>
+        <div class="form-control">
+          <input type="number" class="form-input" x-model="config.max_tokens" placeholder="2048" @change="recordField('max_tokens', config.max_tokens)">
+        </div>
+        <div class="quick-chips">
+          <template x-for="v in [1000, 2000, 4000, 8000]" :key="v">
+            <span class="chip" :class="{ active: Number(config.max_tokens) === v }"
+                  @click="pickMaxTokens(v)" x-text="v"></span>
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 高级设置 -->
+  <div class="card" x-show="currentTab === 'advanced'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="sliders"></i>
+        <div class="card-title">高级参数</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="form-row">
+        <label class="form-label">执行模式</label>
+        <div class="form-control">
+          <div class="radio-card-group">
+            <template x-for="m in executionModeOptions" :key="m.value">
+              <label class="radio-card" :class="{ active: config.execution_mode === m.value }" @click="config.execution_mode = m.value; recordField('execution_mode', m.value)">
+                <input type="radio" name="execMode" :value="m.value" x-model="config.execution_mode" style="display:none;">
+                <div class="radio-card-icon"><i :data-lucide="m.icon"></i></div>
+                <div class="radio-card-text">
+                  <div class="radio-card-title" x-text="m.label"></div>
+                  <div class="radio-card-desc" x-text="m.desc"></div>
+                </div>
+              </label>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div class="form-row field-with-quickpick">
+        <label class="form-label">超时时间(秒)</label>
+        <div class="form-control">
+          <input type="number" class="form-input" x-model="config.timeout" placeholder="30" @change="recordField('timeout', config.timeout)">
+        </div>
+        <div class="quick-chips">
+          <template x-for="v in [15, 30, 60, 120]" :key="v">
+            <span class="chip" :class="{ active: Number(config.timeout) === v }"
+                  @click="pickTimeout(v)" x-text="v + 's'"></span>
+          </template>
+        </div>
+      </div>
+      <div class="form-row field-with-quickpick">
+        <label class="form-label">重试次数</label>
+        <div class="form-control">
+          <input type="number" class="form-input" x-model="config.retry_count" placeholder="3" @change="recordField('retry_count', config.retry_count)">
+        </div>
+        <div class="quick-chips">
+          <template x-for="v in [1, 2, 3, 5]" :key="v">
+            <span class="chip" :class="{ active: Number(config.retry_count) === v }"
+                  @click="pickRetry(v)" x-text="v + ' 次'"></span>
+          </template>
+        </div>
+      </div>
+      <div class="form-row">
+        <label class="form-label">系统提示词</label>
+        <div class="form-control">
+          <textarea class="form-input" x-model="config.system_prompt" rows="6" placeholder="你是一个专业的冲压模具设计专家..." @change="recordField('system_prompt', config.system_prompt ? '已设置' : '')"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 资源管理:提示词库 + 会话管理 -->
+  <div x-show="currentTab === 'resource'">
+    <div class="dual-column">
+      <!-- 提示词库 -->
+      <div class="dual-left">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-title">
+              <i data-lucide="book-open"></i>
+              <div class="card-title">提示词库</div>
+            </div>
+            <div class="card-header-actions">
+              <button class="btn btn-primary btn-sm" @click="addPrompt()">
+                <i data-lucide="plus"></i>添加
+              </button>
+            </div>
+          </div>
+          <div class="card-body card-body-flush">
+            <div class="mini-list">
+              <template x-for="(p, pIdx) in prompts" :key="p.id || pIdx">
+                <div class="mini-item">
+                  <div class="mini-info">
+                    <div class="mini-name" x-text="p.title || p.name || '提示词 #' + p.id"></div>
+                    <div class="mini-desc" x-text="p.content ? p.content.slice(0, 60) + '...' : ''"></div>
+                  </div>
+                  <button class="btn btn-icon btn-sm" @click="deletePrompt(p.id)"><i data-lucide="trash-2"></i></button>
+                </div>
+              </template>
+              <div class="empty-state" x-show="prompts.length === 0">
+                <i data-lucide="inbox" class="empty-state-icon"></i>
+                <div class="empty-state-desc">暂无提示词</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 会话管理 -->
+      <div class="dual-right">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-header-title">
+              <i data-lucide="message-square"></i>
+              <div class="card-title">会话管理</div>
+            </div>
+            <div class="card-header-actions">
+              <button class="btn btn-secondary btn-sm" @click="clearAllSessions()">
+                <i data-lucide="trash-2"></i>清空全部
+              </button>
+            </div>
+          </div>
+          <div class="card-body card-body-flush">
+            <div class="mini-list">
+              <template x-for="(s, sIdx) in sessions" :key="s.id || sIdx">
+                <div class="mini-item">
+                  <div class="mini-info">
+                    <div class="mini-name" x-text="s.title || '会话 #' + s.id"></div>
+                    <div class="mini-desc" x-text="formatTime(s.created_at || s.updated_at)"></div>
+                  </div>
+                  <button class="btn btn-icon btn-sm" @click="deleteSession(s.id)"><i data-lucide="x"></i></button>
+                </div>
+              </template>
+              <div class="empty-state" x-show="sessions.length === 0">
+                <i data-lucide="inbox" class="empty-state-icon"></i>
+                <div class="empty-state-desc">暂无会话</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 模型对比表格 -->
+  <div class="card" x-show="currentTab === 'compare'">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="git-compare"></i>
+        <div class="card-title">LLM 模型对比</div>
+      </div>
+      <div class="card-header-actions">
+        <button class="btn btn-secondary btn-sm" @click="askAI()">
+          <i data-lucide="message-circle"></i>问 AI 选型建议
+        </button>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead>
+          <tr>
+            <th>模型</th>
+            <th>成本</th>
+            <th>速度</th>
+            <th>中文能力</th>
+            <th>多模态</th>
+            <th>推荐</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="m in compareTable" :key="m.value">
+            <tr :class="{ 'row-active': config.provider === m.value }">
+              <td>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  <i :data-lucide="m.icon"></i>
+                  <strong x-text="m.label"></strong>
+                </div>
+              </td>
+              <td><span class="tag" :class="m.cost === '低' ? 'tag-success' : (m.cost === '中' ? 'tag-warning' : 'tag-danger')" x-text="m.cost"></span></td>
+              <td><span class="tag" :class="m.speed === '快' ? 'tag-success' : (m.speed === '中' ? 'tag-warning' : 'tag-danger')" x-text="m.speed"></span></td>
+              <td><span class="tag" :class="m.chinese === '优秀' ? 'tag-success' : 'tag-info'" x-text="m.chinese"></span></td>
+              <td><span class="tag" :class="m.multimodal ? 'tag-success' : 'tag-muted'" x-text="m.multimodal ? '支持' : '不支持'"></span></td>
+              <td><span class="tag tag-info" x-show="m.recommended" x-text="'推荐'"></span><span x-show="!m.recommended">-</span></td>
+              <td>
+                <button class="btn btn-secondary btn-sm" @click="pickCompare(m)" :disabled="config.provider === m.value">
+                  <span x-text="config.provider === m.value ? '当前' : '选用'"></span>
+                </button>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 固定底部操作栏 -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info"><i data-lucide="info"></i> 配置保存在 %APPDATA%\StampDesignToolkit\config.json</div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-text" @click="clearKey()"><i data-lucide="key"></i>清除 Key</button>
+    <button class="btn btn-secondary" @click="reset()"><i data-lucide="rotate-ccw"></i>返回</button>
+    <button class="btn btn-secondary" @click="testConnection()" :disabled="testing">
+      <i data-lucide="plug" x-show="!testing"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="testing"></i>
+      <span x-text="testing ? '测试中...' : '测试连接'"></span>
+    </button>
+    <button class="btn btn-primary" @click="save()" :disabled="saving">
+      <i data-lucide="save" x-show="!saving"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="saving"></i>
+      <span x-text="saving ? '保存中...' : '保存设置'"></span>
+    </button>
+  </div>
+</section>

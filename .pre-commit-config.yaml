@@ -1,0 +1,62 @@
+# Pre-commit 钩子配置
+# 使用方式：
+#   1. pip install pre-commit
+#   2. pre-commit install         # 安装 Git 钩子
+#   3. pre-commit run --all-files # 手动执行所有钩子
+#   4. pre-commit autoupdate      # 更新钩子版本
+
+repos:
+  # 代码格式化（black）
+  - repo: https://github.com/psf/black
+    rev: 23.12.1
+    hooks:
+      - id: black
+        language_version: python3
+        args: ["--line-length=120"]
+        exclude: ^(\.venv|build|dist|_data|_data_tmp)/
+
+  # 代码规范检查（ruff）
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.1.13
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+        exclude: ^(\.venv|build|dist|_data|_data_tmp)/
+
+  # 基础检查（尾随空格、行尾、大文件、YAML 等）
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(\.venv|build|dist|_data|_data_tmp)/
+      - id: end-of-file-fixer
+        exclude: ^(\.venv|build|dist|_data|_data_tmp)/
+      - id: check-yaml
+        exclude: ^(\.venv|build|dist|_data|_data_tmp)/
+      - id: check-toml
+      - id: check-json
+        exclude: ^(\.venv|build|dist|_data|_data_tmp)/
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]  # 单文件最大 1MB（避免误提交大文件）
+        exclude: ^(\.venv|build|dist|_data|_data_tmp|web/static/js/lib)/
+      - id: check-case-conflict
+      - id: detect-private-key    # 检测私钥泄露
+
+  # 安全扫描（bandit）
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.7.16
+    hooks:
+      - id: bandit
+        args: ["-c", "pyproject.toml", "-r"]
+        additional_dependencies: ["bandit[toml]"]
+        exclude: ^(\.venv|build|dist|_data|_data_tmp|tests)/
+
+  # 类型检查（mypy 渐进式，仅警告不阻塞）
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.8.0
+    hooks:
+      - id: mypy
+        args: ["--config-file=pyproject.toml"]
+        additional_dependencies: ["types-PyYAML", "types-requests"]
+        exclude: ^(\.venv|build|dist|_data|_data_tmp|tests|tools|web/static)/

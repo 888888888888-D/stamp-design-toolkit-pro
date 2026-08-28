@@ -1,0 +1,228 @@
+<section class="page-container" x-data="healthCheckPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="heart-pulse"></i>
+      <div>
+        <h1>健康检查</h1>
+        <div class="page-header-subtitle">一键诊断 · 修复向导 · 错误日志</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <!-- 一键自动修复(仅当存在已加载且可自动修复的问题时显示) -->
+      <button class="btn btn-secondary btn-sm" @click="autoFixAll()" x-show="hasAutoFixable" :disabled="fixingIssue">
+        <i data-lucide="wrench"></i>
+        <span x-text="fixingIssue ? '修复中...' : '一键全部自动修复'"></span>
+      </button>
+      <!-- 开始诊断(主按钮) -->
+      <button class="btn btn-primary btn-sm" @click="runDiagnose()" :disabled="checking">
+        <i data-lucide="refresh-cw" x-show="!checking"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="checking"></i>
+        <span x-text="checking ? '诊断中...' : '开始诊断'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 顶部:整体健康度评分大圆环(保留原 SVG 圆环与动画;颜色随分数动态变化) -->
+  <div class="card health-score-card" :class="healthStatusClass">
+    <div class="health-score-ring">
+      <svg viewBox="0 0 120 120" class="health-score-svg">
+        <!-- 背景轨道 -->
+        <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(22, 119, 255, 0.12)" stroke-width="8"/>
+        <!-- 进度环(颜色随分数变化:<60红 / 60-80黄 / >80绿) -->
+        <circle cx="60" cy="60" r="54" fill="none"
+                :stroke="scoreColor"
+                stroke-width="8"
+                stroke-linecap="round"
+                :stroke-dashoffset="scoreDashOffset"
+                transform="rotate(-90 60 60)"
+                class="health-score-progress"/>
+      </svg>
+      <div class="health-score-center">
+        <div class="health-score-value" x-text="healthScore"></div>
+        <div class="health-score-unit">分</div>
+      </div>
+    </div>
+    <div class="health-score-info">
+      <div class="health-score-status" x-text="healthStatusText"></div>
+      <div class="health-score-desc">
+        <span x-text="checking ? '正在执行系统诊断...' : '基于 ' + healthItems.length + ' 项检查结果综合评估'"></span>
+      </div>
+      <div class="health-score-legend">
+        <div class="health-score-legend-item">
+          <span class="legend-dot legend-ok"></span>
+          <span x-text="healthItems.filter(h => h.status === 'ok').length + ' 正常'"></span>
+        </div>
+        <div class="health-score-legend-item">
+          <span class="legend-dot legend-warning"></span>
+          <span x-text="healthItems.filter(h => h.status === 'warning').length + ' 警告'"></span>
+        </div>
+        <div class="health-score-legend-item">
+          <span class="legend-dot legend-error"></span>
+          <span x-text="healthItems.filter(h => h.status === 'error').length + ' 异常'"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 子系统检查卡片网格:ok 绿色对勾 / warning 黄色感叹号 / critical 红色叉 -->
+  <div class="health-grid">
+    <template x-for="h in healthItems" :key="h.key">
+      <div class="health-card" :class="'health-' + h.status">
+        <div class="health-icon">
+          <i :data-lucide="severityIcon(h)"></i>
+        </div>
+        <div class="health-info">
+          <div class="health-name" x-text="h.name"></div>
+          <div class="health-status">
+            <span class="badge" :class="severityBadge(h.severity)" x-text="healthLabel(h.status)"></span>
+          </div>
+          <div class="health-detail" x-text="h.detail"></div>
+          <!-- 非 ok 检查项:显示修复操作按钮 -->
+          <div class="health-actions" style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center;" x-show="!h.ok && h.issueKey">
+            <button class="btn btn-secondary btn-sm" @click="viewFixSuggestion(h)" :disabled="loadingSuggestion === h.issueKey">
+              <i data-lucide="lightbulb" x-show="!fixSuggestions[h.issueKey]"></i>
+              <i data-lucide="eye" x-show="fixSuggestions[h.issueKey]"></i>
+              <span x-text="loadingSuggestion === h.issueKey ? '加载中...' : (fixSuggestions[h.issueKey] ? '已加载建议' : '查看修复建议')"></span>
+            </button>
+            <button class="btn btn-primary btn-sm"
+                    x-show="fixSuggestions[h.issueKey] && fixSuggestions[h.issueKey].auto_fixable"
+                    @click="autoFix(h)" :disabled="fixingIssue === h.issueKey">
+              <i data-lucide="wrench"></i>
+              <span x-text="fixingIssue === h.issueKey ? '修复中...' : '一键自动修复'"></span>
+            </button>
+            <span class="badge" :class="fixResultBadge(fixResults[h.issueKey])" x-show="fixResults[h.issueKey]"
+                  x-text="fixResultText(fixResults[h.issueKey])"></span>
+          </div>
+        </div>
+      </div>
+    </template>
+    <!-- 诊断前/无数据空状态 -->
+    <div class="empty-state" x-show="!checking && healthItems.length === 0" style="grid-column:1/-1;">
+      <i data-lucide="search-check" class="empty-state-icon"></i>
+      <div class="empty-state-title">暂无诊断结果</div>
+      <div class="empty-state-desc">点击右上角"开始诊断"按钮</div>
+    </div>
+  </div>
+
+  <!-- 修复建议卡片区域:展示已加载的修复建议(诊断 + 步骤 + 是否可自动修复) -->
+  <div class="card" x-show="fixableItems.length > 0">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="life-buoy"></i>
+        <div class="card-title">修复建议</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-warning" x-text="fixableItems.length + ' 项待处理'"></span>
+      </div>
+    </div>
+    <div class="card-body" style="display:flex; flex-direction:column; gap:16px;">
+      <template x-for="item in fixableItems" :key="'fix-' + item.key">
+        <div class="fix-suggestion-block" style="border:1px solid var(--border-light); border-radius:var(--r-md); padding:16px;">
+          <!-- 修复项标题行 -->
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+            <i :data-lucide="severityIcon(item)" style="width:18px; height:18px;"></i>
+            <strong x-text="item.name"></strong>
+            <span class="badge" :class="severityBadge(item.severity)" x-text="healthLabel(item.status)"></span>
+            <span class="badge badge-info" x-show="fixSuggestions[item.issueKey] && fixSuggestions[item.issueKey].auto_fixable">可自动修复</span>
+          </div>
+
+          <!-- 已加载修复建议:展示诊断 + 步骤 -->
+          <template x-if="fixSuggestions[item.issueKey]">
+            <div>
+              <div style="font-size:13px; color:var(--text-secondary); margin-bottom:8px;" x-text="'诊断:' + fixSuggestions[item.issueKey].diagnosis"></div>
+              <ol style="margin:0 0 12px 18px; padding:0; font-size:13px; color:var(--text-secondary); line-height:1.8;">
+                <template x-for="(step, idx) in fixSuggestions[item.issueKey].steps" :key="idx">
+                  <li x-text="step"></li>
+                </template>
+              </ol>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm"
+                        x-show="fixSuggestions[item.issueKey].auto_fixable"
+                        @click="autoFix(item)" :disabled="fixingIssue === item.issueKey">
+                  <i data-lucide="wrench"></i>
+                  <span x-text="fixingIssue === item.issueKey ? '修复中...' : '一键自动修复'"></span>
+                </button>
+                <span class="badge" :class="fixResultBadge(fixResults[item.issueKey])" x-show="fixResults[item.issueKey]"
+                      x-text="fixResultText(fixResults[item.issueKey])"></span>
+              </div>
+            </div>
+          </template>
+
+          <!-- 未加载修复建议 -->
+          <template x-if="!fixSuggestions[item.issueKey]">
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="btn btn-secondary btn-sm" @click="viewFixSuggestion(item)" :disabled="loadingSuggestion === item.issueKey">
+                <i data-lucide="lightbulb"></i>
+                <span x-text="loadingSuggestion === item.issueKey ? '加载中...' : '查看修复建议'"></span>
+              </button>
+              <span style="font-size:12px; color:var(--text-tertiary);">点击查看问题诊断与修复步骤</span>
+            </div>
+          </template>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- 修复历史记录:记录每次修复操作的 issue / action / result -->
+  <div class="card" x-show="fixHistory.length > 0">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="history"></i>
+        <div class="card-title">修复历史记录</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-info" x-text="fixHistory.length + ' 条'"></span>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead><tr><th>时间</th><th>问题</th><th>操作</th><th>结果</th><th>消息</th></tr></thead>
+        <tbody>
+          <template x-for="(h, idx) in fixHistory" :key="idx">
+            <tr>
+              <td x-text="formatFixTime(h.ts)"></td>
+              <td x-text="h.label"></td>
+              <td x-text="h.action"></td>
+              <td>
+                <span class="badge" :class="h.result === 'success' ? 'badge-success' : 'badge-danger'"
+                      x-text="h.result === 'success' ? '成功' : '失败'"></span>
+              </td>
+              <td x-text="h.msg || '-'"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 错误日志 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="alert-triangle"></i>
+        <div class="card-title">错误日志</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-danger" x-show="errorLogs.length > 0" x-text="errorLogs.length + ' 条'"></span>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead><tr><th>时间</th><th>消息</th></tr></thead>
+        <tbody>
+          <template x-for="log in errorLogs" :key="log.id || log.timestamp">
+            <tr>
+              <td x-text="formatTime(log.timestamp || log.created_at)"></td>
+              <td x-text="log.message || log.msg || '-'"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state" x-show="errorLogs.length === 0">
+        <i data-lucide="check-circle" class="empty-state-icon"></i>
+        <div class="empty-state-title">无错误日志</div>
+        <div class="empty-state-desc">系统运行正常</div>
+      </div>
+    </div>
+  </div>
+</section>

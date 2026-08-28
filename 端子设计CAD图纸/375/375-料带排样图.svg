@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+<defs>
+<style>
+.title { font-family: "Microsoft YaHei", sans-serif; font-size: 20px; font-weight: bold; fill: #1a1a1a; }
+.subtitle { font-family: "Microsoft YaHei", sans-serif; font-size: 14px; fill: #666; }
+.dim-text { font-family: Consolas, monospace; font-size: 11px; fill: #d32f2f; }
+.dim-line { stroke: #d32f2f; stroke-width: 1; fill: none; }
+.part-outline { stroke: #e65100; stroke-width: 2; fill: none; }
+.section-line { stroke: #e65100; stroke-width: 1; stroke-dasharray: 4,3; fill: none; }
+.insulation { fill: #f44336; fill-opacity: 0.3; stroke: #c62828; stroke-width: 1.5; stroke-dasharray: 6,3; }
+.table-border { stroke: #999; stroke-width: 1; fill: none; }
+.table-header { fill: #f5f5f5; }
+.table-text { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #333; }
+</style>
+<pattern id="hatch-375" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="6" stroke="#ffcc80" stroke-width="2"/>
+</pattern>
+</defs>
+<rect width="900" height="500" fill="white"/>
+<text x="450" y="30" text-anchor="middle" class="title">375系列 连续模料带排样图</text>
+<text x="450" y="50" text-anchor="middle" class="subtitle">高速冲压 · 6工位 · 步距22mm · 料带宽34mm</text>
+<style>
+.strip-bg { fill: #fff3e0; stroke: #e65100; stroke-width: 2; }
+.punch-area { fill: #ffcdd2; fill-opacity: 0.5; stroke: #c62828; stroke-width: 1.5; }
+.pilot { fill: #1565c0; stroke: #0d47a1; stroke-width: 1; }
+.st-label { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #c62828; font-weight: bold; }
+.st-sub { font-size: 10px; fill: #666; }
+</style>
+<g transform="translate(-474, 100)">
+<rect class="strip-bg" x="0" y="0" width="1848" height="408"/>
+<line class="section-line" x1="-20" y1="204" x2="1868" y2="204"/>
+<circle class="pilot" cx="132" cy="30" r="12"/>
+<circle class="pilot" cx="132" cy="378" r="12"/>
+<circle class="pilot" cx="396" cy="30" r="12"/>
+<circle class="pilot" cx="396" cy="378" r="12"/>
+<circle class="pilot" cx="660" cy="30" r="12"/>
+<circle class="pilot" cx="660" cy="378" r="12"/>
+<circle class="pilot" cx="924" cy="30" r="12"/>
+<circle class="pilot" cx="924" cy="378" r="12"/>
+<circle class="pilot" cx="1188" cy="30" r="12"/>
+<circle class="pilot" cx="1188" cy="378" r="12"/>
+<circle class="pilot" cx="1452" cy="30" r="12"/>
+<circle class="pilot" cx="1452" cy="378" r="12"/>
+<circle class="pilot" cx="1716" cy="30" r="12"/>
+<circle class="pilot" cx="1716" cy="378" r="12"/>
+<line x1="264" y1="0" x2="264" y2="408" stroke="#e65100" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="132" y="-10" text-anchor="middle" class="st-label">工位1</text>
+<text x="132" y="-23" text-anchor="middle" class="st-sub">冲导正孔</text>
+<line x1="528" y1="0" x2="528" y2="408" stroke="#e65100" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="396" y="-10" text-anchor="middle" class="st-label">工位2</text>
+<text x="396" y="-23" text-anchor="middle" class="st-sub">切边开粗</text>
+<rect class="punch-area" x="327.6" y="102" width="136.8" height="204" rx="2"/>
+<line x1="792" y1="0" x2="792" y2="408" stroke="#e65100" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="660" y="-10" text-anchor="middle" class="st-label">工位3</text>
+<text x="660" y="-23" text-anchor="middle" class="st-sub">精切外形+锁扣</text>
+<rect class="punch-area" x="603" y="118.32" width="114" height="171.36" rx="1"/>
+<rect class="punch-area" x="657" y="116.32" width="6" height="3" rx="1"/>
+<rect class="punch-area" x="657" y="288.68" width="6" height="3" rx="1"/>
+<line x1="1056" y1="0" x2="1056" y2="408" stroke="#e65100" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="924" y="-10" text-anchor="middle" class="st-label">工位4</text>
+<text x="924" y="-23" text-anchor="middle" class="st-sub">压接翼预弯</text>
+<path class="punch-area" d="M 867 112.2 L 844.2 116.2 L 844.2 291.8 L 867 295.8 L 981 295.8 L 1003.8 291.8 L 1003.8 116.2 L 981 112.2 Z"/>
+<line x1="1320" y1="0" x2="1320" y2="408" stroke="#e65100" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="1188" y="-10" text-anchor="middle" class="st-label">工位5</text>
+<text x="1188" y="-23" text-anchor="middle" class="st-sub">整形</text>
+<path class="punch-area" d="M 1113.9 122.4 q 37.05 -54.4 74.1 0 q 37.05 54.4 74.1 0 L 1262.1 285.6 q -37.05 54.4 -74.1 0 q -37.05 -54.4 -74.1 0 Z"/>
+<line x1="1584" y1="0" x2="1584" y2="408" stroke="#e65100" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="1452" y="-10" text-anchor="middle" class="st-label">工位6</text>
+<text x="1452" y="-23" text-anchor="middle" class="st-sub">切断落料</text>
+<rect class="punch-area" x="1377.9" y="126.48" width="148.2" height="155.04" rx="2"/>
+<text x="1452" y="426" text-anchor="middle" style="font-size:10px;fill:#2e7d32;font-weight:bold;">↓ 成品落料</text>
+<line class="dim-line" x1="0" y1="448" x2="264" y2="448"/>
+<text x="132" y="462" text-anchor="middle" class="dim-text">步距 22</text>
+<line class="dim-line" x1="0" y1="473" x2="1584" y2="473"/>
+<text x="792" y="487" text-anchor="middle" class="dim-text">总工步 6×22 = 132.0 mm</text>
+</g>
+<rect x="50" y="440" width="133.333" height="22" class="table-border table-header"/>
+<text x="116.667" y="455" text-anchor="middle" class="table-text" style="font-weight:bold;">项目</text>
+<rect x="183.333" y="440" width="133.333" height="22" class="table-border table-header"/>
+<text x="250" y="455" text-anchor="middle" class="table-text" style="font-weight:bold;">参数值</text>
+<rect x="316.667" y="440" width="133.333" height="22" class="table-border table-header"/>
+<text x="383.333" y="455" text-anchor="middle" class="table-text" style="font-weight:bold;">项目</text>
+<rect x="450" y="440" width="133.333" height="22" class="table-border table-header"/>
+<text x="516.667" y="455" text-anchor="middle" class="table-text" style="font-weight:bold;">参数值</text>
+<rect x="583.333" y="440" width="133.333" height="22" class="table-border table-header"/>
+<text x="650" y="455" text-anchor="middle" class="table-text" style="font-weight:bold;">项目</text>
+<rect x="716.667" y="440" width="133.333" height="22" class="table-border table-header"/>
+<text x="783.333" y="455" text-anchor="middle" class="table-text" style="font-weight:bold;">参数值</text>
+<rect x="50" y="462" width="133.333" height="22" class="table-border "/>
+<text x="116.667" y="477" text-anchor="middle" class="table-text" >系列</text>
+<rect x="183.333" y="462" width="133.333" height="22" class="table-border "/>
+<text x="250" y="477" text-anchor="middle" class="table-text" >375</text>
+<rect x="316.667" y="462" width="133.333" height="22" class="table-border "/>
+<text x="383.333" y="477" text-anchor="middle" class="table-text" >料带宽度</text>
+<rect x="450" y="462" width="133.333" height="22" class="table-border "/>
+<text x="516.667" y="477" text-anchor="middle" class="table-text" >34 mm</text>
+<rect x="583.333" y="462" width="133.333" height="22" class="table-border "/>
+<text x="650" y="477" text-anchor="middle" class="table-text" >步距</text>
+<rect x="716.667" y="462" width="133.333" height="22" class="table-border "/>
+<text x="783.333" y="477" text-anchor="middle" class="table-text" >22 mm</text>
+<rect x="50" y="484" width="133.333" height="22" class="table-border "/>
+<text x="116.667" y="499" text-anchor="middle" class="table-text" >工位数</text>
+<rect x="183.333" y="484" width="133.333" height="22" class="table-border "/>
+<text x="250" y="499" text-anchor="middle" class="table-text" >6 工位</text>
+<rect x="316.667" y="484" width="133.333" height="22" class="table-border "/>
+<text x="383.333" y="499" text-anchor="middle" class="table-text" >料厚</text>
+<rect x="450" y="484" width="133.333" height="22" class="table-border "/>
+<text x="516.667" y="499" text-anchor="middle" class="table-text" >0.60 mm</text>
+<rect x="583.333" y="484" width="133.333" height="22" class="table-border "/>
+<text x="650" y="499" text-anchor="middle" class="table-text" >材质</text>
+<rect x="716.667" y="484" width="133.333" height="22" class="table-border "/>
+<text x="783.333" y="499" text-anchor="middle" class="table-text" >黄铜镀锡</text>
+<rect x="50" y="506" width="133.333" height="22" class="table-border "/>
+<text x="116.667" y="521" text-anchor="middle" class="table-text" >导正孔</text>
+<rect x="183.333" y="506" width="133.333" height="22" class="table-border "/>
+<text x="250" y="521" text-anchor="middle" class="table-text" >φ2.0mm</text>
+<rect x="316.667" y="506" width="133.333" height="22" class="table-border "/>
+<text x="383.333" y="521" text-anchor="middle" class="table-text" >导正方式</text>
+<rect x="450" y="506" width="133.333" height="22" class="table-border "/>
+<text x="516.667" y="521" text-anchor="middle" class="table-text" >双边导正</text>
+<rect x="583.333" y="506" width="133.333" height="22" class="table-border "/>
+<text x="650" y="521" text-anchor="middle" class="table-text" >冲次速度</text>
+<rect x="716.667" y="506" width="133.333" height="22" class="table-border "/>
+<text x="783.333" y="521" text-anchor="middle" class="table-text" >200~400 SPM</text>
+<rect x="50" y="528" width="133.333" height="22" class="table-border "/>
+<text x="116.667" y="543" text-anchor="middle" class="table-text" >连接筋</text>
+<rect x="183.333" y="528" width="133.333" height="22" class="table-border "/>
+<text x="250" y="543" text-anchor="middle" class="table-text" >0.2~0.3mm</text>
+<rect x="316.667" y="528" width="133.333" height="22" class="table-border "/>
+<text x="383.333" y="543" text-anchor="middle" class="table-text" >切断方式</text>
+<rect x="450" y="528" width="133.333" height="22" class="table-border "/>
+<text x="516.667" y="543" text-anchor="middle" class="table-text" >最后工位切断</text>
+<rect x="583.333" y="528" width="133.333" height="22" class="table-border "/>
+<text x="650" y="543" text-anchor="middle" class="table-text" >排样方式</text>
+<rect x="716.667" y="528" width="133.333" height="22" class="table-border "/>
+<text x="783.333" y="543" text-anchor="middle" class="table-text" >单列直排</text>
+<rect x="20" y="15" width="860" height="570" fill="none" stroke="#333" stroke-width="1.5"/>
+<rect x="20" y="15" width="860" height="25" fill="#f0f0f0" stroke="#333" stroke-width="1"/>
+<text x="40" y="32" class="table-text" style="font-weight:bold;">图纸名称：375系列料带排样图</text>
+<text x="860" y="32" text-anchor="end" class="table-text">比例：1:1</text>
+<text x="450" y="592" text-anchor="middle" class="table-text">版本：V1.0 · 设计：端子设计部</text>
+</svg>

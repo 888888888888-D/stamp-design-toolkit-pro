@@ -1,0 +1,222 @@
+<section class="page-container" x-data="notificationCenterPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="bell"></i>
+      <div>
+        <h1>通知中心</h1>
+        <div class="page-header-subtitle">智能分级 · 快捷处理 · 一键已读 · 问 AI 建议</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="askAI()">
+        <i data-lucide="message-circle"></i>问 AI 处理建议
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="markAllRead()" :disabled="unreadCount === 0">
+        <i data-lucide="check-check"></i>一键全部已读
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="refresh()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+      <span class="badge badge-warning" x-show="unreadCount > 0" x-text="unreadCount + ' 未读'"></span>
+    </div>
+  </div>
+
+  <!-- 通知级别卡片栏(点击过滤) -->
+  <div class="scene-bar smart-scene-bar" x-show="levels.length > 0">
+    <template x-for="lv in levels" :key="lv.value">
+      <div class="scene-card" :class="{ active: activeLevel === lv.value }" @click="toggleLevel(lv.value)">
+        <div class="scene-card-header">
+          <i :data-lucide="lv.icon"></i>
+          <div class="scene-card-name" x-text="lv.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="lv.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 智能分级说明 -->
+  <div class="smart-history-bar" x-show="gradeHint">
+    <div class="smart-history-label">
+      <i data-lucide="sparkles"></i>
+      <span>智能分级</span>
+    </div>
+    <div class="smart-history-chips">
+      <span class="smart-history-chip" x-text="gradeHint"></span>
+    </div>
+  </div>
+
+  <!-- 最近浏览通知芯片 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近浏览</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.title || '通知'"></span>
+          <span class="chip-summary" x-text="it.params.type || ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="dual-column">
+    <!-- 左栏:通知列表 -->
+    <div class="dual-left">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="inbox"></i>
+            <div class="card-title">通知列表</div>
+          </div>
+          <div class="card-header-actions">
+            <div class="tab-bar tab-bar-borderless">
+              <div class="tab" :class="{ active: filter === 'all' }" @click="setFilter('all')">全部</div>
+              <div class="tab" :class="{ active: filter === 'unread' }" @click="setFilter('unread')">未读</div>
+              <div class="tab" :class="{ active: activeLevel !== '' }" @click="toggleLevel('')" x-text="activeLevel ? ('级别:' + levelLabel(activeLevel)) : '级别筛选'"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="notification-list">
+            <template x-for="(n, nIdx) in filteredNotifications" :key="n.id || nIdx">
+              <div class="notification-item" :class="{ unread: !n.read }" @click="viewNotification(n)">
+                <div class="notification-icon" :class="n.type || 'info'">
+                  <i :data-lucide="notifIcon(n.type)"></i>
+                </div>
+                <div class="notification-content">
+                  <div class="notification-title" x-text="n.title"></div>
+                  <div class="notification-preview" x-text="(n.content || '').slice(0, 50)"></div>
+                  <div class="notification-time" x-text="formatTime(n.created_at)"></div>
+                  <!-- 快捷操作菜单 -->
+                  <div class="table-actions" @click.stop>
+                    <template x-for="act in actions" :key="act.value">
+                      <button class="btn btn-text btn-sm" @click="executeAction(act, n)" :title="act.desc">
+                        <i :data-lucide="act.icon"></i><span x-text="act.label"></span>
+                      </button>
+                    </template>
+                  </div>
+                </div>
+                <span class="unread-dot" x-show="!n.read"></span>
+              </div>
+            </template>
+            <div class="empty-state" x-show="filteredNotifications.length === 0">
+              <i data-lucide="bell-off" class="empty-state-icon"></i>
+              <div class="empty-state-title">暂无通知</div>
+              <div class="empty-state-desc" x-show="activeLevel">当前级别无通知,点击级别卡片取消筛选</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏:通知详情 + 发送 -->
+    <div class="dual-right">
+      <div class="card" x-show="selected">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="mail"></i>
+            <div class="card-title">通知详情</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-secondary btn-sm" @click="markRead(selected)" x-show="selected && !selected.read">
+              <i data-lucide="check"></i>标记已读
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="detail-section">
+            <div class="detail-label">标题</div>
+            <div class="detail-value" x-text="(selected||{}).title"></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">类型</div>
+            <div class="detail-value"><span class="tag" :class="'tag-' + ((selected||{}).type || 'info')" x-text="(selected||{}).type || 'info'"></span></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">时间</div>
+            <div class="detail-value" x-text="formatTime((selected||{}).created_at)"></div>
+          </div>
+          <div class="detail-section">
+            <div class="detail-label">内容</div>
+            <div class="detail-value" x-text="(selected||{}).content"></div>
+          </div>
+          <!-- 详情区快捷操作 -->
+          <div class="detail-section">
+            <div class="detail-label">快捷处理</div>
+            <div class="table-actions">
+              <template x-for="act in actions" :key="act.value">
+                <button class="btn btn-secondary btn-sm" @click="executeAction(act, selected)" :title="act.desc">
+                  <i :data-lucide="act.icon"></i><span x-text="act.label"></span>
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="send"></i>
+            <div class="card-title">发送通知</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <label class="form-label">标题<span class="required">*</span></label>
+            <div class="form-control">
+              <input type="text" class="form-input" x-model="newNotif.title" placeholder="通知标题">
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">类型</label>
+            <div class="form-control">
+              <div class="radio-card-group">
+                <label class="radio-card" :class="{ active: newNotif.type === 'info' }">
+                  <input type="radio" name="notifType" value="info" x-model="newNotif.type" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="info"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">信息</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: newNotif.type === 'success' }">
+                  <input type="radio" name="notifType" value="success" x-model="newNotif.type" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="check-circle"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">成功</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: newNotif.type === 'warning' }">
+                  <input type="radio" name="notifType" value="warning" x-model="newNotif.type" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="alert-triangle"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">警告</div></div>
+                </label>
+                <label class="radio-card" :class="{ active: newNotif.type === 'error' }">
+                  <input type="radio" name="notifType" value="error" x-model="newNotif.type" style="display:none;">
+                  <div class="radio-card-icon"><i data-lucide="x-circle"></i></div>
+                  <div class="radio-card-text"><div class="radio-card-title">错误</div></div>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="form-row">
+            <label class="form-label">内容</label>
+            <div class="form-control">
+              <textarea class="form-input" x-model="newNotif.content" rows="3" placeholder="通知内容"></textarea>
+            </div>
+          </div>
+          <div class="bottom-action-bar">
+            <div class="action-bar-info"><i data-lucide="send"></i> 发送通知</div>
+            <div class="action-bar-spacer"></div>
+            <button class="btn btn-secondary" @click="newNotif = { title: '', type: 'info', content: '' }">清空</button>
+            <button class="btn btn-primary" @click="send()">
+              <i data-lucide="send"></i>发送
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

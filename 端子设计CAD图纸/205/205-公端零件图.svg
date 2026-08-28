@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<defs>
+<style>
+.title { font-family: "Microsoft YaHei", sans-serif; font-size: 20px; font-weight: bold; fill: #1a1a1a; }
+.subtitle { font-family: "Microsoft YaHei", sans-serif; font-size: 14px; fill: #666; }
+.dim-text { font-family: Consolas, monospace; font-size: 11px; fill: #d32f2f; }
+.dim-line { stroke: #d32f2f; stroke-width: 1; fill: none; }
+.part-outline { stroke: #1565c0; stroke-width: 2; fill: none; }
+.section-line { stroke: #1565c0; stroke-width: 1; stroke-dasharray: 4,3; fill: none; }
+.insulation { fill: #f44336; fill-opacity: 0.3; stroke: #c62828; stroke-width: 1.5; stroke-dasharray: 6,3; }
+.table-border { stroke: #999; stroke-width: 1; fill: none; }
+.table-header { fill: #f5f5f5; }
+.table-text { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; fill: #333; }
+</style>
+<pattern id="hatch-205" patternUnits="userSpaceOnUse" width="6" height="6" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="6" stroke="#90caf9" stroke-width="2"/>
+</pattern>
+</defs>
+<rect width="800" height="500" fill="white"/>
+<text x="400" y="30" text-anchor="middle" class="title">205系列 公端零件图</text>
+<text x="400" y="50" text-anchor="middle" class="subtitle">欧规辅助电源 · 黄铜镀锡</text>
+<g>
+<path class="part-outline" d="M 210 168 L 343 168 L 362 165 L 381 165 L 381 164 L 438 164 L 457 142 L 590 142 L 590 298 L 457 298 L 438 276 L 381 276 L 381 275 L 362 275 L 343 272 L 210 272 Z"/>
+<path class="part-outline" d="M 210 168 L 206 172 L 206 268 L 210 272"/>
+<path class="part-outline" d="M 305 168 q 1.5 -8 3 0"/>
+<path class="part-outline" d="M 305 272 q 1.5 8 3 0"/>
+<line class="part-outline" x1="340" y1="150" x2="340" y2="168"/>
+<line class="part-outline" x1="340" y1="290" x2="340" y2="272"/>
+<rect x="457" y="145" width="114" height="150" fill="url(#hatch-205)"/>
+<rect class="insulation" x="445.6" y="158" width="152" height="124" rx="3"/>
+<line class="section-line" x1="200" y1="220" x2="600" y2="220"/>
+<line class="dim-line" x1="210" y1="364" x2="590" y2="364"/>
+<text x="400" y="378" text-anchor="middle" class="dim-text">总长 19.0</text>
+<line class="dim-line" x1="130" y1="168" x2="130" y2="272"/>
+<text x="124" y="223" text-anchor="end" class="dim-text">5.2</text>
+<text x="124" y="236" text-anchor="end" class="dim-text">插片宽</text>
+</g>
+<rect x="50" y="370" width="175" height="22" class="table-border table-header"/>
+<text x="137.5" y="385" text-anchor="middle" class="table-text" style="font-weight:bold;">项目</text>
+<rect x="225" y="370" width="175" height="22" class="table-border table-header"/>
+<text x="312.5" y="385" text-anchor="middle" class="table-text" style="font-weight:bold;">参数值</text>
+<rect x="400" y="370" width="175" height="22" class="table-border table-header"/>
+<text x="487.5" y="385" text-anchor="middle" class="table-text" style="font-weight:bold;">项目</text>
+<rect x="575" y="370" width="175" height="22" class="table-border table-header"/>
+<text x="662.5" y="385" text-anchor="middle" class="table-text" style="font-weight:bold;">参数值</text>
+<rect x="50" y="392" width="175" height="22" class="table-border "/>
+<text x="137.5" y="407" text-anchor="middle" class="table-text" >产品型号</text>
+<rect x="225" y="392" width="175" height="22" class="table-border "/>
+<text x="312.5" y="407" text-anchor="middle" class="table-text" >205公端</text>
+<rect x="400" y="392" width="175" height="22" class="table-border "/>
+<text x="487.5" y="407" text-anchor="middle" class="table-text" >插片宽度</text>
+<rect x="575" y="392" width="175" height="22" class="table-border "/>
+<text x="662.5" y="407" text-anchor="middle" class="table-text" >5.2 mm</text>
+<rect x="50" y="414" width="175" height="22" class="table-border "/>
+<text x="137.5" y="429" text-anchor="middle" class="table-text" >总长度</text>
+<rect x="225" y="414" width="175" height="22" class="table-border "/>
+<text x="312.5" y="429" text-anchor="middle" class="table-text" >19.0 mm</text>
+<rect x="400" y="414" width="175" height="22" class="table-border "/>
+<text x="487.5" y="429" text-anchor="middle" class="table-text" >料厚</text>
+<rect x="575" y="414" width="175" height="22" class="table-border "/>
+<text x="662.5" y="429" text-anchor="middle" class="table-text" >0.35 mm</text>
+<rect x="50" y="436" width="175" height="22" class="table-border "/>
+<text x="137.5" y="451" text-anchor="middle" class="table-text" >材质</text>
+<rect x="225" y="436" width="175" height="22" class="table-border "/>
+<text x="312.5" y="451" text-anchor="middle" class="table-text" >黄铜镀锡</text>
+<rect x="400" y="436" width="175" height="22" class="table-border "/>
+<text x="487.5" y="451" text-anchor="middle" class="table-text" >绝缘</text>
+<rect x="575" y="436" width="175" height="22" class="table-border "/>
+<text x="662.5" y="451" text-anchor="middle" class="table-text" >PVC预绝缘</text>
+<rect x="50" y="458" width="175" height="22" class="table-border "/>
+<text x="137.5" y="473" text-anchor="middle" class="table-text" >线径范围</text>
+<rect x="225" y="458" width="175" height="22" class="table-border "/>
+<text x="312.5" y="473" text-anchor="middle" class="table-text" >0.5~1.5</text>
+<rect x="400" y="458" width="175" height="22" class="table-border "/>
+<text x="487.5" y="473" text-anchor="middle" class="table-text" >额定电流</text>
+<rect x="575" y="458" width="175" height="22" class="table-border "/>
+<text x="662.5" y="473" text-anchor="middle" class="table-text" >12A</text>
+<rect x="50" y="480" width="175" height="22" class="table-border "/>
+<text x="137.5" y="495" text-anchor="middle" class="table-text" >表面处理</text>
+<rect x="225" y="480" width="175" height="22" class="table-border "/>
+<text x="312.5" y="495" text-anchor="middle" class="table-text" >镀锡/镀银</text>
+<rect x="400" y="480" width="175" height="22" class="table-border "/>
+<text x="487.5" y="495" text-anchor="middle" class="table-text" >锁扣高度</text>
+<rect x="575" y="480" width="175" height="22" class="table-border "/>
+<text x="662.5" y="495" text-anchor="middle" class="table-text" >0.4 mm</text>
+<rect x="20" y="15" width="760" height="470" fill="none" stroke="#333" stroke-width="1.5"/>
+<rect x="20" y="15" width="760" height="25" fill="#f0f0f0" stroke="#333" stroke-width="1"/>
+<text x="40" y="32" class="table-text" style="font-weight:bold;">图纸名称：205系列公端零件图</text>
+<text x="760" y="32" text-anchor="end" class="table-text">比例：1:1</text>
+<text x="400" y="492" text-anchor="middle" class="table-text">版本：V1.0 · 设计：端子设计部</text>
+</svg>

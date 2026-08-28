@@ -1,0 +1,237 @@
+<section class="page-container" x-data="mold3dVisPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="cube"></i>
+      <div>
+        <h1>3D 模具冲压可视化</h1>
+        <div class="page-header-subtitle">三维交互 · 模具结构展示 · 冲压过程动画 · 组件参数化</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="resetCamera()" title="重置视角">
+        <i data-lucide="rotate-ccw"></i>重置视角
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="toggleAutoRotate()" :class="{ active: autoRotate }">
+        <i data-lucide="refresh-cw"></i><span x-text="autoRotate ? '停止旋转' : '自动旋转'"></span>
+      </button>
+      <button class="btn btn-primary btn-sm" @click="exportScreenshot()">
+        <i data-lucide="camera"></i>截图导出
+      </button>
+    </div>
+  </div>
+
+  <!-- 场景模板快速切换 -->
+  <div class="scene-bar smart-scene-bar">
+    <template x-for="sc in scenes" :key="sc.key">
+      <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="switchScene(sc)">
+        <div class="scene-card-header">
+          <i :data-lucide="sc.icon"></i>
+          <div class="scene-card-name" x-text="sc.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="sc.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <div class="dual-column">
+    <!-- 左栏: 3D 场景 -->
+    <div class="dual-left" style="flex: 1.6;">
+      <div class="card" style="padding: 0; overflow: hidden;">
+        <div id="three-container" style="width: 100%; height: 600px; position: relative; background: #0a0e17;">
+          <!-- 加载提示 -->
+          <div id="three-loading" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8ba4c7; font-size: 14px; z-index: 10; gap: 12px;">
+            <div class="spinner" style="width: 32px; height: 32px; border: 3px solid rgba(255,255,255,0.1); border-top-color: #4a9eff; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+            <span>正在加载 3D 引擎...</span>
+          </div>
+          <!-- 控件提示 -->
+          <div style="position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); border-radius: 6px; padding: 6px 14px; color: #8ba4c7; font-size: 12px; z-index: 5; display: flex; gap: 16px; white-space: nowrap;">
+            <span><i data-lucide="mouse-pointer-2" style="width: 12px; height: 12px;"></i> 拖拽旋转</span>
+            <span><i data-lucide="scroll" style="width: 12px; height: 12px;"></i> 滚轮缩放</span>
+            <span><i data-lucide="move-3d" style="width: 12px; height: 12px;"></i> 右键平移</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏: 参数与信息 -->
+    <div class="dual-right" style="flex: 1; max-width: 420px;">
+      <!-- 模具参数 -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="sliders"></i>
+            <div class="card-title">模具参数</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-sections">
+            <div class="form-section">
+              <div class="form-section-title">
+                <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                <i data-lucide="ruler" class="form-section-icon"></i>
+                <span>零件参数</span>
+              </div>
+              <div class="form-section-body">
+                <div class="form-row">
+                  <label class="form-label">材料厚度(mm)</label>
+                  <div class="form-control">
+                    <input type="number" class="form-input" x-model="params.thickness" min="0.1" max="6" step="0.1" @input="rebuildModel()">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">材料类型</label>
+                  <div class="form-control">
+                    <select class="form-input" x-model="params.material" @change="rebuildModel()">
+                      <template x-for="(mat, key) in materials" :key="key">
+                        <option :value="key" x-text="mat.name"></option>
+                      </template>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">生产批量</label>
+                  <div class="form-control">
+                    <div class="radio-card-group" style="grid-template-columns: repeat(3, 1fr);">
+                      <label class="radio-card" :class="{ active: params.volume === 'low' }">
+                        <input type="radio" name="volume" value="low" x-model="params.volume" style="display:none;" @change="rebuildModel()">
+                        <div class="radio-card-text" style="text-align:center;">
+                          <div class="radio-card-title" style="font-size:12px;">小批量</div>
+                        </div>
+                      </label>
+                      <label class="radio-card" :class="{ active: params.volume === 'medium' }">
+                        <input type="radio" name="volume" value="medium" x-model="params.volume" style="display:none;" @change="rebuildModel()">
+                        <div class="radio-card-text" style="text-align:center;">
+                          <div class="radio-card-title" style="font-size:12px;">中批量</div>
+                        </div>
+                      </label>
+                      <label class="radio-card" :class="{ active: params.volume === 'high' }">
+                        <input type="radio" name="volume" value="high" x-model="params.volume" style="display:none;" @change="rebuildModel()">
+                        <div class="radio-card-text" style="text-align:center;">
+                          <div class="radio-card-title" style="font-size:12px;">大批量</div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">凸模直径(mm)</label>
+                  <div class="form-control">
+                    <input type="number" class="form-input" x-model="params.punchDiameter" min="3" max="50" step="1" @input="rebuildModel()">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-title">
+                <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                <i data-lucide="eye" class="form-section-icon"></i>
+                <span>显示选项</span>
+              </div>
+              <div class="form-section-body">
+                <div class="form-row">
+                  <label class="form-label">显示模式</label>
+                  <div class="form-control">
+                    <select class="form-input" x-model="displayMode" @change="setDisplayMode()">
+                      <option value="solid">实体渲染</option>
+                      <option value="wireframe">线框模式</option>
+                      <option value="transparent">半透明</option>
+                      <option value="exploded">爆炸视图</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">显示标签</label>
+                  <div class="form-control">
+                    <label class="checkbox-item">
+                      <input type="checkbox" x-model="showLabels" @change="toggleLabels()">
+                      <span>组件名称标签</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">冲压动画</label>
+                  <div class="form-control">
+                    <label class="checkbox-item">
+                      <input type="checkbox" x-model="showAnimation" @change="toggleAnimation()">
+                      <span>播放冲压过程动画</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 组件信息 -->
+      <div class="card" x-show="selectedComponent">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="info"></i>
+            <div class="card-title">选中组件</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-info" x-text="selectedComponent?.component_type || ''"></span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="result-grid" x-show="selectedComponent">
+            <div class="result-item">
+              <div class="result-label">名称</div>
+              <div class="result-value" x-text="selectedComponent?.name || '-'"></div>
+            </div>
+            <div class="result-item">
+              <div class="result-label">材料</div>
+              <div class="result-value" x-text="selectedComponent?.material || '-'"></div>
+            </div>
+            <div class="result-item">
+              <div class="result-label">硬度</div>
+              <div class="result-value" x-text="selectedComponent?.hardness || '-'"></div>
+            </div>
+            <div class="result-item">
+              <div class="result-label">数量</div>
+              <div class="result-value" x-text="selectedComponent?.quantity || 1"></div>
+            </div>
+            <template x-for="(val, key) in (selectedComponent?.dimensions || {})" :key="key">
+              <div class="result-item">
+                <div class="result-label" x-text="dimLabel(key)"></div>
+                <div class="result-value" x-text="val + ' mm'"></div>
+              </div>
+            </template>
+            <div class="result-item" x-show="selectedComponent?.notes">
+              <div class="result-label">备注</div>
+              <div class="result-value" x-text="selectedComponent?.notes"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 空状态 -->
+      <div class="empty-state" x-show="!selectedComponent" style="padding: 40px 0;">
+        <i data-lucide="mouse-pointer-click" class="empty-state-icon"></i>
+        <div class="empty-state-title">点击 3D 模型组件</div>
+        <div class="empty-state-desc">在左侧场景中点击任意组件查看详细信息</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部统计栏 -->
+  <div class="bottom-action-bar" style="justify-content: space-between;">
+    <div class="action-bar-info" style="display: flex; gap: 24px;">
+      <span><i data-lucide="layers"></i> 组件总数: <strong x-text="componentCount"></strong></span>
+      <span><i data-lucide="cube"></i> 三角面: <strong x-text="triangleCount"></strong></span>
+      <span><i data-lucide="maximize-2"></i> 模具尺寸: <strong>250 × 200 mm</strong></span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="rebuildModel()" :disabled="building">
+      <i data-lucide="refresh-cw" :class="{ 'animate-spin': building }"></i>
+      <span x-text="building ? '重建中...' : '重建模型'"></span>
+    </button>
+    <button class="btn btn-primary" @click="toggleAnimation()">
+      <i data-lucide="play" x-show="!showAnimation"></i>
+      <i data-lucide="pause" x-show="showAnimation"></i>
+      <span x-text="showAnimation ? '暂停动画' : '播放动画'"></span>
+    </button>
+  </div>
+</section>

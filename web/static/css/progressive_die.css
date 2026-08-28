@@ -1,0 +1,1179 @@
+/* ============================================================
+   级进模排样 · 深蓝科技风 v2（全面重设计）
+   设计原则：玻璃拟态 + 发光边框 + 信息层级清晰 + 呼吸感
+   ============================================================ */
+
+/* ============================================================
+   0. 页面背景
+   ============================================================ */
+.page-container[x-data*="progressiveDiePage"] {
+  background: var(--bg-deepest);
+  background-image:
+    radial-gradient(ellipse at 15% 0%, rgba(22, 119, 255, 0.07) 0%, transparent 55%),
+    radial-gradient(ellipse at 85% 100%, rgba(19, 194, 194, 0.05) 0%, transparent 50%),
+    linear-gradient(rgba(22, 119, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22, 119, 255, 0.04) 1px, transparent 1px);
+  background-size: auto, auto, 48px 48px, 48px 48px;
+  min-height: 100%;
+  padding-bottom: 80px;
+}
+
+/* ============================================================
+   1. 双栏布局：左表单 + 右结果
+   ============================================================ */
+.progressive-die-layout {
+  display: flex;
+  gap: 22px;
+  align-items: flex-start;
+}
+
+/* 左侧表单卡片 */
+.progressive-die-layout > .card:first-child {
+  flex: 0 0 480px;
+  max-width: 480px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-subtle), 0 0 0 1px rgba(22, 119, 255, 0.06);
+  overflow: visible;
+  position: sticky;
+  top: 18px;
+}
+
+.progressive-die-layout > .card:first-child .card-header {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, rgba(22, 119, 255, 0.05), transparent);
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+
+.progressive-die-layout > .card:first-child .card-header-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.progressive-die-layout > .card:first-child .card-header-title i,
+.progressive-die-layout > .card:first-child .card-header-title svg {
+  color: var(--text-brand);
+  width: 18px;
+  height: 18px;
+}
+
+.progressive-die-layout > .card:first-child .card-title {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-14);
+  letter-spacing: 0.3px;
+}
+
+.progressive-die-layout > .card:first-child .card-body {
+  padding: 18px 22px 22px;
+}
+
+/* 右侧三卡片 */
+.progressive-die-layout .engineering-right {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.progressive-die-layout .engineering-right .card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-subtle), 0 0 0 1px rgba(22, 119, 255, 0.06);
+  overflow: hidden;
+  transition: box-shadow var(--transition);
+}
+
+.progressive-die-layout .engineering-right .card:hover {
+  box-shadow: var(--shadow-subtle), 0 0 0 1px rgba(22, 119, 255, 0.12);
+}
+
+.progressive-die-layout .engineering-right .card-header {
+  padding: 15px 20px;
+  border-bottom: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(180deg, rgba(22, 119, 255, 0.04), transparent);
+}
+
+.progressive-die-layout .engineering-right .card-header-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.progressive-die-layout .engineering-right .card-header-title i,
+.progressive-die-layout .engineering-right .card-header-title svg {
+  color: var(--text-brand);
+  width: 17px;
+  height: 17px;
+}
+
+.progressive-die-layout .engineering-right .card-title {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+  font-size: var(--fs-13);
+  letter-spacing: 0.3px;
+}
+
+.progressive-die-layout .engineering-right .card-body {
+  padding: 18px 20px;
+}
+
+/* ============================================================
+   2. 智能历史芯片条
+   ============================================================ */
+.page-container[x-data*="progressiveDiePage"] .smart-history-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 18px;
+  margin-bottom: 18px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-xl);
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  box-shadow: var(--shadow-subtle);
+}
+
+.page-container[x-data*="progressiveDiePage"] .smart-history-bar::-webkit-scrollbar { height: 3px; }
+.page-container[x-data*="progressiveDiePage"] .smart-history-bar::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-handle);
+  border-radius: 2px;
+}
+
+.page-container[x-data*="progressiveDiePage"] .smart-history-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-11);
+  color: var(--text-secondary);
+  font-weight: var(--fw-medium);
+  flex-shrink: 0;
+}
+
+.page-container[x-data*="progressiveDiePage"] .smart-history-label i,
+.page-container[x-data*="progressiveDiePage"] .smart-history-label svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-brand);
+}
+
+.page-container[x-data*="progressiveDiePage"] .smart-history-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 13px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: var(--fs-11);
+  color: var(--text-secondary);
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.page-container[x-data*="progressiveDiePage"] .smart-history-chip:hover {
+  border-color: rgba(22, 119, 255, 0.35);
+  color: var(--text-brand);
+  background: rgba(22, 119, 255, 0.06);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(22, 119, 255, 0.08);
+}
+
+.page-container[x-data*="progressiveDiePage"] .smart-history-chip .smart-history-chip-time {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+}
+
+.page-container[x-data*="progressiveDiePage"] .smart-history-empty {
+  font-size: var(--fs-11);
+  color: var(--text-disabled);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   3. 场景模板栏
+   ============================================================ */
+.progressive-die-layout .scene-bar {
+  display: flex;
+  gap: 10px;
+  padding: 0 0 18px;
+  margin-bottom: 0;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+}
+
+.progressive-die-layout .scene-bar::-webkit-scrollbar { height: 3px; }
+.progressive-die-layout .scene-bar::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-handle);
+  border-radius: 2px;
+}
+
+.progressive-die-layout .scene-card {
+  flex: 0 0 auto;
+  padding: 14px 18px;
+  min-width: 105px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: 14px;
+  cursor: pointer;
+  transition: all var(--transition);
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+}
+
+.progressive-die-layout .scene-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(22, 119, 255, 0.06), transparent);
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+
+.progressive-die-layout .scene-card:hover::after {
+  left: 100%;
+}
+
+.progressive-die-layout .scene-card:hover {
+  border-color: rgba(22, 119, 255, 0.4);
+  background: rgba(22, 119, 255, 0.06);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(22, 119, 255, 0.1);
+}
+
+.progressive-die-layout .scene-card.active {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, rgba(22, 119, 255, 0.15), rgba(22, 119, 255, 0.06));
+  box-shadow: 0 0 20px rgba(22, 119, 255, 0.15), inset 0 1px 0 rgba(22, 119, 255, 0.2);
+}
+
+.progressive-die-layout .scene-card-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.progressive-die-layout .scene-card-header i,
+.progressive-die-layout .scene-card-header svg {
+  width: 16px;
+  height: 16px;
+  color: var(--text-secondary);
+  transition: color var(--transition-fast);
+}
+
+.progressive-die-layout .scene-card.active .scene-card-header i,
+.progressive-die-layout .scene-card.active .scene-card-header svg {
+  color: var(--text-brand);
+}
+
+.progressive-die-layout .scene-card-name {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.progressive-die-layout .scene-card-desc {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* ============================================================
+   4. 表单区域
+   ============================================================ */
+.progressive-die-layout .form-section {
+  margin-bottom: 20px;
+}
+
+.progressive-die-layout .form-section:last-child {
+  margin-bottom: 0;
+}
+
+.progressive-die-layout .form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  padding: 0 0 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--divider);
+  letter-spacing: 0.3px;
+  position: relative;
+}
+
+.form-section-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  background: linear-gradient(180deg, var(--brand), var(--brand-2));
+  border-radius: 2px;
+  flex-shrink: 0;
+  box-shadow: 0 0 6px rgba(22, 119, 255, 0.3);
+}
+
+/* ============================================================
+   5. 表单行
+   ============================================================ */
+.progressive-die-layout .form-row {
+  margin-bottom: 14px;
+}
+
+.progressive-die-layout .form-row:last-child {
+  margin-bottom: 0;
+}
+
+.progressive-die-layout .form-row .form-label {
+  font-size: var(--fs-11);
+  color: var(--text-secondary);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.2px;
+  display: block;
+  margin-bottom: 5px;
+}
+
+.progressive-die-layout .form-row .form-label .required {
+  color: var(--danger);
+  margin-left: 2px;
+}
+
+.progressive-die-layout .form-row .form-control {
+  position: relative;
+}
+
+.progressive-die-layout .form-row .form-input {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  padding: 0 14px;
+  height: 38px;
+  font-size: var(--fs-12);
+  transition: all var(--transition-fast);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.progressive-die-layout .form-row .form-input:hover {
+  border-color: rgba(22, 119, 255, 0.3);
+}
+
+.progressive-die-layout .form-row .form-input:focus {
+  outline: none;
+  border-color: var(--brand);
+  background: var(--bg-hover);
+  box-shadow: 0 0 0 3px rgba(22, 119, 255, 0.12);
+}
+
+.progressive-die-layout .form-row .form-input::placeholder {
+  color: var(--text-disabled);
+}
+
+/* ============================================================
+   6. 快速选择 Chip（与输入框同行）
+   ============================================================ */
+.progressive-die-layout .field-with-quickpick {
+  position: relative;
+}
+
+.progressive-die-layout .quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.progressive-die-layout .quick-chips .chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 11px;
+  font-size: 10px;
+  font-weight: var(--fw-medium);
+  font-family: var(--font-mono);
+  color: var(--text-tertiary);
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  user-select: none;
+  letter-spacing: 0.2px;
+}
+
+.progressive-die-layout .quick-chips .chip:hover {
+  border-color: rgba(22, 119, 255, 0.35);
+  color: var(--text-brand);
+  background: rgba(22, 119, 255, 0.06);
+}
+
+.progressive-die-layout .quick-chips .chip.active {
+  color: var(--text-brand);
+  background: linear-gradient(180deg, rgba(22, 119, 255, 0.15), rgba(22, 119, 255, 0.08));
+  border-color: rgba(22, 119, 255, 0.4);
+  box-shadow: 0 0 8px rgba(22, 119, 255, 0.12);
+}
+
+/* ============================================================
+   7. 选项卡片
+   ============================================================ */
+.progressive-die-layout .option-cards {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.progressive-die-layout .option-card {
+  flex: 1;
+  min-width: 90px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.progressive-die-layout .option-card:hover {
+  border-color: rgba(22, 119, 255, 0.35);
+  background: rgba(22, 119, 255, 0.05);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(22, 119, 255, 0.06);
+}
+
+.progressive-die-layout .option-card.active {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, rgba(22, 119, 255, 0.15), rgba(22, 119, 255, 0.06));
+  box-shadow: 0 0 14px rgba(22, 119, 255, 0.12);
+}
+
+.progressive-die-layout .option-card i,
+.progressive-die-layout .option-card svg {
+  width: 17px;
+  height: 17px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  transition: color var(--transition-fast);
+}
+
+.progressive-die-layout .option-card.active i,
+.progressive-die-layout .option-card.active svg {
+  color: var(--text-brand);
+}
+
+.progressive-die-layout .option-card-body {
+  min-width: 0;
+}
+
+.progressive-die-layout .option-card-label {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.progressive-die-layout .option-card-desc {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  margin-top: 1px;
+}
+
+/* ============================================================
+   8. 材料搜索与卡片
+   ============================================================ */
+.progressive-die-layout .material-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.progressive-die-layout .material-picker::-webkit-scrollbar { width: 4px; }
+.progressive-die-layout .material-picker::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-handle);
+  border-radius: 2px;
+}
+
+.progressive-die-layout .material-card {
+  flex: 0 0 calc(50% - 3px);
+  padding: 9px 13px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.progressive-die-layout .material-card:hover {
+  border-color: rgba(22, 119, 255, 0.35);
+  background: rgba(22, 119, 255, 0.05);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(22, 119, 255, 0.06);
+}
+
+.progressive-die-layout .material-card.active {
+  border-color: var(--brand);
+  background: linear-gradient(180deg, rgba(22, 119, 255, 0.15), rgba(22, 119, 255, 0.06));
+  box-shadow: 0 0 10px rgba(22, 119, 255, 0.1);
+}
+
+.progressive-die-layout .material-card-name {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.progressive-die-layout .material-card-meta {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
+
+.progressive-die-layout .material-card-meta .tag {
+  font-size: 9px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(22, 119, 255, 0.1);
+  color: var(--text-secondary);
+  border: 1px solid rgba(22, 119, 255, 0.12);
+}
+
+.progressive-die-layout .linked-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: var(--success);
+  margin-top: 4px;
+}
+
+.progressive-die-layout .linked-hint i,
+.progressive-die-layout .linked-hint svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ============================================================
+   9. 排样结果
+   ============================================================ */
+.progressive-die-layout .result-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  background: var(--bg-panel);
+}
+
+.progressive-die-layout .result-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border-light);
+  border-right: 1px solid var(--border-light);
+}
+
+.progressive-die-layout .result-item:nth-child(even) {
+  border-right: none;
+}
+
+.progressive-die-layout .result-item:nth-last-child(-n+2) {
+  border-bottom: none;
+}
+
+.progressive-die-layout .result-label {
+  font-size: var(--fs-11);
+  color: var(--text-secondary);
+  font-weight: var(--fw-medium);
+}
+
+.progressive-die-layout .result-value {
+  font-size: var(--fs-15);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  letter-spacing: 0.3px;
+}
+
+/* ============================================================
+   10. 材料利用率
+   ============================================================ */
+.progressive-die-layout .utilization-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-lg);
+  padding: 16px 18px;
+  margin-top: 14px;
+  transition: all var(--transition);
+}
+
+.progressive-die-layout .utilization-card:hover {
+  border-color: rgba(22, 119, 255, 0.25);
+  box-shadow: 0 2px 10px rgba(6, 18, 36, 0.3);
+}
+
+.progressive-die-layout .utilization-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.progressive-die-layout .utilization-header-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+}
+
+.progressive-die-layout .utilization-header-left i,
+.progressive-die-layout .utilization-header-left svg {
+  width: 15px;
+  height: 15px;
+  color: var(--text-brand);
+}
+
+.progressive-die-layout .utilization-value {
+  font-size: var(--fs-17);
+  font-weight: var(--fw-bold);
+  font-family: var(--font-mono);
+  letter-spacing: 0.5px;
+  text-shadow: 0 0 10px currentColor;
+}
+
+.progressive-die-layout .utilization-track {
+  height: 10px;
+  background: var(--bg-deep);
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+}
+
+.progressive-die-layout .utilization-bar {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  position: relative;
+  min-width: 0;
+}
+
+.progressive-die-layout .utilization-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  animation: pdBarShimmer 2.5s ease-in-out infinite;
+}
+
+@keyframes pdBarShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+
+.progressive-die-layout .utilization-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
+
+.progressive-die-layout .utilization-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.progressive-die-layout .utilization-legend-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   11. 工位时间线
+   ============================================================ */
+.progressive-die-layout .station-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+  padding-left: 28px;
+}
+
+.progressive-die-layout .station-timeline::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background: linear-gradient(180deg, var(--brand), var(--brand-2), rgba(22, 119, 255, 0.15));
+  border-radius: 1px;
+}
+
+.progressive-die-layout .station-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 10px 0;
+  position: relative;
+  transition: all var(--transition-fast);
+}
+
+.progressive-die-layout .station-item:hover {
+  background: rgba(22, 119, 255, 0.03);
+  border-radius: var(--r-md);
+  padding-left: 10px;
+  padding-right: 10px;
+  margin-left: -10px;
+  margin-right: -10px;
+}
+
+.progressive-die-layout .station-num {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  font-size: var(--fs-10);
+  font-weight: var(--fw-bold);
+  border-radius: 50%;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 8px rgba(22, 119, 255, 0.3);
+  font-family: var(--font-mono);
+}
+
+.progressive-die-layout .station-info {
+  min-width: 0;
+  flex: 1;
+  padding-top: 1px;
+}
+
+.progressive-die-layout .station-name {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  margin-bottom: 1px;
+}
+
+.progressive-die-layout .station-desc {
+  font-size: var(--fs-11);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ============================================================
+   12. 相似历史
+   ============================================================ */
+.progressive-die-layout .similar-history-item {
+  padding: 13px 16px;
+  margin-bottom: 9px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  border-radius: var(--r-lg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.progressive-die-layout .similar-history-item:last-child {
+  margin-bottom: 0;
+}
+
+.progressive-die-layout .similar-history-item:hover {
+  border-color: rgba(22, 119, 255, 0.35);
+  transform: translateX(4px);
+  box-shadow: 0 2px 10px rgba(6, 18, 36, 0.3);
+}
+
+.progressive-die-layout .similar-history-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.progressive-die-layout .similar-history-time {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+}
+
+.progressive-die-layout .similar-history-item .tag-info {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: rgba(22, 119, 255, 0.1);
+  color: var(--text-brand);
+  border: 1px solid rgba(22, 119, 255, 0.15);
+  font-weight: var(--fw-medium);
+}
+
+.progressive-die-layout .similar-history-summary {
+  font-size: var(--fs-12);
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* ============================================================
+   13. 空状态
+   ============================================================ */
+.progressive-die-layout .empty-state {
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--text-tertiary);
+}
+
+.progressive-die-layout .empty-state .empty-state-icon {
+  width: 44px;
+  height: 44px;
+  color: var(--text-brand);
+  opacity: 0.35;
+  margin-bottom: 10px;
+}
+
+.progressive-die-layout .empty-state .empty-state-title {
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.progressive-die-layout .empty-state .empty-state-desc {
+  font-size: var(--fs-12);
+  color: var(--text-secondary);
+}
+
+/* ============================================================
+   14. 底部固定操作栏
+   ============================================================ */
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar {
+  position: fixed;
+  bottom: 0;
+  left: var(--nav-width);
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 28px;
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--glass-border);
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
+  z-index: 100;
+  transition: left var(--nav-transition, 0.3s ease);
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .action-bar-info {
+  font-size: var(--fs-12);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .action-bar-info i,
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .action-bar-info svg {
+  width: 15px;
+  height: 15px;
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .action-bar-info .text-success {
+  color: var(--success);
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .action-bar-info .text-tertiary {
+  color: var(--text-tertiary);
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .action-bar-spacer {
+  flex: 1;
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: 10px;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: 0.2px;
+  transition: all var(--transition-fast);
+  cursor: pointer;
+  white-space: nowrap;
+  border: none;
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn i,
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn-secondary {
+  background: var(--bg-panel);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-light);
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn-secondary:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  border-color: rgba(22, 119, 255, 0.3);
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(22, 119, 255, 0.08);
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn-primary {
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(22, 119, 255, 0.3);
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn-primary:hover {
+  box-shadow: 0 4px 18px rgba(22, 119, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+.page-container[x-data*="progressiveDiePage"] .bottom-action-bar .btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+/* ============================================================
+   15. 页面标题栏增强
+   ============================================================ */
+.page-container[x-data*="progressiveDiePage"] .page-header {
+  background: var(--glass-bg);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--r-xl);
+  padding: 22px 26px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: var(--shadow-subtle), inset 0 1px 0 rgba(22, 119, 255, 0.1);
+  position: relative;
+  overflow: hidden;
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -15%;
+  width: 250px;
+  height: 180px;
+  background: radial-gradient(ellipse, rgba(22, 119, 255, 0.08) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-title > i {
+  width: 42px;
+  height: 42px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(22, 119, 255, 0.2), rgba(19, 194, 194, 0.12));
+  color: var(--text-brand);
+  border-radius: var(--r-lg);
+  border: 1px solid rgba(22, 119, 255, 0.25);
+  box-shadow: 0 0 18px rgba(22, 119, 255, 0.12);
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-title > i svg {
+  width: 20px;
+  height: 20px;
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-title h1 {
+  font-size: var(--fs-18);
+  font-weight: var(--fw-bold);
+  color: var(--text-primary);
+  letter-spacing: 0.5px;
+  margin: 0;
+  line-height: 1.2;
+  background: linear-gradient(90deg, var(--text-primary), var(--text-brand));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-subtitle {
+  color: var(--text-tertiary);
+  font-size: var(--fs-11);
+  margin-top: 3px;
+  -webkit-text-fill-color: var(--text-tertiary);
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 8px;
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-actions .btn {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-md);
+  font-size: var(--fs-11);
+  font-weight: var(--fw-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all var(--transition-fast);
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-actions .btn-secondary {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-light);
+  color: var(--text-secondary);
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-actions .btn-secondary:hover {
+  background: var(--bg-hover);
+  border-color: var(--brand);
+  color: var(--text-brand);
+  box-shadow: 0 0 12px rgba(22, 119, 255, 0.12);
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-actions .btn-primary {
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  border: none;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(22, 119, 255, 0.3);
+}
+
+.page-container[x-data*="progressiveDiePage"] .page-header-actions .btn-primary:hover {
+  box-shadow: 0 4px 16px rgba(22, 119, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+/* ============================================================
+   16. 入场动画
+   ============================================================ */
+@keyframes pdFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.progressive-die-layout > .card:first-child,
+.progressive-die-layout .engineering-right .card {
+  animation: pdFadeIn 0.4s ease-out forwards;
+}
+
+.progressive-die-layout .engineering-right .card:nth-child(1) { animation-delay: 0.00s; }
+.progressive-die-layout .engineering-right .card:nth-child(2) { animation-delay: 0.06s; }
+.progressive-die-layout .engineering-right .card:nth-child(3) { animation-delay: 0.12s; }
+
+/* ============================================================
+   17. 响应式
+   ============================================================ */
+@media (max-width: 1100px) {
+  .progressive-die-layout {
+    flex-direction: column;
+  }
+  .progressive-die-layout > .card:first-child {
+    flex: none;
+    max-width: 100%;
+    position: static;
+  }
+  .page-container[x-data*="progressiveDiePage"] .bottom-action-bar {
+    left: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .progressive-die-layout > .card:first-child .card-body {
+    padding: 16px;
+  }
+  .progressive-die-layout .material-card {
+    flex: 0 0 100%;
+  }
+  .progressive-die-layout .result-card {
+    grid-template-columns: 1fr;
+  }
+  .progressive-die-layout .result-item {
+    border-right: none;
+  }
+  .progressive-die-layout .result-item:nth-last-child(-n+2) {
+    border-bottom: 1px solid var(--border-light);
+  }
+  .progressive-die-layout .result-item:last-child {
+    border-bottom: none;
+  }
+  .page-container[x-data*="progressiveDiePage"] .bottom-action-bar {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+  .page-container[x-data*="progressiveDiePage"] .bottom-action-bar .action-bar-info {
+    width: 100%;
+    margin-bottom: 6px;
+  }
+}

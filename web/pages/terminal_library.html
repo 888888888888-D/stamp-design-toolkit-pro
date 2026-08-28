@@ -1,0 +1,363 @@
+<section class="page-container terminal-library-page" x-data="terminalLibraryPage()" x-cloak
+         @keydown.escape.window="closeDetail()">
+  <!-- 页头 -->
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="library-big"></i>
+      <div>
+        <h1>端子库浏览</h1>
+        <div class="page-header-subtitle">
+          <span x-text="`${stats.totalCategories} 大类 · ${stats.totalTerminals} 个端子型号`"></span>
+        </div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <div class="search-box">
+        <i data-lucide="search"></i>
+        <input type="text"
+               x-model="searchKeyword"
+               @input.debounce.300ms="onSearch()"
+               placeholder="搜索端子名称/规格/材料/应用..."
+               class="search-input">
+        <button class="search-clear" x-show="searchKeyword" @click="clearSearch()" title="清除">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <button class="btn btn-secondary btn-sm" @click="loadLibrary()" :disabled="loading">
+        <i data-lucide="refresh-cw" x-show="!loading"></i>
+        <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+        <span x-text="loading ? '加载中...' : '刷新'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 主体布局：左侧大类树 + 右侧端子卡片网格 -->
+  <div class="library-layout">
+
+    <!-- ============== 左栏：大类导航树 ============== -->
+    <aside class="library-sidebar">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="folder-tree"></i>
+            <div class="card-title">端子分类</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-text btn-sm" @click="expandAll()" title="展开全部">
+              <i data-lucide="chevrons-down-up"></i>
+            </button>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="category-tree">
+            <!-- "全部" 项 -->
+            <div class="category-item all"
+                 :class="{ active: selectedCategoryId === '' }"
+                 @click="selectCategory('')">
+              <i data-lucide="layers"></i>
+              <span class="category-name">全部端子</span>
+              <span class="category-count" x-text="stats.totalTerminals"></span>
+            </div>
+
+            <!-- 大类列表 -->
+            <template x-for="cat in categories" :key="cat.id">
+              <div class="category-group"
+                   :class="{ active: selectedCategoryId === cat.id }">
+                <div class="category-item"
+                     @click="selectCategory(cat.id)">
+                  <i :data-lucide="categoryIcon(cat.id)"></i>
+                  <span class="category-name" x-text="cat.name"></span>
+                  <span class="category-count" x-text="cat.sub_count"></span>
+                </div>
+                <!-- 子类预览（鼠标悬停时显示在 tooltip，避免树过深） -->
+                <div class="category-meta" x-show="selectedCategoryId === cat.id">
+                  <div class="category-code" x-text="`代码: ${cat.code}`"></div>
+                  <div class="category-desc" x-text="cat.description"></div>
+                  <div class="category-apps" x-show="cat.applications && cat.applications.length > 0">
+                    <span class="category-apps-label">典型家电:</span>
+                    <template x-for="app in cat.applications" :key="app">
+                      <span class="tag tag-info" x-text="app"></span>
+                    </template>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ============== 右栏：端子卡片网格 ============== -->
+    <main class="library-main">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="grid-3x3"></i>
+            <div class="card-title">
+              <span x-text="currentCategoryTitle"></span>
+              <span class="tag tag-gray" x-text="`${filteredTerminals.length} 个`"></span>
+            </div>
+          </div>
+          <div class="card-header-actions">
+            <!-- 视图切换 -->
+            <div class="view-switcher">
+              <button class="btn btn-icon btn-sm" :class="{ active: viewMode === 'grid' }"
+                      @click="viewMode = 'grid'" title="网格视图">
+                <i data-lucide="grid-3x3"></i>
+              </button>
+              <button class="btn btn-icon btn-sm" :class="{ active: viewMode === 'list' }"
+                      @click="viewMode = 'list'" title="列表视图">
+                <i data-lucide="list"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-body">
+          <!-- 加载骨架屏 -->
+          <div class="skeleton-grid" x-show="loading">
+            <template x-for="i in 6" :key="i">
+              <div class="skeleton-card">
+                <div class="skeleton-line skeleton-title"></div>
+                <div class="skeleton-line"></div>
+                <div class="skeleton-line skeleton-short"></div>
+              </div>
+            </template>
+          </div>
+
+          <!-- 网格视图 -->
+          <div class="terminal-grid" x-show="!loading && viewMode === 'grid' && filteredTerminals.length > 0">
+            <template x-for="t in filteredTerminals" :key="t.id">
+              <div class="terminal-card" @click="openDetail(t)">
+                <div class="terminal-card-header">
+                  <div class="terminal-card-icon">
+                    <i :data-lucide="terminalIcon(t)"></i>
+                  </div>
+                  <div class="terminal-card-title">
+                    <div class="terminal-card-name" x-text="t.name"></div>
+                    <div class="terminal-card-spec" x-text="t.spec"></div>
+                  </div>
+                </div>
+                <div class="terminal-card-body">
+                  <div class="terminal-card-row">
+                    <span class="row-label">材料</span>
+                    <span class="row-value" x-text="t.material || '-'"></span>
+                  </div>
+                  <div class="terminal-card-row">
+                    <span class="row-label">料厚</span>
+                    <span class="row-value" x-text="t.thickness || '-'"></span>
+                  </div>
+                  <div class="terminal-card-row">
+                    <span class="row-label">电流</span>
+                    <span class="row-value" x-text="t.rated_current || '-'"></span>
+                  </div>
+                  <div class="terminal-card-row">
+                    <span class="row-label">工艺</span>
+                    <span class="row-value" x-text="t.stamping_process || '-'"></span>
+                  </div>
+                </div>
+                <div class="terminal-card-footer">
+                  <span class="tag tag-info" x-text="t.category_name"></span>
+                  <i data-lucide="chevron-right" class="terminal-card-arrow"></i>
+                </div>
+              </div>
+            </template>
+          </div>
+
+          <!-- 列表视图 -->
+          <div class="terminal-list" x-show="!loading && viewMode === 'list' && filteredTerminals.length > 0">
+            <table class="terminal-table">
+              <thead>
+                <tr>
+                  <th class="col-name">端子名称</th>
+                  <th class="col-spec">规格</th>
+                  <th class="col-material">材料</th>
+                  <th class="col-thickness">料厚</th>
+                  <th class="col-current">电流</th>
+                  <th class="col-process">冲压工艺</th>
+                  <th class="col-category">所属大类</th>
+                  <th class="col-action"></th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="t in filteredTerminals" :key="t.id">
+                  <tr @click="openDetail(t)" class="terminal-row">
+                    <td class="col-name">
+                      <i :data-lucide="terminalIcon(t)" class="row-icon"></i>
+                      <span x-text="t.name"></span>
+                    </td>
+                    <td class="col-spec" x-text="t.spec || '-'"></td>
+                    <td class="col-material" x-text="t.material || '-'"></td>
+                    <td class="col-thickness" x-text="t.thickness || '-'"></td>
+                    <td class="col-current" x-text="t.rated_current || '-'"></td>
+                    <td class="col-process" x-text="t.stamping_process || '-'"></td>
+                    <td class="col-category">
+                      <span class="tag tag-info" x-text="t.category_name"></span>
+                    </td>
+                    <td class="col-action">
+                      <i data-lucide="chevron-right"></i>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 空状态 -->
+          <div class="empty-state" x-show="!loading && filteredTerminals.length === 0">
+            <i data-lucide="search-x" class="empty-state-icon"></i>
+            <div class="empty-state-title">未找到匹配的端子</div>
+            <div class="empty-state-desc">
+              <span x-show="searchKeyword">尝试更换关键字或清除搜索条件</span>
+              <span x-show="!searchKeyword">该分类下暂无端子数据</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ============== 端子详情抽屉 ============== -->
+  <div class="detail-drawer-backdrop"
+       x-show="detailOpen"
+       x-cloak
+       x-transition.opacity
+       @click="closeDetail()"></div>
+
+  <aside class="detail-drawer"
+         x-show="detailOpen"
+         x-cloak
+         x-transition:enter="detail-enter"
+         x-transition:enter-start="detail-enter-start"
+         x-transition:enter-end="detail-enter-end"
+         x-transition:leave="detail-leave"
+         x-transition:leave-start="detail-leave-start"
+         x-transition:leave-end="detail-leave-end">
+
+    <template x-if="detailData">
+      <div class="detail-content">
+        <!-- 抽屉头 -->
+        <div class="detail-header">
+          <div class="detail-header-title">
+            <div class="detail-icon">
+              <i :data-lucide="terminalIcon(detailData)"></i>
+            </div>
+            <div class="detail-title-text">
+              <h2 x-text="detailData.name"></h2>
+              <div class="detail-breadcrumb">
+                <span class="breadcrumb-item" x-text="detailData.category_name"></span>
+                <i data-lucide="chevron-right" class="breadcrumb-sep"></i>
+                <span class="breadcrumb-item current" x-text="detailData.name"></span>
+              </div>
+            </div>
+          </div>
+          <button class="btn btn-icon btn-ghost" @click="closeDetail()" title="关闭 (Esc)">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <!-- 抽屉体（可滚动） -->
+        <div class="detail-body">
+          <!-- 基础信息卡片 -->
+          <div class="detail-section">
+            <div class="detail-section-title">
+              <i data-lucide="info"></i>
+              <span>基础信息</span>
+            </div>
+            <div class="detail-section-body">
+              <div class="detail-row">
+                <span class="detail-label">规格</span>
+                <span class="detail-value" x-text="detailData.spec || '-'"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">结构</span>
+                <span class="detail-value" x-text="detailData.structure || '-'"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">材料</span>
+                <span class="detail-value" x-text="detailData.material || '-'"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">料厚</span>
+                <span class="detail-value" x-text="detailData.thickness || '-'"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">表面处理</span>
+                <span class="detail-value" x-text="detailData.surface_treatment || '-'"></span>
+              </div>
+              <div class="detail-row">
+                <span class="detail-label">冲压工艺</span>
+                <span class="detail-value" x-text="detailData.stamping_process || '-'"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 性能参数 -->
+          <div class="detail-section" x-show="detailData.performance">
+            <div class="detail-section-title">
+              <i data-lucide="gauge"></i>
+              <span>性能参数</span>
+            </div>
+            <div class="detail-section-body">
+              <template x-for="(val, key) in (detailData.performance || {})" :key="key">
+                <div class="detail-row">
+                  <span class="detail-label" x-text="performanceLabel(key)"></span>
+                  <span class="detail-value" x-text="val"></span>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 模具设计要点 -->
+          <div class="detail-section" x-show="detailData.die_key_points && detailData.die_key_points.length > 0">
+            <div class="detail-section-title">
+              <i data-lucide="lightbulb"></i>
+              <span>模具设计要点</span>
+            </div>
+            <div class="detail-section-body">
+              <ul class="detail-list">
+                <template x-for="(point, idx) in (detailData.die_key_points || [])" :key="idx">
+                  <li>
+                    <i data-lucide="check-circle-2" class="list-bullet"></i>
+                    <span x-text="point"></span>
+                  </li>
+                </template>
+              </ul>
+            </div>
+          </div>
+
+          <!-- 常见缺陷 -->
+          <div class="detail-section" x-show="detailData.common_defects && detailData.common_defects.length > 0">
+            <div class="detail-section-title">
+              <i data-lucide="alert-triangle"></i>
+              <span>常见缺陷</span>
+            </div>
+            <div class="detail-section-body">
+              <div class="defect-tags">
+                <template x-for="(defect, idx) in (detailData.common_defects || [])" :key="idx">
+                  <span class="tag tag-warning" x-text="defect"></span>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 抽屉底部操作栏 -->
+        <div class="detail-footer">
+          <button class="btn btn-secondary btn-sm" @click="closeDetail()">
+            <i data-lucide="x"></i>关闭
+          </button>
+          <button class="btn btn-primary btn-sm" @click="designWithThis()">
+            <i data-lucide="wand-sparkles"></i>用此端子设计
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <!-- 加载状态 -->
+    <div class="detail-loading" x-show="detailOpen && !detailData">
+      <div class="spinner spinner-lg"></div>
+      <span>加载端子详情...</span>
+    </div>
+  </aside>
+</section>

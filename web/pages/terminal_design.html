@@ -1,0 +1,333 @@
+<section class="page-container" x-data="terminalDesignPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="git-branch"></i>
+      <div>
+        <h1>端子设计</h1>
+        <div class="page-header-subtitle">图纸分析 · 模具生成 · AI 审图</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="resetForm()">
+        <i data-lucide="rotate-ccw"></i>重置
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="loadDrawings()">
+        <i data-lucide="refresh-cw"></i>刷新图纸
+      </button>
+    </div>
+  </div>
+
+  <!-- 场景模板栏:5 种端子类型,点击即填入典型参数 -->
+  <template x-if="scenes.length > 0">
+    <div class="scene-bar">
+      <template x-for="sc in scenes" :key="sc.key">
+        <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+          <div class="scene-card-header">
+            <i :data-lucide="sc.icon"></i>
+            <div class="scene-card-name" x-text="sc.label"></div>
+          </div>
+          <div class="scene-card-desc" x-text="sc.desc"></div>
+        </div>
+      </template>
+    </div>
+  </template>
+
+  <!-- 最近使用芯片条:点击回填参数 -->
+  <div class="smart-history-bar">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>最近使用:
+    </div>
+    <template x-for="(h, idx) in recentList" :key="h.ts + '_' + idx">
+      <div class="smart-history-chip" @click="applyRecent(h)" :title="summarizeHistory(h.params)">
+        <span x-text="summarizeHistory(h.params)"></span>
+        <span class="smart-history-chip-time" x-text="formatHistoryTime(h.ts)"></span>
+      </div>
+    </template>
+    <div class="smart-history-empty" x-show="recentList.length === 0">暂无历史,使用后将自动记录</div>
+  </div>
+
+  <div class="dual-column">
+    <!-- 左栏:参数 + 图纸列表 -->
+    <div class="dual-left">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="sliders"></i>
+            <div class="card-title">端子参数</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-sections">
+            <!-- 基本信息 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                <i data-lucide="info" class="form-section-icon"></i>
+                <span>基本信息</span>
+                <span class="badge badge-warning">必填</span>
+              </div>
+              <div class="form-section-body">
+                <!-- 端子类型卡片选择(替代原"材料"input,使用 SMART_TERMINAL_TYPES) -->
+                <div class="form-row">
+                  <label class="form-label">端子类型<span class="required">*</span></label>
+                  <div class="form-control">
+                    <div class="option-card-grid">
+                      <template x-for="t in terminalTypes" :key="t.value">
+                        <div class="option-card" :class="{ active: params.terminal_type === t.value }" @click="pickTerminalType(t)">
+                          <div class="option-card-header">
+                            <div class="option-card-icon">
+                              <i :data-lucide="t.icon"></i>
+                            </div>
+                            <div class="option-card-title" x-text="t.label"></div>
+                          </div>
+                          <div class="option-card-desc" x-text="t.desc"></div>
+                          <i data-lucide="check" class="option-card-check"></i>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+                <!-- 工艺路线卡片选择(v2 新增:自动化量产/手工/焊板/对插四类) -->
+                <div class="form-row">
+                  <label class="form-label">工艺路线</label>
+                  <div class="form-control">
+                    <div class="option-card-grid">
+                      <template x-for="r in processRoutes" :key="r.value">
+                        <div class="option-card option-card-compact" :class="{ active: params.process_route === r.value }" @click="pickRoute(r)">
+                          <div class="option-card-header">
+                            <div class="option-card-icon">
+                              <i :data-lucide="r.icon"></i>
+                            </div>
+                            <div class="option-card-title" x-text="r.label"></div>
+                          </div>
+                          <div class="option-card-desc" x-text="r.desc"></div>
+                          <i data-lucide="check" class="option-card-check"></i>
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </div>
+                <!-- 材料牌号(可手动修改,触发联动回填强度) -->
+                <div class="form-row">
+                  <label class="form-label">材料<span class="required">*</span></label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.material"
+                           placeholder="SPCC / SUS304 / C2680" @input="onMaterialChange()">
+                    <div class="linked-hint" x-show="materialLinked" x-cloak>
+                      <i data-lucide="link"></i><span>已按材料自动填入强度</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">料厚(mm)<span class="required">*</span></label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.thickness" placeholder="0.8">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">端子宽度(mm)</label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.width" placeholder="12">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 工艺参数 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <i data-lucide="chevron-down" class="collapse-icon"></i>
+                <i data-lucide="activity" class="form-section-icon"></i>
+                <span>工艺参数</span>
+              </div>
+              <div class="form-section-body">
+                <div class="form-row">
+                  <label class="form-label">弯曲次数</label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.bend_count" placeholder="3">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">冲压力(kN)</label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.force" placeholder="自动计算">
+                  </div>
+                </div>
+                <!-- 强度字段(由材料联动回填) -->
+                <div class="form-row">
+                  <label class="form-label">抗拉强度(MPa)</label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.tensile_strength" placeholder="420">
+                    <div class="linked-hint" x-show="materialLinked" x-cloak>
+                      <i data-lucide="link"></i><span>由材料自动填入</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">抗剪强度(MPa)</label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.shear_strength" placeholder="320">
+                    <div class="linked-hint" x-show="materialLinked" x-cloak>
+                      <i data-lucide="link"></i><span>由材料自动填入</span>
+                    </div>
+                  </div>
+                </div>
+                <!-- 电气参数(场景模板会填入) -->
+                <div class="form-row">
+                  <label class="form-label">电压(V)</label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.voltage" placeholder="600">
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">电流(A)</label>
+                  <div class="form-control">
+                    <input type="text" class="form-input" x-model="params.current" placeholder="15">
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 快捷操作按钮:[重置][AI 分析][生成模具] -->
+          <div class="form-actions mt-16" style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-secondary" @click="resetForm()">
+              <i data-lucide="rotate-ccw"></i>重置
+            </button>
+            <button class="btn btn-secondary" @click="aiAnalyze()">
+              <i data-lucide="sparkles"></i>AI 智能分析
+            </button>
+            <button class="btn btn-primary" @click="generate()" :disabled="generating">
+              <i data-lucide="hammer" x-show="!generating"></i>
+              <i data-lucide="loader-2" class="animate-spin" x-show="generating"></i>
+              <span x-text="generating ? '生成中...' : '生成模具'"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="file-image"></i>
+            <div class="card-title">端子图纸</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-brand" x-text="drawings.length + ' 张'"></span>
+          </div>
+        </div>
+        <div class="card-body card-body-flush">
+          <div class="drawing-mini-list">
+            <template x-for="(d, dIdx) in drawings" :key="d.id || dIdx">
+              <div class="drawing-mini-item" :class="{ active: selectedDrawing && selectedDrawing.id === d.id }" @click="selectDrawing(d)">
+                <i data-lucide="file"></i>
+                <div class="drawing-mini-info">
+                  <div class="drawing-mini-name" x-text="d.name || d.filename || ('图纸 #' + d.id)"></div>
+                  <div class="drawing-mini-meta">
+                    <span class="tag tag-info" x-text="d.category || '未分类'"></span>
+                    <span x-text="'v' + (d.version || '1.0')"></span>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <div class="empty-state" x-show="drawings.length === 0">
+              <i data-lucide="inbox" class="empty-state-icon"></i>
+              <div class="empty-state-desc">暂无端子图纸</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏:结果 + AI 分析 -->
+    <div class="dual-right">
+      <div class="card" x-show="result">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="check-square"></i>
+            <div class="card-title">模具生成结果</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-text btn-sm" @click="copyResult()">
+              <i data-lucide="copy"></i>复制
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="result-grid">
+            <template x-for="(value, key) in (result || {})" :key="key">
+              <div class="result-item">
+                <div class="result-label" x-text="resultLabel(key)"></div>
+                <div class="result-value" x-text="formatResult(value)"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" x-show="aiAnalysis">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="sparkles"></i>
+            <div class="card-title">AI 审图分析</div>
+          </div>
+          <div class="card-header-actions">
+            <button class="btn btn-secondary btn-sm" @click="analyzeAI()" :disabled="analyzing">
+              <i data-lucide="refresh-cw" x-show="!analyzing"></i>
+              <i data-lucide="loader-2" class="animate-spin" x-show="analyzing"></i>
+              <span x-text="analyzing ? '分析中' : '重新分析'"></span>
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="ai-suggestion" x-html="renderAI()"></div>
+        </div>
+      </div>
+
+      <div class="card" x-show="cadCommand">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="terminal"></i>
+            <div class="card-title">AI CAD 命令</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <pre class="code-block" x-text="cadCommand"></pre>
+          <div class="form-row mt-12">
+            <label class="form-label">命令意图</label>
+            <div class="form-control input-with-action">
+              <input type="text" class="form-input" x-model="commandIntent" placeholder="如:生成端子排样图">
+              <button class="btn btn-secondary" @click="genCommand()">生成</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-state" x-show="!result && !aiAnalysis && !cadCommand">
+        <i data-lucide="git-branch" class="empty-state-icon"></i>
+        <div class="empty-state-title">等待操作</div>
+        <div class="empty-state-desc">填写参数或选择图纸后生成模具</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 固定底部操作栏 -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info">
+      <span x-show="!result" class="text-tertiary"><i data-lucide="info"></i> 填写参数或选择图纸后生成</span>
+      <span x-show="result" class="text-success"><i data-lucide="check-circle"></i> 模具已生成</span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="resetForm()">
+      <i data-lucide="rotate-ccw"></i>重置
+    </button>
+    <button class="btn btn-secondary" @click="aiAnalyze()">
+      <i data-lucide="sparkles"></i>AI 分析
+    </button>
+    <button class="btn btn-primary" @click="generate()" :disabled="generating">
+      <i data-lucide="hammer" x-show="!generating"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="generating"></i>
+      <span x-text="generating ? '生成中...' : '生成模具'"></span>
+    </button>
+  </div>
+</section>

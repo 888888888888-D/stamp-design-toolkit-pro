@@ -1,0 +1,425 @@
+<section class="page-container" x-data="projectPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="folder-kanban"></i>
+      <div>
+        <h1>项目管理</h1>
+        <div class="page-header-subtitle">看板视图 · 状态跟踪 · 时间线</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="loadProjects()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+      <button class="btn btn-primary btn-sm" @click="openCreate()">
+        <i data-lucide="plus"></i>新建项目
+      </button>
+    </div>
+  </div>
+
+  <!-- 顶部：项目概览卡（设计文档页面11） -->
+  <div class="project-overview-grid">
+    <div class="project-overview-card">
+      <div class="project-overview-icon ov-brand"><i data-lucide="loader"></i></div>
+      <div class="project-overview-body">
+        <div class="project-overview-label">进行中项目</div>
+        <div class="project-overview-value" x-count="inProgressCount" x-count-duration="600">0</div>
+      </div>
+    </div>
+    <div class="project-overview-card">
+      <div class="project-overview-icon ov-info"><i data-lucide="plus-circle"></i></div>
+      <div class="project-overview-body">
+        <div class="project-overview-label">本月新增</div>
+        <div class="project-overview-value" x-count="newThisMonth" x-count-duration="600">0</div>
+      </div>
+    </div>
+    <div class="project-overview-card">
+      <div class="project-overview-icon ov-warning"><i data-lucide="calendar-clock"></i></div>
+      <div class="project-overview-body">
+        <div class="project-overview-label">即将交付</div>
+        <div class="project-overview-value" x-count="upcomingDeadline" x-count-duration="600">0</div>
+      </div>
+    </div>
+    <div class="project-overview-card">
+      <div class="project-overview-icon ov-danger"><i data-lucide="alert-octagon"></i></div>
+      <div class="project-overview-body">
+        <div class="project-overview-label">延期项目</div>
+        <div class="project-overview-value" x-count="delayedCount" x-count-duration="600">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 筛选工具栏 + 视图切换 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="filter-bar">
+        <input type="text" class="form-input flex-1" x-model="keyword" placeholder="搜索项目名称/客户..." @input="search()">
+        <div class="radio-card-group">
+          <label class="radio-card" :class="{ active: statusFilter === '' }">
+            <input type="radio" name="projStatus" value="" x-model="statusFilter" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="layers"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">全部</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: statusFilter === 'planning' }">
+            <input type="radio" name="projStatus" value="planning" x-model="statusFilter" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="clipboard"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">规划中</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: statusFilter === 'in_progress' }">
+            <input type="radio" name="projStatus" value="in_progress" x-model="statusFilter" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="loader"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">进行中</div></div>
+          </label>
+          <label class="radio-card" :class="{ active: statusFilter === 'completed' }">
+            <input type="radio" name="projStatus" value="completed" x-model="statusFilter" style="display:none;">
+            <div class="radio-card-icon"><i data-lucide="check-circle"></i></div>
+            <div class="radio-card-text"><div class="radio-card-title">已完成</div></div>
+          </label>
+        </div>
+        <!-- 视图切换：看板 / 列表 -->
+        <div class="view-switcher">
+          <button class="view-switcher-btn" :class="{ active: viewMode === 'kanban' }" @click="viewMode = 'kanban'" title="看板视图">
+            <i data-lucide="kanban"></i>
+          </button>
+          <button class="view-switcher-btn" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'" title="列表视图">
+            <i data-lucide="list"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 看板视图（默认） -->
+  <div class="kanban-board" x-show="viewMode === 'kanban'">
+    <template x-for="col in columns" :key="col.status">
+      <div class="kanban-column">
+        <div class="kanban-column-header">
+          <div class="kanban-column-title">
+            <span class="kanban-dot" :class="'dot-' + col.status"></span>
+            <span x-text="col.label"></span>
+          </div>
+          <span class="badge" x-text="getColProjects(col.status).length"></span>
+        </div>
+        <div class="kanban-column-body">
+          <template x-for="(p, pIdx) in getColProjects(col.status)" :key="p.id || pIdx">
+            <div class="kanban-card" @click="viewDetail(p)" @dragstart="dragStart($event, p)" draggable="true">
+              <div class="kanban-card-title" x-text="p.name || p.title || ('项目 #' + p.id)"></div>
+              <div class="kanban-card-desc" x-text="p.description || p.desc || ''"></div>
+              <!-- 进度条（设计文档页面11） -->
+              <div class="kanban-card-progress">
+                <div class="progress-bar">
+                  <div class="progress-fill" :class="'progress-' + progressColor(p)"
+                       :style="'width: ' + projectProgress(p) + '%'"></div>
+                </div>
+                <span class="progress-text" x-text="projectProgress(p) + '%'"></span>
+              </div>
+              <div class="kanban-card-meta">
+                <span class="tag" :class="projectTagClass(p.status)" x-text="p.customer || p.client || '-'"></span>
+                <span class="kanban-card-deadline" x-show="p.end_date"
+                      :class="{ 'overdue': daysToDeadline(p) !== null && daysToDeadline(p) < 0 }">
+                  <i data-lucide="calendar"></i>
+                  <span x-text="p.end_date"></span>
+                </span>
+              </div>
+            </div>
+          </template>
+          <div class="kanban-empty" x-show="getColProjects(col.status).length === 0">
+            <i data-lucide="inbox"></i>
+            <span>暂无项目</span>
+          </div>
+        </div>
+        <div class="kanban-column-footer" @dragover.prevent @drop="dropTo($event, col.status)">
+          <span class="drop-hint">拖拽到此列</span>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 列表视图 -->
+  <div class="card" x-show="viewMode === 'list'">
+    <div class="data-table">
+      <table>
+        <thead>
+          <tr>
+            <th>项目名</th>
+            <th>客户</th>
+            <th>状态</th>
+            <th>进度</th>
+            <th>开始日期</th>
+            <th>截止日期</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="(p, pIdx) in filteredProjects" :key="p.id || pIdx">
+            <tr @click="viewDetail(p)">
+              <td x-text="p.name || p.title || ('项目 #' + p.id)"></td>
+              <td x-text="p.customer || p.client || '-'"></td>
+              <td><span class="tag" :class="projectTagClass(p.status)" x-text="statusLabel(p.status)"></span></td>
+              <td>
+                <div class="progress-bar-inline">
+                  <div class="progress-bar">
+                    <div class="progress-fill" :class="'progress-' + progressColor(p)"
+                         :style="'width: ' + projectProgress(p) + '%'"></div>
+                  </div>
+                  <span class="progress-text" x-text="projectProgress(p) + '%'"></span>
+                </div>
+              </td>
+              <td x-text="p.start_date || '-'"></td>
+              <td x-text="p.end_date || '-'"></td>
+              <td>
+                <div class="table-actions">
+                  <button class="btn btn-icon btn-sm" @click.stop="viewDetail(p)" title="详情"><i data-lucide="eye"></i></button>
+                  <button class="btn btn-icon btn-sm" @click.stop="editItem(p)" title="编辑"><i data-lucide="edit-2"></i></button>
+                  <button class="btn btn-icon btn-sm" @click.stop="deleteItem(p)" title="删除"><i data-lucide="trash-2"></i></button>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state" x-show="filteredProjects.length === 0">
+        <i data-lucide="inbox" class="empty-state-icon"></i>
+        <div class="empty-state-title">暂无项目</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情/编辑 Drawer -->
+  <div class="drawer-overlay" x-show="drawerOpen" @click="drawerOpen = false" x-cloak></div>
+  <div class="drawer" x-show="drawerOpen" x-cloak :class="{ open: drawerOpen }">
+    <div class="drawer-header">
+      <div class="drawer-title" x-text="editing ? (selected && selected.id ? '编辑项目' : '新建项目') : '项目详情'"></div>
+      <button class="btn btn-icon" @click="drawerOpen = false"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body">
+      <template x-if="selected">
+        <div>
+          <!-- 场景模板栏（仅编辑模式显示） -->
+          <div class="detail-section" x-show="editing && scenes.length > 0" x-cloak>
+            <div class="detail-section-title">
+              <i data-lucide="layout-grid"></i>场景模板
+              <span class="text-tertiary" style="font-size:12px;font-weight:normal;">点击一键填入典型参数</span>
+            </div>
+            <div class="scene-bar">
+              <template x-for="sc in scenes" :key="sc.key">
+                <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+                  <div class="scene-card-header">
+                    <i :data-lucide="sc.icon"></i>
+                    <div class="scene-card-name" x-text="sc.label"></div>
+                  </div>
+                  <div class="scene-card-desc" x-text="sc.desc"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 基础信息 -->
+          <div class="detail-section">
+            <div class="detail-section-title">基础信息</div>
+            <div class="form-row">
+              <label class="form-label">项目名称<span class="required">*</span></label>
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="selected.name" :disabled="!editing" placeholder="请输入项目名称">
+              </div>
+            </div>
+            <!-- 客户名（带最近客户联想芯片） -->
+            <div class="form-row">
+              <label class="form-label">客户</label>
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="selected.customer" :disabled="!editing" placeholder="输入或选择最近客户">
+                <div class="quick-chips" x-show="editing && recentCustomers.length > 0" x-cloak>
+                  <span class="text-tertiary" style="font-size:11px;margin-right:4px;">最近：</span>
+                  <template x-for="rc in recentCustomers" :key="rc.name">
+                    <span class="chip" @click="pickRecentCustomer(rc.name)" x-text="rc.name"></span>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">描述</label>
+              <div class="form-control">
+                <textarea class="form-input" x-model="selected.description" :disabled="!editing" rows="3" placeholder="项目描述/备注"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- 项目属性 -->
+          <div class="detail-section">
+            <div class="detail-section-title">项目属性</div>
+
+            <!-- 项目状态（卡片选择） -->
+            <div class="form-row">
+              <label class="form-label">项目状态</label>
+              <div class="form-control">
+                <div class="option-cards">
+                  <template x-for="opt in statusOptions" :key="opt.value">
+                    <div class="option-card" :class="{ active: selected.status === opt.value }" @click="pickStatus(opt.value)">
+                      <i :data-lucide="opt.icon"></i>
+                      <div class="option-card-body">
+                        <div class="option-card-label" x-text="opt.label"></div>
+                        <div class="option-card-desc" x-text="opt.desc"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <!-- 复杂度（卡片选择） -->
+            <div class="form-row">
+              <label class="form-label">复杂度</label>
+              <div class="form-control">
+                <div class="option-cards">
+                  <template x-for="opt in complexityOptions" :key="opt.value">
+                    <div class="option-card" :class="{ active: selected.complexity === opt.value }" @click="pickComplexity(opt.value)">
+                      <i :data-lucide="opt.icon"></i>
+                      <div class="option-card-body">
+                        <div class="option-card-label" x-text="opt.label"></div>
+                        <div class="option-card-desc" x-text="opt.desc"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <!-- 模具类型（卡片选择） -->
+            <div class="form-row">
+              <label class="form-label">模具类型</label>
+              <div class="form-control">
+                <div class="option-cards">
+                  <template x-for="opt in moldTypeOptions" :key="opt.value">
+                    <div class="option-card" :class="{ active: selected.mold_type === opt.value }" @click="pickMoldType(opt.value)">
+                      <i :data-lucide="opt.icon"></i>
+                      <div class="option-card-body">
+                        <div class="option-card-label" x-text="opt.label"></div>
+                        <div class="option-card-desc" x-text="opt.desc"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <!-- 产品类型 / 预估周期 / 团队规模 -->
+            <div class="form-grid-3">
+              <div class="form-row">
+                <label class="form-label">产品类型</label>
+                <div class="form-control">
+                  <input type="text" class="form-input" x-model="selected.product_type" :disabled="!editing" placeholder="如 auto_terminal">
+                </div>
+              </div>
+              <div class="form-row">
+                <label class="form-label">预估周期(天)</label>
+                <div class="form-control">
+                  <input type="number" class="form-input" x-model="selected.estimated_duration" :disabled="!editing" placeholder="如 180">
+                </div>
+              </div>
+              <div class="form-row">
+                <label class="form-label">团队规模(人)</label>
+                <div class="form-control">
+                  <input type="number" class="form-input" x-model="selected.team_size" :disabled="!editing" placeholder="如 4">
+                </div>
+              </div>
+            </div>
+
+            <!-- 交付周期预测（仅编辑模式） -->
+            <div class="form-row" x-show="editing" x-cloak>
+              <label class="form-label">交付周期预测</label>
+              <div class="form-control">
+                <button class="btn btn-secondary btn-sm" @click="predictDeadline()" :disabled="predicting">
+                  <i data-lucide="calendar-clock" x-show="!predicting"></i>
+                  <i data-lucide="loader-2" class="animate-spin" x-show="predicting" x-cloak></i>
+                  <span x-text="predicting ? '预测中...' : '交付周期预测'"></span>
+                </button>
+                <span class="text-tertiary" style="font-size:11px;margin-left:8px;">基于复杂度 + 模具类型预测各阶段工期</span>
+
+                <!-- 阶段时间表 -->
+                <div class="timeline mt-16" x-show="deadlinePrediction" x-cloak>
+                  <!-- 总工期汇总 -->
+                  <div class="timeline-item" x-show="deadlineTotalDays !== ''">
+                    <div class="timeline-dot dot-brand"></div>
+                    <div class="timeline-content">
+                      <div class="timeline-status">预计总工期</div>
+                      <div class="timeline-time">
+                        <strong x-text="deadlineTotalDays"></strong> 天
+                      </div>
+                    </div>
+                  </div>
+                  <!-- 各阶段：需求评审/结构设计/采购加工/装配调试/试模验证 -->
+                  <template x-for="(ph, idx) in deadlinePhases" :key="idx">
+                    <div class="timeline-item">
+                      <div class="timeline-dot" :class="idx % 2 === 0 ? 'dot-brand' : 'dot-info'"></div>
+                      <div class="timeline-content">
+                        <div class="timeline-status">
+                          <span x-text="(idx + 1) + '. ' + ph.label"></span>
+                        </div>
+                        <div class="timeline-time" x-show="ph.days !== '' && ph.days !== null">
+                          <i data-lucide="clock"></i>
+                          <span x-text="ph.days + ' 天'"></span>
+                        </div>
+                        <div class="timeline-note" x-show="ph.start || ph.end">
+                          <span x-text="(ph.start || '?') + ' ~ ' + (ph.end || '?')"></span>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 时间安排 -->
+          <div class="detail-section">
+            <div class="detail-section-title">时间安排</div>
+            <div class="form-grid-2">
+              <div class="form-row">
+                <label class="form-label">开始日期</label>
+                <div class="form-control">
+                  <input type="date" class="form-input" x-model="selected.start_date" :disabled="!editing">
+                </div>
+              </div>
+              <div class="form-row">
+                <label class="form-label">结束日期</label>
+                <div class="form-control">
+                  <input type="date" class="form-input" x-model="selected.end_date" :disabled="!editing">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 状态时间线（仅查看模式） -->
+          <div class="detail-section" x-show="!editing && timeline.length > 0">
+            <div class="detail-section-title">状态跟踪</div>
+            <div class="timeline">
+              <template x-for="(t, idx) in timeline" :key="idx">
+                <div class="timeline-item">
+                  <div class="timeline-dot" :class="'dot-' + (t.status || 'info')"></div>
+                  <div class="timeline-content">
+                    <div class="timeline-status" x-text="statusLabel(t.status)"></div>
+                    <div class="timeline-time" x-text="formatTime(t.timestamp || t.created_at)"></div>
+                    <div class="timeline-note" x-text="t.note || t.comment || ''"></div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 底部操作栏：取消 / AI 项目建议 / 保存 -->
+          <div class="bottom-action-bar" x-show="editing" x-cloak>
+            <div class="action-bar-info"><i data-lucide="edit-3"></i> 编辑模式</div>
+            <div class="action-bar-spacer"></div>
+            <button class="btn btn-secondary" @click="editing = false">取消</button>
+            <button class="btn btn-secondary" @click="openAISuggestion()">
+              <i data-lucide="sparkles"></i>AI 项目建议
+            </button>
+            <button class="btn btn-primary" @click="save()">
+              <i data-lucide="save"></i>保存
+            </button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>

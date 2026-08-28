@@ -1,0 +1,293 @@
+<section class="page-container" x-data="mold3dPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="box"></i>
+      <div>
+        <h1>3D 模具验证</h1>
+        <div class="page-header-subtitle">场景模板 · 预设视角 · 一键生成 · 模型加载 · 干涉检查 · 几何验证</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="askAI()">
+        <i data-lucide="message-circle"></i>问 AI
+      </button>
+    </div>
+  </div>
+
+  <!-- 智能场景模板栏 -->
+  <div class="scene-bar smart-scene-bar" x-show="scenes.length > 0">
+    <template x-for="sc in scenes" :key="sc.key">
+      <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+        <div class="scene-card-header">
+          <i :data-lucide="sc.icon"></i>
+          <div class="scene-card-name" x-text="sc.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="sc.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近使用历史芯片 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近生成</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.label || '3D 配置'"></span>
+          <span class="chip-summary" x-text="SmartHistory ? SmartHistory.summarize(it.params) : ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <div class="dual-column">
+    <!-- 左栏:路径选择 + 参数 -->
+    <div class="dual-left">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="folder-open"></i>
+            <div class="card-title">模型文件</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="form-sections">
+            <!-- 模型文件 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                <i data-lucide="file-box" class="form-section-icon"></i>
+                <span>模型文件</span>
+                <span class="badge badge-warning">必填</span>
+              </div>
+              <div class="form-section-body">
+                <div class="form-row">
+                  <label class="form-label">模型路径<span class="required">*</span></label>
+                  <div class="form-control">
+                    <div class="path-selector">
+                      <input type="text" class="form-input" x-model="modelPath" placeholder="选择 STEP/IGES 文件">
+                      <button class="btn btn-secondary" @click="pickPath()">
+                        <i data-lucide="folder-open"></i>浏览
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 预设视角快速切换 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                <i data-lucide="eye" class="form-section-icon"></i>
+                <span>预设视角</span>
+                <span class="badge badge-info" x-text="viewPresets.length + ' 个'"></span>
+              </div>
+              <div class="form-section-body">
+                <div class="option-card-grid">
+                  <template x-for="v in viewPresets" :key="v.value">
+                    <div class="option-card" :class="{ active: activeView === v.value }" @click="pickView(v.value)">
+                      <div class="option-card-header">
+                        <div class="option-card-icon"><i :data-lucide="v.icon"></i></div>
+                        <div class="option-card-title" x-text="v.label"></div>
+                        <i data-lucide="check" class="option-card-check"></i>
+                      </div>
+                      <div class="option-card-desc" x-text="v.desc"></div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <!-- 验证设置 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <i data-lucide="chevron-down" class="collapse-icon" style="transform: rotate(-90deg);"></i>
+                <i data-lucide="sliders" class="form-section-icon"></i>
+                <span>验证设置</span>
+              </div>
+              <div class="form-section-body">
+                <div class="form-row">
+                  <label class="form-label">验证精度</label>
+                  <div class="form-control">
+                    <div class="radio-card-group">
+                      <label class="radio-card" :class="{ active: precision === 'coarse' }">
+                        <input type="radio" name="precision" value="coarse" x-model="precision" style="display:none;">
+                        <div class="radio-card-icon"><i data-lucide="zap"></i></div>
+                        <div class="radio-card-text">
+                          <div class="radio-card-title">粗略</div>
+                          <div class="radio-card-desc">快速验证</div>
+                        </div>
+                      </label>
+                      <label class="radio-card" :class="{ active: precision === 'standard' }">
+                        <input type="radio" name="precision" value="standard" x-model="precision" style="display:none;">
+                        <div class="radio-card-icon"><i data-lucide="check-circle"></i></div>
+                        <div class="radio-card-text">
+                          <div class="radio-card-title">标准</div>
+                          <div class="radio-card-desc">推荐使用</div>
+                        </div>
+                      </label>
+                      <label class="radio-card" :class="{ active: precision === 'fine' }">
+                        <input type="radio" name="precision" value="fine" x-model="precision" style="display:none;">
+                        <div class="radio-card-icon"><i data-lucide="search"></i></div>
+                        <div class="radio-card-text">
+                          <div class="radio-card-title">精细</div>
+                          <div class="radio-card-desc">较慢但更准</div>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <label class="form-label">检查项</label>
+                  <div class="form-control">
+                    <div class="checkbox-group">
+                      <label class="checkbox-item">
+                        <input type="checkbox" x-model="checks.interference"> <span>干涉检查</span>
+                      </label>
+                      <label class="checkbox-item">
+                        <input type="checkbox" x-model="checks.geometry"> <span>几何缺陷</span>
+                      </label>
+                      <label class="checkbox-item">
+                        <input type="checkbox" x-model="checks.draft"> <span>拔模斜度</span>
+                      </label>
+                      <label class="checkbox-item">
+                        <input type="checkbox" x-model="checks.thickness"> <span>壁厚分析</span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" x-show="modelInfo">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="info"></i>
+            <div class="card-title">模型信息</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="result-grid">
+            <template x-for="(value, key) in (modelInfo || {})" :key="key">
+              <div class="result-item">
+                <div class="result-label" x-text="infoLabel(key)"></div>
+                <div class="result-value" x-text="formatInfo(value)"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右栏:验证结果 -->
+    <div class="dual-right">
+      <template x-if="verifyResult">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="shield-check"></i>
+            <div class="card-title">验证结果</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge" :class="verifyResult && verifyResult.issues && verifyResult.issues.length > 0 ? 'badge-warning' : 'badge-success'"
+                  x-text="verifyResult && verifyResult.issues && verifyResult.issues.length > 0 ? '有问题' : '通过'"></span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="result-grid">
+            <template x-for="(value, key) in (verifyResult || {})" :key="key">
+              <div class="result-item" x-show="!['issues','warnings','recommendations'].includes(key)">
+                <div class="result-label" x-text="resultLabel(key)"></div>
+                <div class="result-value" x-text="formatResult(value)"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+      </template>
+
+      <div class="card" x-show="issues.length > 0">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="alert-triangle"></i>
+            <div class="card-title">问题清单</div>
+          </div>
+          <div class="card-header-actions">
+            <span class="badge badge-warning" x-text="issues.length + ' 项'"></span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="issue-list">
+            <template x-for="(issue, idx) in issues" :key="idx">
+              <div class="issue-item">
+                <span class="tag" :class="'tag-' + (issue.severity || 'warning')" x-text="issue.severity || '警告'"></span>
+                <div class="issue-text" x-text="typeof issue === 'string' ? issue : (issue.message || issue.description || JSON.stringify(issue))"></div>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" x-show="recommendations.length > 0">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="lightbulb"></i>
+            <div class="card-title">优化建议</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="recommendation-list">
+            <template x-for="(r, idx) in recommendations" :key="idx">
+              <div class="recommendation-item">
+                <i data-lucide="check-circle"></i>
+                <span x-text="typeof r === 'string' ? r : (r.message || r.advice || JSON.stringify(r))"></span>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="empty-state" x-show="!modelInfo && !verifyResult">
+        <i data-lucide="box" class="empty-state-icon"></i>
+        <div class="empty-state-title">等待操作</div>
+        <div class="empty-state-desc">选择 3D 模型文件后加载与验证</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 固定底部操作栏 -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info">
+      <span x-show="!modelInfo && !verifyResult" class="text-tertiary"><i data-lucide="info"></i> 选择模型文件后加载与验证</span>
+      <span x-show="modelInfo && !verifyResult" class="text-info"><i data-lucide="check-circle"></i> 模型已加载</span>
+      <span x-show="verifyResult" class="text-success"><i data-lucide="shield-check"></i> 验证完成</span>
+    </div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-secondary" @click="loadModel()" :disabled="loading || generating">
+      <i data-lucide="upload" x-show="!loading"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="loading"></i>
+      <span x-text="loading ? '加载中...' : '加载模型'"></span>
+    </button>
+    <button class="btn btn-secondary" @click="verifyModel()" :disabled="verifying || generating">
+      <i data-lucide="shield-check" x-show="!verifying"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="verifying"></i>
+      <span x-text="verifying ? '验证中...' : '验证模型'"></span>
+    </button>
+    <button class="btn btn-primary" @click="generate3D()" :disabled="generating">
+      <i data-lucide="sparkles" x-show="!generating"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="generating"></i>
+      <span x-text="generating ? '生成中...' : '一键生成 3D'"></span>
+    </button>
+  </div>
+</section>

@@ -1,0 +1,390 @@
+<section class="page-container" x-data="backupPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="database-backup"></i>
+      <div>
+        <h1>备份管理</h1>
+        <div class="page-header-subtitle">策略推荐 · 场景模板 · 恢复向导 · 数据备份 · 恢复 · 历史版本管理</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="askAI()">
+        <i data-lucide="message-circle"></i>问 AI 备份建议
+      </button>
+    </div>
+  </div>
+
+  <!-- 顶部：备份状态卡（设计文档页面20） -->
+  <div class="backup-status-grid">
+    <div class="backup-status-card">
+      <div class="backup-status-icon status-brand"><i data-lucide="clock"></i></div>
+      <div class="backup-status-body">
+        <div class="backup-status-label">上次备份时间</div>
+        <div class="backup-status-value" x-text="lastBackupTime"></div>
+      </div>
+    </div>
+    <div class="backup-status-card">
+      <div class="backup-status-icon status-info"><i data-lucide="hard-drive"></i></div>
+      <div class="backup-status-body">
+        <div class="backup-status-label">最近备份大小</div>
+        <div class="backup-status-value" x-text="lastBackupSize"></div>
+      </div>
+    </div>
+    <div class="backup-status-card">
+      <div class="backup-status-icon" :class="autoBackupStatusClass"><i data-lucide="refresh-cw"></i></div>
+      <div class="backup-status-body">
+        <div class="backup-status-label">自动备份状态</div>
+        <div class="backup-status-value" x-text="autoBackupStatus"></div>
+      </div>
+    </div>
+    <div class="backup-status-card">
+      <div class="backup-status-icon status-success"><i data-lucide="database"></i></div>
+      <div class="backup-status-body">
+        <div class="backup-status-label">备份总数 / 总占用</div>
+        <div class="backup-status-value">
+          <span x-text="backupCount + ' 份'"></span>
+          <span class="backup-status-sub" x-text="totalBackupSize"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 智能备份策略卡片栏 -->
+  <div class="scene-bar smart-scene-bar" x-show="strategies.length > 0">
+    <template x-for="st in strategies" :key="st.value">
+      <div class="scene-card" :class="{ active: selectedStrategy === st.value }" @click="pickStrategy(st)">
+        <div class="scene-card-header">
+          <i :data-lucide="st.icon"></i>
+          <div class="scene-card-name">
+            <span x-text="st.label"></span>
+            <span class="badge badge-brand" x-show="st.recommended">推荐</span>
+          </div>
+        </div>
+        <div class="scene-card-desc" x-text="st.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 场景模板栏(全量/仅数据库/配置) -->
+  <div class="scene-bar smart-scene-bar" x-show="scenes.length > 0">
+    <template x-for="sc in scenes" :key="sc.key">
+      <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+        <div class="scene-card-header">
+          <i :data-lucide="sc.icon"></i>
+          <div class="scene-card-name" x-text="sc.label"></div>
+        </div>
+        <div class="scene-card-desc" x-text="sc.desc"></div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 最近备份历史芯片 -->
+  <div class="smart-history-bar" x-show="recentList.length > 0">
+    <div class="smart-history-label">
+      <i data-lucide="history"></i>
+      <span>最近备份</span>
+    </div>
+    <div class="smart-history-chips">
+      <template x-for="(it, idx) in recentList" :key="idx">
+        <div class="smart-history-chip" @click="refillRecent(it)">
+          <span class="chip-name" x-text="it.params.backup_type || it.params.strategy || '备份'"></span>
+          <span class="chip-summary" x-text="SmartHistory ? SmartHistory.summarize(it.params) : ''"></span>
+          <span class="chip-time" x-text="formatHistoryTime(it.ts)"></span>
+        </div>
+      </template>
+      <button class="smart-history-clear" @click="clearHistory()" title="清空历史">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 恢复向导(3 步流程) -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="wand-2"></i>
+        <div class="card-title">恢复向导</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-brand" x-text="'步骤 ' + wizardStep + ' / ' + wizardSteps.length"></span>
+      </div>
+    </div>
+    <div class="card-body">
+      <!-- 步骤指示器 -->
+      <div class="status-flow">
+        <template x-for="(s, idx) in wizardSteps" :key="s.step">
+          <div class="status-flow-step" :class="{ active: wizardStep === s.step, done: wizardStep > s.step }">
+            <i :data-lucide="s.icon"></i>
+            <span x-text="s.label"></span>
+            <i data-lucide="chevron-right" class="status-flow-arrow" x-show="idx < wizardSteps.length - 1"></i>
+          </div>
+        </template>
+      </div>
+
+      <!-- 步骤 1:选择备份 -->
+      <div x-show="wizardStep === 1" x-cloak>
+        <div class="form-section-title" style="margin: 8px 0;">
+          <i data-lucide="list" class="form-section-icon"></i>
+          <span>从备份列表中选择,或手动指定路径</span>
+        </div>
+        <div class="data-table" x-show="backups.length > 0" style="margin-bottom: 12px;">
+          <table>
+            <thead>
+              <tr><th class="w-60">ID</th><th>路径</th><th class="w-100">大小</th><th class="w-100">选择</th></tr>
+            </thead>
+            <tbody>
+              <template x-for="(b, bIdx) in backups" :key="b.id || bIdx">
+                <tr :class="{ 'row-active': wizardBackup && wizardBackup.id === b.id }">
+                  <td x-text="b.id"></td>
+                  <td class="cell-mono" x-text="b.path || b.file_path || '-'"></td>
+                  <td x-text="formatSize(b.size)"></td>
+                  <td>
+                    <button class="btn btn-text btn-sm" @click="wizardPickBackup(b)">
+                      <i data-lucide="check-circle"></i>选择
+                    </button>
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+        <div class="form-row">
+          <label class="form-label">或手动输入备份文件路径</label>
+          <div class="form-control path-selector">
+            <input type="text" class="form-input" x-model="wizardPath"
+                   placeholder="选择 .zip 备份文件路径">
+            <button class="btn btn-secondary btn-sm" @click="pickWizardFile()">
+              <i data-lucide="file-search"></i>浏览
+            </button>
+          </div>
+        </div>
+        <div class="form-hint-block" x-show="wizardBackup || wizardPath">
+          <i data-lucide="info"></i>
+          <span x-text="wizardSelectionText"></span>
+        </div>
+      </div>
+
+      <!-- 步骤 2:预览内容 -->
+      <div x-show="wizardStep === 2" x-cloak>
+        <div class="form-section-title" style="margin: 8px 0;">
+          <i data-lucide="eye" class="form-section-icon"></i>
+          <span>预览备份内容</span>
+        </div>
+        <div class="result-card result-info">
+          <div class="result-item">
+            <div class="result-label">备份 ID</div>
+            <div class="result-value" x-text="(wizardBackup && wizardBackup.id) || '-'"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">文件路径</div>
+            <div class="result-value" x-text="wizardPath || (wizardBackup && (wizardBackup.path || wizardBackup.file_path)) || '-'"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">文件大小</div>
+            <div class="result-value" x-text="wizardBackup ? formatSize(wizardBackup.size || wizardBackup.file_size) : '-'"></div>
+          </div>
+          <div class="result-item">
+            <div class="result-label">创建时间</div>
+            <div class="result-value" x-text="wizardBackup ? formatTime(wizardBackup.created_at || wizardBackup.create_time) : '-'"></div>
+          </div>
+        </div>
+        <div class="alert alert-warning" style="margin-top: 12px;">
+          <i data-lucide="alert-triangle"></i>
+          <div>
+            <div class="alert-title">危险操作提示</div>
+            <div class="alert-desc">恢复备份将覆盖当前所有数据(数据库/配置/图纸),且不可撤销。请确认备份来源可信。</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步骤 3:确认恢复 -->
+      <div x-show="wizardStep === 3" x-cloak>
+        <div class="form-section-title" style="margin: 8px 0;">
+          <i data-lucide="check-circle" class="form-section-icon"></i>
+          <span>确认恢复操作</span>
+        </div>
+        <div class="result-card result-info">
+          <div class="result-item">
+            <div class="result-label">即将恢复</div>
+            <div class="result-value" x-text="wizardPath || (wizardBackup && (wizardBackup.path || wizardBackup.file_path)) || '-'"></div>
+          </div>
+        </div>
+        <div class="alert alert-danger" style="margin-top: 12px;">
+          <i data-lucide="alert-octagon"></i>
+          <div>
+            <div class="alert-title">最终确认</div>
+            <div class="alert-desc">点击"执行恢复"将立即覆盖当前数据,操作不可撤销。建议先创建一份当前数据备份。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-action-bar">
+      <div class="action-bar-info">
+        <i data-lucide="wand-2"></i>
+        <span x-text="wizardSteps[wizardStep - 1] ? wizardSteps[wizardStep - 1].label : ''"></span>
+      </div>
+      <div class="action-bar-spacer"></div>
+      <button class="btn btn-secondary" @click="wizardPrev()" :disabled="wizardStep === 1">
+        <i data-lucide="chevron-left"></i>上一步
+      </button>
+      <button class="btn btn-primary" @click="wizardNext()" x-show="wizardStep < 3">
+        下一步<i data-lucide="chevron-right"></i>
+      </button>
+      <button class="btn btn-danger" @click="wizardRestore()" x-show="wizardStep === 3" :disabled="restoring">
+        <i data-lucide="loader-2" class="animate-spin" x-show="restoring"></i>
+        <i data-lucide="rotate-ccw" x-show="!restoring"></i>
+        <span x-text="restoring ? '恢复中...' : '执行恢复'"></span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 上部操作区：双栏卡片 -->
+  <div class="dual-column">
+    <!-- 左卡：创建备份 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="archive"></i>
+          <div class="card-title">创建备份</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <label class="form-label">备份目标目录</label>
+          <div class="form-control path-selector">
+            <input type="text" class="form-input" x-model="createDestDir"
+                   placeholder="选择备份存放目录，留空则使用默认目录">
+            <button class="btn btn-secondary btn-sm" @click="pickCreateDir()">
+              <i data-lucide="folder-open"></i>浏览
+            </button>
+          </div>
+        </div>
+        <div class="form-hint-block" x-show="defaultBackupDir">
+          <i data-lucide="info"></i>
+          <span>默认目录：<code x-text="defaultBackupDir"></code></span>
+        </div>
+        <div class="form-hint-block" x-show="selectedStrategy">
+          <i data-lucide="sparkles"></i>
+          <span>已选策略：<strong x-text="strategyLabel(selectedStrategy)"></strong></span>
+        </div>
+        <button class="btn btn-primary btn-block" @click="createBackup()" :disabled="creating">
+          <i data-lucide="loader-2" class="animate-spin" x-show="creating"></i>
+          <i data-lucide="plus-circle" x-show="!creating"></i>
+          <span x-text="creating ? '备份创建中...' : '一键创建备份'"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 右卡：恢复备份（快捷） -->
+    <div class="card card-danger">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="undo-dot"></i>
+          <div class="card-title">快捷恢复</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <label class="form-label">备份文件路径</label>
+          <div class="form-control path-selector">
+            <input type="text" class="form-input" x-model="restorePath"
+                   placeholder="选择 .zip 备份文件路径">
+            <button class="btn btn-secondary btn-sm" @click="pickRestoreFile()">
+              <i data-lucide="file-search"></i>浏览
+            </button>
+          </div>
+        </div>
+        <div class="alert alert-warning">
+          <i data-lucide="alert-triangle"></i>
+          <div>
+            <div class="alert-title">危险操作</div>
+            <div class="alert-desc">恢复备份将覆盖当前所有数据，且不可撤销。如需引导式恢复请使用上方"恢复向导"。</div>
+          </div>
+        </div>
+        <button class="btn btn-danger btn-block" @click="restoreBackup()" :disabled="restoring">
+          <i data-lucide="loader-2" class="animate-spin" x-show="restoring"></i>
+          <i data-lucide="rotate-ccw" x-show="!restoring"></i>
+          <span x-text="restoring ? '恢复中...' : '恢复备份'"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 下部备份列表 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="list"></i>
+        <div class="card-title">备份历史</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge-count" x-text="backups.length + ' 份'"></span>
+      </div>
+    </div>
+    <div class="card-body card-body-flush">
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="w-60">ID</th>
+              <th>备份路径</th>
+              <th class="w-100">大小</th>
+              <th class="w-180">创建时间</th>
+              <th class="w-160">操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <template x-for="(b, bIdx) in backups" :key="b.id || bIdx">
+              <tr>
+                <td x-text="b.id"></td>
+                <td class="cell-mono" x-text="b.path || b.file_path || '-'"></td>
+                <td x-text="formatSize(b.size)"></td>
+                <td x-text="formatTime(b.created_at || b.create_time)"></td>
+                <td>
+                  <div class="row-actions">
+                    <button class="btn btn-text btn-sm" @click="restoreFromList(b)">
+                      <i data-lucide="rotate-ccw"></i>恢复
+                    </button>
+                    <button class="btn btn-text btn-sm" @click="wizardStartFromList(b)">
+                      <i data-lucide="wand-2"></i>向导恢复
+                    </button>
+                    <button class="btn btn-text btn-sm btn-danger-text" @click="deleteBackup(b)">
+                      <i data-lucide="trash-2"></i>删除
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </template>
+            <tr x-show="backups.length === 0">
+              <td colspan="5">
+                <div class="empty-state">
+                  <i data-lucide="inbox" class="empty-state-icon"></i>
+                  <div class="empty-state-desc">暂无备份记录</div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 固定底部操作栏 -->
+  <div class="bottom-action-bar">
+    <div class="action-bar-info"><i data-lucide="database-backup"></i> 共 <span x-text="backups.length"></span> 份备份</div>
+    <div class="action-bar-spacer"></div>
+    <button class="btn btn-text" @click="closePage()">
+      <i data-lucide="x"></i>关闭
+    </button>
+    <button class="btn btn-secondary" @click="loadBackups()" :disabled="loading">
+      <i data-lucide="refresh-cw" class="animate-spin" x-show="loading"></i>
+      <i data-lucide="refresh-cw" x-show="!loading"></i>
+      <span>刷新列表</span>
+    </button>
+    <button class="btn btn-primary" @click="createBackup()" :disabled="creating">
+      <i data-lucide="plus-circle" x-show="!creating"></i>
+      <i data-lucide="loader-2" class="animate-spin" x-show="creating"></i>
+      <span x-text="creating ? '创建中...' : '创建备份'"></span>
+    </button>
+  </div>
+</section>

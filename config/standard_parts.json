@@ -1,0 +1,129 @@
+{
+    "description": "冲压模具标准件数据库，符合 GB/T 和 JB/T 标准",
+    "guide_pins": {
+        "description": "导柱 (GB/T 2861.1)",
+        "types": ["滑动导柱", "滚珠导柱", "可卸导柱"],
+        "items": [
+            {"diameter": 20, "length": 120, "tolerance": "h5"},
+            {"diameter": 22, "length": 130, "tolerance": "h5"},
+            {"diameter": 25, "length": 140, "tolerance": "h5"},
+            {"diameter": 28, "length": 150, "tolerance": "h5"},
+            {"diameter": 32, "length": 160, "tolerance": "h5"},
+            {"diameter": 36, "length": 180, "tolerance": "h5"},
+            {"diameter": 40, "length": 200, "tolerance": "h5"},
+            {"diameter": 45, "length": 220, "tolerance": "h5"},
+            {"diameter": 50, "length": 250, "tolerance": "h5"},
+            {"diameter": 60, "length": 280, "tolerance": "h5"}
+        ],
+        "unit": "mm"
+    },
+    "guide_bushes": {
+        "description": "导套 (GB/T 2861.3)",
+        "items": [
+            {"inner_diameter": 20, "outer_diameter": 32, "length": 80},
+            {"inner_diameter": 22, "outer_diameter": 35, "length": 85},
+            {"inner_diameter": 25, "outer_diameter": 38, "length": 90},
+            {"inner_diameter": 28, "outer_diameter": 42, "length": 100},
+            {"inner_diameter": 32, "outer_diameter": 45, "length": 110},
+            {"inner_diameter": 36, "outer_diameter": 50, "length": 120},
+            {"inner_diameter": 40, "outer_diameter": 55, "length": 130},
+            {"inner_diameter": 45, "outer_diameter": 60, "length": 140},
+            {"inner_diameter": 50, "outer_diameter": 65, "length": 150},
+            {"inner_diameter": 60, "outer_diameter": 76, "length": 170}
+        ],
+        "unit": "mm"
+    },
+    "screws": {
+        "description": "内六角螺钉 (GB/T 70.1)",
+        "items": [
+            {"size": "M4", "pitch": 0.7, "head_diameter": 7.0, "head_height": 4.0},
+            {"size": "M5", "pitch": 0.8, "head_diameter": 8.5, "head_height": 5.0},
+            {"size": "M6", "pitch": 1.0, "head_diameter": 10.0, "head_height": 6.0},
+            {"size": "M8", "pitch": 1.25, "head_diameter": 13.0, "head_height": 8.0},
+            {"size": "M10", "pitch": 1.5, "head_diameter": 16.0, "head_height": 10.0},
+            {"size": "M12", "pitch": 1.75, "head_diameter": 18.0, "head_height": 12.0},
+            {"size": "M14", "pitch": 2.0, "head_diameter": 21.0, "head_height": 14.0},
+            {"size": "M16", "pitch": 2.0, "head_diameter": 24.0, "head_height": 16.0},
+            {"size": "M20", "pitch": 2.5, "head_diameter": 30.0, "head_height": 20.0}
+        ],
+        "common_lengths": [10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 90, 100, 120],
+        "unit": "mm"
+    },
+    "dowels": {
+        "description": "圆柱销 (GB/T 119.1)",
+        "items": [
+            {"diameter": 4, "tolerance": "m6"},
+            {"diameter": 5, "tolerance": "m6"},
+            {"diameter": 6, "tolerance": "m6"},
+            {"diameter": 8, "tolerance": "m6"},
+            {"diameter": 10, "tolerance": "m6"},
+            {"diameter": 12, "tolerance": "m6"},
+            {"diameter": 16, "tolerance": "m6"},
+            {"diameter": 20, "tolerance": "m6"},
+            {"diameter": 25, "tolerance": "m6"}
+        ],
+        "common_lengths": [10, 12, 16, 20, 25, 30, 35, 40, 45, 50, 60, 70, 80, 100],
+        "unit": "mm"
+    },
+    "springs": {
+        "description": "矩形弹簧 (JB/T 标准)",
+        "items": [
+            {"wire_diameter": 2.0, "outer_diameter": 16, "free_length": 50, "stiffness": 12.5, "max_load": 350, "color": "绿色"},
+            {"wire_diameter": 2.5, "outer_diameter": 20, "free_length": 60, "stiffness": 18.0, "max_load": 550, "color": "蓝色"},
+            {"wire_diameter": 3.0, "outer_diameter": 25, "free_length": 70, "stiffness": 25.0, "max_load": 800, "color": "红色"},
+            {"wire_diameter": 4.0, "outer_diameter": 32, "free_length": 80, "stiffness": 40.0, "max_load": 1300, "color": "黄色"},
+            {"wire_diameter": 5.0, "outer_diameter": 40, "free_length": 100, "stiffness": 60.0, "max_load": 2200, "color": "白色"},
+            {"wire_diameter": 6.0, "outer_diameter": 50, "free_length": 125, "stiffness": 85.0, "max_load": 3500, "color": "棕色"},
+            {"wire_diameter": 8.0, "outer_diameter": 63, "free_length": 150, "stiffness": 130.0, "max_load": 6000, "color": "橙色"},
+            {"wire_diameter": 10.0, "outer_diameter": 80, "free_length": 175, "stiffness": 200.0, "max_load": 9500, "color": "黑色"}
+        ],
+        "spring_types": ["轻载", "中载", "重载", "超重载"],
+        "unit": "mm"
+    },
+    "inserts": {
+        "description": "镶件标准尺寸",
+        "shapes": ["圆形", "矩形", "异形"],
+        "items": [
+            {"shape": "圆形", "diameter": 6, "length": 50},
+            {"shape": "圆形", "diameter": 8, "length": 60},
+            {"shape": "圆形", "diameter": 10, "length": 65},
+            {"shape": "圆形", "diameter": 12, "length": 70},
+            {"shape": "圆形", "diameter": 16, "length": 80},
+            {"shape": "圆形", "diameter": 20, "length": 90},
+            {"shape": "圆形", "diameter": 25, "length": 100},
+            {"shape": "矩形", "width": 10, "height": 10, "length": 60},
+            {"shape": "矩形", "width": 12, "height": 12, "length": 70},
+            {"shape": "矩形", "width": 16, "height": 16, "length": 80},
+            {"shape": "矩形", "width": 20, "height": 20, "length": 90},
+            {"shape": "矩形", "width": 25, "height": 25, "length": 100}
+        ],
+        "unit": "mm"
+    },
+    "die_sets": {
+        "description": "标准模架 (GB/T 2851)",
+        "items": [
+            {"type": "后侧导柱模架", "length": 200, "width": 160, "closing_height": 180},
+            {"type": "后侧导柱模架", "length": 250, "width": 200, "closing_height": 200},
+            {"type": "后侧导柱模架", "length": 315, "width": 250, "closing_height": 220},
+            {"type": "对角导柱模架", "length": 200, "width": 160, "closing_height": 180},
+            {"type": "对角导柱模架", "length": 250, "width": 200, "closing_height": 200},
+            {"type": "对角导柱模架", "length": 315, "width": 250, "closing_height": 220},
+            {"type": "四导柱模架", "length": 315, "width": 250, "closing_height": 240},
+            {"type": "四导柱模架", "length": 400, "width": 315, "closing_height": 260},
+            {"type": "四导柱模架", "length": 500, "width": 400, "closing_height": 280}
+        ],
+        "unit": "mm"
+    },
+    "lift_pins": {
+        "description": "浮升销/顶料销",
+        "items": [
+            {"diameter": 6, "length": 40},
+            {"diameter": 8, "length": 50},
+            {"diameter": 10, "length": 60},
+            {"diameter": 12, "length": 70},
+            {"diameter": 16, "length": 80},
+            {"diameter": 20, "length": 100}
+        ],
+        "unit": "mm"
+    }
+}

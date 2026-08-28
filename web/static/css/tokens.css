@@ -1,0 +1,223 @@
+/* ============================================================
+   深蓝科技主题令牌 v4.0
+   深蓝黑基底 + 科技蓝主色 + 五色强调 + 发光边框 + 渐变科技感
+   参考智慧消防云平台设计风格
+   ============================================================ */
+
+:root {
+  /* ---- 背景层级（深蓝黑，由深到浅，蓝调）---- */
+  --bg-deepest: #061224;
+  --bg-primary: #0a1929;
+  --bg-panel: #0d2137;
+  --bg-surface: #11294a;
+  --bg-hover: #163357;
+  --bg-pressed: #070d1a;
+
+  /* ---- 边框与分隔线 ---- */
+  --border-light: #1e3a5f;
+  --border-medium: #2a4a73;
+  --border-strong: #1677ff;
+  --divider: #1a3355;
+
+  /* ---- 品牌（科技蓝，单主色 + 浅蓝点缀）---- */
+  --brand: #1677ff;
+  --brand-light: #4096ff;
+  --brand-dark: #0958d9;
+  --brand-2: #13c2c2;
+  --brand-soft: rgba(22, 119, 255, 0.14);
+  --brand-glow: rgba(22, 119, 255, 0.32);
+  --brand-gradient: linear-gradient(135deg, #1677ff 0%, #13c2c2 100%);
+  --brand-gradient-v: linear-gradient(180deg, #1677ff 0%, #0958d9 100%);
+
+  /* ---- 语义色（蓝底协调，提高可读性）---- */
+  --success: #52c41a;
+  --success-soft: rgba(82, 196, 26, 0.14);
+  --success-dark: #389e0d;
+
+  --warning: #faad14;
+  --warning-soft: rgba(250, 173, 20, 0.14);
+  --warning-dark: #d48806;
+
+  --danger: #ff4d4f;
+  --danger-soft: rgba(255, 77, 79, 0.14);
+  --danger-dark: #cf1322;
+
+  --info: #13c2c2;
+  --info-soft: rgba(19, 194, 194, 0.14);
+  --info-dark: #08979c;
+
+  --purple: #722ed1;
+  --cyan: #13c2c2;
+  --gold: #faad14;
+  --orange: #fa8c16;
+
+  /* ---- 文字层级（四级，蓝白调）---- */
+  --text-primary: #e6f0ff;
+  --text-secondary: #8cb3e0;
+  --text-tertiary: #5c7a9e;
+  --text-disabled: #3a5070;
+  --text-brand: #69b1ff;
+
+  /* ---- 状态标签背景 ---- */
+  --tag-bg-green: rgba(82, 196, 26, 0.18);
+  --tag-bg-yellow: rgba(250, 173, 20, 0.18);
+  --tag-bg-red: rgba(255, 77, 79, 0.18);
+  --tag-bg-blue: rgba(22, 119, 255, 0.18);
+  --tag-bg-orange: rgba(250, 140, 22, 0.18);
+  --tag-bg-gray: rgba(92, 122, 158, 0.18);
+  --tag-bg-purple: rgba(114, 46, 209, 0.20);
+  --tag-bg-cyan: rgba(19, 194, 194, 0.18);
+
+  /* ---- 滚动条 ---- */
+  --scrollbar-bg: rgba(17, 41, 74, 0.4);
+  --scrollbar-handle: #2a4a73;
+  --scrollbar-hover: #3a5f8a;
+
+  /* ---- 渐变（深蓝基调）---- */
+  --gradient-card: linear-gradient(180deg, #0f2744 0%, #0a1929 100%);
+  --gradient-card-hover: linear-gradient(180deg, #163357 0%, #0f2744 100%);
+  --gradient-header: linear-gradient(180deg, #11294a 0%, #0d2137 100%);
+  --gradient-sidebar: linear-gradient(180deg, #061224 0%, #0a1929 100%);
+  --gradient-surface: linear-gradient(180deg, #163357 0%, #11294a 100%);
+  --gradient-hero: linear-gradient(135deg, rgba(22, 119, 255, 0.22) 0%, rgba(19, 194, 194, 0.08) 100%);
+  --gradient-statusbar: linear-gradient(180deg, #0a1929 0%, #061224 100%);
+  --gradient-topbar: linear-gradient(180deg, #0a1929 0%, #061224 100%);
+  --gradient-topnav: linear-gradient(180deg, #0d2137 0%, #0a1929 100%);
+  --gradient-iconbar: linear-gradient(180deg, #061224 0%, #0a1929 100%);
+
+  /* ---- 阴影体系（深蓝层次感 + 蓝光晕）---- */
+  --shadow-subtle: 0 1px 2px rgba(6, 18, 36, 0.65);
+  --shadow-medium: 0 4px 12px rgba(6, 18, 36, 0.75);
+  --shadow-elevated: 0 12px 32px rgba(6, 18, 36, 0.85);
+  --shadow-brand: 0 4px 16px rgba(22, 119, 255, 0.42);
+  --shadow-glow-blue: 0 0 0 1px rgba(22, 119, 255, 0.45), 0 4px 16px rgba(22, 119, 255, 0.32);
+  --shadow-card-hover: 0 8px 24px rgba(6, 18, 36, 0.7), 0 0 0 1px rgba(22, 119, 255, 0.38);
+
+  /* ---- 玻璃拟态 ---- */
+  --glass-bg: rgba(13, 33, 55, 0.78);
+  --glass-border: rgba(22, 119, 255, 0.32);
+  --glass-blur: 16px;
+
+  /* ---- 聚焦环 ---- */
+  --focus-ring: 0 0 0 3px rgba(22, 119, 255, 0.5);
+  --focus-glow: 0 0 0 6px rgba(22, 119, 255, 0.22);
+
+  /* ---- 遮罩 ---- */
+  --overlay: rgba(6, 18, 36, 0.78);
+
+  /* ---- 间距（8px 栅格体系，桌面端优化版）---- */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-20: 20px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-xs: 4px;
+  --sp-sm: 8px;
+  --sp-md: 12px;
+  --sp-lg: 16px;
+  --sp-xl: 20px;
+  --sp-2xl: 28px;
+  --sp-3xl: 40px;
+  --sp-card: 16px;
+
+  /* ---- 圆角 ---- */
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+  --r-2xl: 20px;
+
+  /* ---- 字体 ---- */
+  --font-family: "Microsoft YaHei", "微软雅黑", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Consolas", "Courier New", monospace;
+  --fs-10: 11px;
+  --fs-11: 12px;
+  --fs-12: 13px;
+  --fs-13: 14px;
+  --fs-14: 15px;
+  --fs-16: 17px;
+  --fs-18: 20px;
+  --fs-22: 24px;
+  --fs-28: 30px;
+  --fs-32: 36px;
+
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+  --fw-bold: 700;
+
+  /* ---- 组件尺寸（桌面端优化版）---- */
+  --h-input: 40px;
+  --h-btn-sm: 34px;
+  --h-btn-md: 40px;
+  --h-btn-lg: 48px;
+  --w-sidebar: 72px;
+  --w-sidebar-collapsed: 72px;
+  --w-sidebar-expanded: 260px;
+  --h-topbar: 64px;
+  --h-topnav: 48px;
+  --w-topnav-tab: 140px;
+  --h-statusbar: 32px;
+  --h-tab: 44px;
+  --h-table-row: 42px;
+  --h-table-header: 46px;
+  --h-page-header: 64px;
+  --h-action-bar: 60px;
+  --h-kpi-card: 128px;
+
+  /* ---- 动效 ---- */
+  --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-tab: 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slide: 350ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---- 图表系列色（深蓝科技配色）---- */
+  --chart-1: #1677ff;
+  --chart-2: #13c2c2;
+  --chart-3: #52c41a;
+  --chart-4: #faad14;
+  --chart-5: #ff4d4f;
+  --chart-6: #722ed1;
+  --chart-7: #fa8c16;
+}
+
+/* ============================================================
+   亮色主题预留（本期不启用，结构就绪）
+   通过 <html data-theme="light"> 切换
+   ============================================================ */
+[data-theme="light"] {
+  --bg-deepest: #f0f5ff;
+  --bg-primary: #ffffff;
+  --bg-panel: #f8fafc;
+  --bg-surface: #f0f5ff;
+  --bg-hover: #e6f0ff;
+  --bg-pressed: #d6e4ff;
+
+  --border-light: #e6f0ff;
+  --border-medium: #d6e4ff;
+  --divider: #f0f5ff;
+
+  --text-primary: #0a1929;
+  --text-secondary: #1677ff;
+  --text-tertiary: #0958d9;
+  --text-disabled: #69b1ff;
+
+  --gradient-card: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  --gradient-card-hover: linear-gradient(180deg, #f8fafc 0%, #f0f5ff 100%);
+  --gradient-header: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  --gradient-sidebar: linear-gradient(180deg, #f8fafc 0%, #f0f5ff 100%);
+  --gradient-topbar: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+
+  --shadow-subtle: 0 1px 2px rgba(10, 25, 41, 0.06);
+  --shadow-medium: 0 4px 12px rgba(10, 25, 41, 0.08);
+  --shadow-elevated: 0 12px 32px rgba(10, 25, 41, 0.12);
+
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-border: rgba(214, 228, 255, 0.8);
+
+  --overlay: rgba(10, 25, 41, 0.6);
+}

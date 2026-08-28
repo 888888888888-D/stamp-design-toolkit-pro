@@ -1,0 +1,435 @@
+<section class="page-container" x-data="dashboardPage()" x-cloak>
+  <!-- 智能洞察区局部样式（复用全局 CSS 变量，保持深蓝科技风一致） -->
+  <style>
+    /* 智能预警列表 */
+    .insight-list, .todo-rec-list, .recent-page-list { display: flex; flex-direction: column; }
+    .insight-item, .todo-rec-item, .recent-page-item {
+      display: flex; align-items: flex-start; gap: var(--sp-12);
+      padding: var(--sp-12) var(--sp-16);
+      border-bottom: 1px solid var(--divider);
+      transition: background var(--transition-fast, .15s);
+    }
+    .insight-item:last-child, .todo-rec-item:last-child, .recent-page-item:last-child { border-bottom: none; }
+    .todo-rec-item, .recent-page-item { cursor: pointer; align-items: center; }
+    .todo-rec-item:hover, .recent-page-item:hover { background: var(--bg-hover); }
+    .insight-icon, .todo-rec-icon, .recent-page-icon {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; background: var(--brand-soft); color: var(--brand);
+    }
+    .insight-icon svg, .todo-rec-icon svg, .recent-page-icon svg { width: 16px; height: 16px; }
+    .insight-content, .todo-rec-content, .recent-page-content { flex: 1; min-width: 0; }
+    .insight-title-row { display: flex; align-items: center; gap: var(--sp-8); margin-bottom: 2px; }
+    .insight-title, .todo-rec-title, .recent-page-title {
+      font-size: var(--fs-13); font-weight: var(--fw-medium, 500);
+      color: var(--text-primary);
+    }
+    .insight-desc, .todo-rec-desc, .recent-page-time {
+      font-size: var(--fs-12); color: var(--text-secondary); line-height: 1.4;
+    }
+    /* 预警级别高亮（warning/critical 加左侧色条） */
+    .insight-item.insight-warning { background: var(--warning-soft); }
+    .insight-item.insight-warning .insight-icon { background: var(--warning-soft); color: var(--warning); }
+    .insight-item.insight-critical { background: var(--danger-soft); }
+    .insight-item.insight-critical .insight-icon { background: var(--danger-soft); color: var(--danger); }
+    .insight-item.insight-success .insight-icon { background: var(--success-soft); color: var(--success); }
+    .insight-item.insight-info .insight-icon { background: var(--info-soft); color: var(--info); }
+    .recent-page-arrow { color: var(--text-tertiary); flex-shrink: 0; }
+    .recent-page-arrow svg { width: 16px; height: 16px; }
+
+    /* 系统健康度卡片 */
+    .health-card { transition: transform var(--transition-fast, .15s), box-shadow var(--transition-fast, .15s); }
+    .health-card:hover { transform: translateY(-2px); }
+    .health-score-block { display: flex; align-items: baseline; gap: 4px; margin-bottom: var(--sp-8); }
+    .health-score-value { font-size: 36px; font-weight: 700; line-height: 1; color: var(--brand); }
+    .health-score-unit { font-size: var(--fs-13); color: var(--text-tertiary); }
+    .health-score-block.health-good .health-score-value { color: var(--success); }
+    .health-score-block.health-warning .health-score-value { color: var(--warning); }
+    .health-score-block.health-critical .health-score-value { color: var(--danger); }
+    .health-summary { font-size: var(--fs-12); color: var(--text-secondary); line-height: 1.5; margin-bottom: var(--sp-8); }
+    .health-action-hint { display: flex; align-items: center; gap: 4px; font-size: var(--fs-12); color: var(--brand); }
+    .health-action-hint svg { width: 14px; height: 14px; }
+  </style>
+
+  <!-- 页面头 -->
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="layout-dashboard"></i>
+      <div>
+        <h1>仪表盘</h1>
+        <div class="page-header-subtitle">系统总览 · 实时数据 · 30天趋势</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="refreshInsights()" :disabled="insightsLoading || healthLoading" title="刷新智能洞察">
+        <i data-lucide="sparkles"></i>刷新洞察
+      </button>
+      <button class="btn btn-secondary btn-sm" @click="refresh()" :disabled="loading">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+      <button class="btn btn-primary btn-sm" @click="$root.navigate('engineering')">
+        <i data-lucide="plus"></i>新建计算
+      </button>
+    </div>
+  </div>
+
+  <!-- 1. 欢迎横幅（蓝渐变背景 + 右上角光晕 + 当日 4 项概览） -->
+  <div class="dashboard-hero">
+    <div class="dashboard-hero-greeting">
+      <h1 x-text="greeting"></h1>
+      <p x-text="todaySummary"></p>
+    </div>
+    <div class="dashboard-hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-label">今日计算</div>
+        <div class="hero-stat-value" x-count="todayCalcs" x-count-duration="800"></div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-label">本周项目</div>
+        <div class="hero-stat-value" x-count="weekProjects" x-count-duration="800"></div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-label">本月报价</div>
+        <div class="hero-stat-value" x-count="monthQuotes" x-count-duration="800"></div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-label">活跃图纸</div>
+        <div class="hero-stat-value" x-count="activeDrawings" x-count-duration="800"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. AI 建议卡（玻璃拟态 + 蓝光呼吸图标 + 一键应用） -->
+  <div class="ai-suggestion-card" x-show="aiSuggestion" x-cloak>
+    <div class="ai-suggestion-card-icon animate-glow-pulse">
+      <i data-lucide="sparkles"></i>
+    </div>
+    <div class="ai-suggestion-card-content">
+      <div class="ai-suggestion-card-title">AI 智能建议</div>
+      <div class="ai-suggestion-card-text" x-text="aiSuggestion"></div>
+    </div>
+    <div class="ai-suggestion-card-actions">
+      <button class="btn btn-text btn-sm" @click="applyAiSuggestion()">
+        <i data-lucide="arrow-right-circle"></i>一键应用
+      </button>
+      <button class="btn btn-icon btn-sm" @click="dismissAiSuggestion()" title="关闭">
+        <i data-lucide="x"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2.5 智能洞察区（4 卡：智能预警 / 待办推荐 / 最近常用 / 系统健康度） -->
+  <div class="dashboard-section-title">智能洞察</div>
+  <div class="dashboard-quick-grid">
+    <!-- 智能预警卡片：调用 /api/smart/statistics-insights -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="shield-alert"></i>
+          <div class="card-title">智能预警</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="insights.length + ' 条'"></span>
+        </div>
+      </div>
+      <div class="card-body card-body-flush">
+        <div class="insight-list">
+          <template x-for="(ins, iIdx) in insights" :key="iIdx">
+            <div class="insight-item" :class="'insight-' + (ins.level || 'info')">
+              <div class="insight-icon">
+                <i :data-lucide="ins.icon || insightIcon(ins.level)"></i>
+              </div>
+              <div class="insight-content">
+                <div class="insight-title-row">
+                  <span class="insight-title" x-text="ins.title"></span>
+                  <span class="badge" :class="insightBadgeClass(ins.level)" x-text="insightLevelLabel(ins.level)"></span>
+                </div>
+                <div class="insight-desc" x-text="ins.desc"></div>
+              </div>
+            </div>
+          </template>
+          <div class="empty-state" x-show="!insightsLoading && insights.length === 0">
+            <i data-lucide="check-circle" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无预警</div>
+          </div>
+          <div class="empty-state" x-show="insightsLoading">
+            <i data-lucide="loader" class="empty-state-icon"></i>
+            <div class="empty-state-title">加载中…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 待办推荐卡片：基于项目/报价状态 + SmartHistory 计算记录数 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="list-checks"></i>
+          <div class="card-title">待办推荐</div>
+        </div>
+      </div>
+      <div class="card-body card-body-flush">
+        <div class="todo-rec-list">
+          <template x-for="(todo, tIdx) in todoRecommendations" :key="todo.key || tIdx">
+            <div class="todo-rec-item" @click="goTo(todo.target)">
+              <div class="todo-rec-icon">
+                <i :data-lucide="todo.icon"></i>
+              </div>
+              <div class="todo-rec-content">
+                <div class="todo-rec-title" x-text="todo.title"></div>
+                <div class="todo-rec-desc" x-text="todo.desc"></div>
+              </div>
+              <span class="badge" :class="todo.badgeClass" x-text="todo.count"></span>
+            </div>
+          </template>
+          <div class="empty-state" x-show="todoRecommendations.length === 0">
+            <i data-lucide="check-circle" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无待办</div>
+            <div class="empty-state-desc">今日任务已清空</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 最近常用快捷入口卡片：基于 SmartHistory 各桶最近记录 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="history"></i>
+          <div class="card-title">最近常用</div>
+        </div>
+      </div>
+      <div class="card-body card-body-flush">
+        <div class="recent-page-list">
+          <template x-for="(rp, rIdx) in recentPages" :key="rp.key || rIdx">
+            <div class="recent-page-item" @click="goTo(rp.key)">
+              <div class="recent-page-icon">
+                <i :data-lucide="rp.icon"></i>
+              </div>
+              <div class="recent-page-content">
+                <div class="recent-page-title" x-text="rp.label"></div>
+                <div class="recent-page-time" x-text="rp.time"></div>
+              </div>
+              <i data-lucide="chevron-right" class="recent-page-arrow"></i>
+            </div>
+          </template>
+          <div class="empty-state" x-show="recentPages.length === 0">
+            <i data-lucide="clock" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无最近访问</div>
+            <div class="empty-state-desc">使用计算功能后将显示</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 系统健康度卡片：调用 /api/smart/diagnose，点击跳转健康检查页 -->
+    <div class="card health-card" @click="goHealth()" style="cursor:pointer">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="heart-pulse"></i>
+          <div class="card-title">系统健康度</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge" :class="healthBadgeClass()" x-text="healthStatusLabel()"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="health-score-block" :class="healthColorClass()">
+          <span class="health-score-value" x-text="healthScore"></span>
+          <span class="health-score-unit">/100</span>
+        </div>
+        <div class="health-summary" x-text="healthSummary || '点击查看详细诊断'"></div>
+        <div class="health-action-hint">
+          <i data-lucide="chevron-right"></i>
+          <span>查看诊断详情</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. KPI 6 卡网格 -->
+  <div class="dashboard-kpi-grid">
+    <template x-for="kpi in kpis" :key="kpi.key">
+      <div class="kpi-card" :class="'kpi-' + kpi.color">
+        <div class="kpi-card-icon">
+          <i :data-lucide="kpi.icon"></i>
+        </div>
+        <div class="kpi-card-body">
+          <div class="kpi-card-label" x-text="kpi.label"></div>
+          <div class="kpi-card-value"
+               x-count="kpi.value"
+               :x-count-decimals="kpi.decimals || 0"
+               x-count-duration="600"></div>
+          <div class="kpi-card-trend" :class="kpi.trend">
+            <i :data-lucide="kpi.trend === 'up' ? 'trending-up' : (kpi.trend === 'down' ? 'trending-down' : 'minus')"></i>
+            <span x-text="kpi.trendText || '实时'"></span>
+          </div>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 4. 主区域：趋势图 + 通知/项目/报价 -->
+  <div class="dashboard-main-grid">
+    <!-- 趋势图 -->
+    <div class="card dashboard-chart-card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="bar-chart-3"></i>
+          <div>
+            <div class="card-title">计算趋势</div>
+            <div class="card-subtitle">最近 30 天</div>
+          </div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="trends.length + ' 条'"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="chart-container h-280">
+          <canvas x-ref="trendCanvas"></canvas>
+          <div class="empty-state" x-show="trends.length === 0">
+            <i data-lucide="bar-chart-3" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无趋势数据</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 通知列表 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="bell"></i>
+          <div class="card-title">最新通知</div>
+        </div>
+        <div class="card-header-actions">
+          <button class="btn btn-text btn-sm" @click="$root.navigate('notification_center')">查看全部</button>
+        </div>
+      </div>
+      <div class="card-body card-body-flush">
+        <div class="notification-list">
+          <template x-for="(n, nIdx) in notifications" :key="n.id || nIdx">
+            <div class="notification-item" :class="{ unread: !n.is_read }">
+              <div class="notification-icon" :class="n.type || 'info'">
+                <i :data-lucide="notifIcon(n.type)"></i>
+              </div>
+              <div class="notification-content">
+                <div class="notification-title" x-text="n.title"></div>
+                <div class="notification-desc" x-text="n.content"></div>
+                <div class="notification-time" x-text="formatTime(n.created_at || n.time)"></div>
+              </div>
+            </div>
+          </template>
+          <div class="empty-state" x-show="notifications.length === 0">
+            <i data-lucide="bell-off" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无通知</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 项目列表 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="folder-kanban"></i>
+          <div class="card-title">最近项目</div>
+        </div>
+        <div class="card-header-actions">
+          <button class="btn btn-text btn-sm" @click="$root.navigate('project')">查看全部</button>
+        </div>
+      </div>
+      <div class="card-body card-body-flush">
+        <div class="project-list">
+          <template x-for="(p, pIdx) in projects" :key="p.id || pIdx">
+            <div class="project-item" @click="$root.navigate('project')">
+              <div class="project-info">
+                <div class="project-name" x-text="p.name || p.project_name || ('项目 #' + p.id)"></div>
+                <div class="project-meta">
+                  <span class="tag" :class="'tag-' + projectStatusClass(p.status)" x-text="p.status || '进行中'"></span>
+                  <span x-text="p.customer || p.client || ''"></span>
+                </div>
+              </div>
+              <i data-lucide="chevron-right" class="project-arrow"></i>
+            </div>
+          </template>
+          <div class="empty-state" x-show="projects.length === 0">
+            <i data-lucide="folder-plus" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无项目</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 报价列表 -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="receipt"></i>
+          <div class="card-title">最近报价</div>
+        </div>
+        <div class="card-header-actions">
+          <button class="btn btn-text btn-sm" @click="$root.navigate('quotation')">查看全部</button>
+        </div>
+      </div>
+      <div class="card-body card-body-flush">
+        <div class="quotation-list">
+          <template x-for="(q, qIdx) in quotations" :key="q.id || qIdx">
+            <div class="quotation-item">
+              <div class="quotation-info">
+                <div class="quotation-name" x-text="q.title || q.project_name || ('报价单 #' + q.id)"></div>
+                <div class="quotation-meta">
+                  <span class="tag" :class="'tag-' + quoteStatusClass(q.status)" x-text="q.status || '草稿'"></span>
+                  <span class="text-brand text-semibold" x-text="'¥' + App.formatNumber(q.total_price || q.amount || 0, 2)"></span>
+                </div>
+              </div>
+            </div>
+          </template>
+          <div class="empty-state" x-show="quotations.length === 0">
+            <i data-lucide="file-text" class="empty-state-icon"></i>
+            <div class="empty-state-title">暂无报价单</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. 快捷入口网格（4列响应式，8 个高频功能入口） -->
+  <div class="dashboard-section-title">快捷入口</div>
+  <div class="dashboard-quick-grid">
+    <template x-for="entry in quickEntries" :key="entry.key">
+      <div class="quick-entry-card" @click="$root.navigate(entry.key)">
+        <div class="quick-entry-icon" :class="'icon-' + entry.color">
+          <i :data-lucide="entry.icon"></i>
+        </div>
+        <div class="quick-entry-body">
+          <div class="quick-entry-label" x-text="entry.label"></div>
+          <div class="quick-entry-desc" x-text="entry.desc"></div>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <!-- 6. 待办事项清单 -->
+  <div class="dashboard-section-title">待办事项</div>
+  <div class="dashboard-todos-card">
+    <template x-for="(todo, todoIdx) in todos" :key="todo.id || todoIdx">
+      <div class="todo-item" :class="{ done: todo.done }">
+        <input type="checkbox" x-model="todo.done" @change="toggleTodo(todo)">
+        <div class="todo-content">
+          <div class="todo-title" x-text="todo.title"></div>
+          <div class="todo-meta">
+            <span class="tag" :class="'tag-' + todo.priority" x-text="todo.priorityLabel"></span>
+            <span x-text="todo.due"></span>
+          </div>
+        </div>
+      </div>
+    </template>
+    <div class="empty-state" x-show="todos.length === 0">
+      <i data-lucide="check-circle" class="empty-state-icon"></i>
+      <div class="empty-state-title">暂无待办</div>
+      <div class="empty-state-desc">所有任务已完成</div>
+    </div>
+  </div>
+</section>

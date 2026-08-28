@@ -1,0 +1,362 @@
+<section class="page-container" x-data="quotationPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="receipt"></i>
+      <div>
+        <h1>报价管理</h1>
+        <div class="page-header-subtitle">报价单 CRUD · 计算 · 审核 · 模板</div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn btn-secondary btn-sm" @click="loadList()">
+        <i data-lucide="refresh-cw"></i>刷新
+      </button>
+      <button class="btn btn-primary btn-sm" @click="openCreate()">
+        <i data-lucide="plus"></i>新建报价
+      </button>
+    </div>
+  </div>
+
+  <!-- 筛选栏 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="filter-bar">
+        <input type="text" class="form-input flex-1" x-model="keyword" placeholder="搜索客户/编号..." @input="search()">
+        <div class="radio-card-group">
+          <label class="radio-card" :class="{ active: statusFilter === '' }">
+            <input type="radio" name="statusFilter" value="" x-model="statusFilter" @change="loadList()">
+            <div class="radio-card-content"><i data-lucide="layers"></i><span>全部</span></div>
+          </label>
+          <label class="radio-card" :class="{ active: statusFilter === 'draft' }">
+            <input type="radio" name="statusFilter" value="draft" x-model="statusFilter" @change="loadList()">
+            <div class="radio-card-content"><i data-lucide="file-edit"></i><span>草稿</span></div>
+          </label>
+          <label class="radio-card" :class="{ active: statusFilter === 'pending' }">
+            <input type="radio" name="statusFilter" value="pending" x-model="statusFilter" @change="loadList()">
+            <div class="radio-card-content"><i data-lucide="clock"></i><span>待审核</span></div>
+          </label>
+          <label class="radio-card" :class="{ active: statusFilter === 'approved' }">
+            <input type="radio" name="statusFilter" value="approved" x-model="statusFilter" @change="loadList()">
+            <div class="radio-card-content"><i data-lucide="check-circle"></i><span>已通过</span></div>
+          </label>
+          <label class="radio-card" :class="{ active: statusFilter === 'rejected' }">
+            <input type="radio" name="statusFilter" value="rejected" x-model="statusFilter" @change="loadList()">
+            <div class="radio-card-content"><i data-lucide="x-circle"></i><span>已驳回</span></div>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 报价单表格 -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-title">
+        <i data-lucide="list"></i>
+        <div class="card-title">报价单列表</div>
+      </div>
+      <div class="card-header-actions">
+        <span class="badge badge-brand" x-text="list.length + ' 条'"></span>
+      </div>
+    </div>
+    <div class="data-table">
+      <table>
+        <thead>
+          <tr>
+            <th>编号</th>
+            <th>客户</th>
+            <th>产品</th>
+            <th>金额</th>
+            <th>状态</th>
+            <th>时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="(q, qIdx) in list" :key="q.id || qIdx">
+            <tr>
+              <td x-text="q.code || q.quote_no || ('#' + q.id)"></td>
+              <td x-text="q.customer || q.client || '-'"></td>
+              <td x-text="q.product || q.product_name || '-'"></td>
+              <td x-text="formatMoney(q.total_price || q.amount || q.price)"></td>
+              <td><span class="tag" :class="statusTag(q.status)" x-text="statusLabel(q.status)"></span></td>
+              <td x-text="formatTime(q.created_at || q.date)"></td>
+              <td>
+                <div class="table-actions">
+                  <button class="btn btn-icon btn-sm" @click="viewDetail(q)" title="详情"><i data-lucide="eye"></i></button>
+                  <button class="btn btn-icon btn-sm" @click="editItem(q)" title="编辑"><i data-lucide="edit-2"></i></button>
+                  <button class="btn btn-icon btn-sm" @click="deleteItem(q)" title="删除"><i data-lucide="trash-2"></i></button>
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <div class="empty-state" x-show="list.length === 0">
+        <i data-lucide="receipt" class="empty-state-icon"></i>
+        <div class="empty-state-title">暂无报价单</div>
+        <div class="empty-state-desc">点击"新建报价"创建</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 详情/编辑 Drawer -->
+  <div class="drawer-overlay" x-show="drawerOpen" @click="drawerOpen = false" x-cloak></div>
+  <div class="drawer" x-show="drawerOpen" x-cloak :class="{ open: drawerOpen }">
+    <div class="drawer-header">
+      <div class="drawer-title" x-text="editing ? '编辑报价单' : '报价单详情'"></div>
+      <button class="btn btn-icon" @click="drawerOpen = false"><i data-lucide="x"></i></button>
+    </div>
+    <div class="drawer-body">
+      <template x-if="selected">
+        <div>
+          <!-- 相似历史报价（Drawer 顶部卡片条，点击一键复制参数） -->
+          <div class="detail-section" x-show="similarQuotes.length > 0" x-cloak>
+            <div class="detail-section-title">相似历史报价（点击一键复制参数）</div>
+            <div class="option-cards">
+              <template x-for="(sq, sqIdx) in similarQuotes" :key="sq.id || sqIdx">
+                <div class="option-card" @click="applySimilarQuote(sq)">
+                  <i data-lucide="history"></i>
+                  <div class="option-card-body">
+                    <div class="option-card-label" x-text="(sq.customer || sq.client || '-') + ' · ' + (sq.product || sq.product_name || '-')"></div>
+                    <div class="option-card-desc">
+                      <span x-text="formatMoney(sq.total_price || sq.amount || sq.price)"></span>
+                      <span x-text="' · ' + formatTime(sq.created_at || sq.date)"></span>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 场景模板栏：一键填入材料+料厚+重量+数量+复杂度 -->
+          <div class="detail-section" x-show="editing" x-cloak>
+            <div class="detail-section-title">场景模板（一键填入典型参数）</div>
+            <div class="scene-bar">
+              <template x-for="sc in scenes" :key="sc.key">
+                <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+                  <div class="scene-card-header">
+                    <i :data-lucide="sc.icon"></i>
+                    <div class="scene-card-name" x-text="sc.label"></div>
+                  </div>
+                  <div class="scene-card-desc" x-text="sc.desc"></div>
+                </div>
+              </template>
+            </div>
+          </div>
+
+          <!-- 基础信息 -->
+          <div class="detail-section">
+            <div class="detail-section-title">基础信息</div>
+            <div class="form-row">
+              <label class="form-label">客户名称<span class="required">*</span></label>
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="selected.customer" :disabled="!editing">
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">产品名称<span class="required">*</span></label>
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="selected.product" :disabled="!editing">
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">数量</label>
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="selected.quantity" :disabled="!editing">
+              </div>
+            </div>
+          </div>
+
+          <!-- 计算参数 -->
+          <div class="detail-section">
+            <div class="detail-section-title">计算参数</div>
+            <!-- 材料卡片选择(替代纯手输,联动回填强度) -->
+            <div class="form-row">
+              <label class="form-label">材料</label>
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="materialKeyword"
+                       :disabled="!editing"
+                       placeholder="搜索材料名称/分类..."
+                       @input="onMaterialKeywordChange()">
+                <div class="linked-hint" x-show="materialLinked" x-cloak>
+                  <i data-lucide="link"></i><span>已按材料自动填入强度</span>
+                </div>
+                <div class="material-picker" x-show="editing && filteredMaterials.length > 0">
+                  <template x-for="(m, idx) in filteredMaterials" :key="m.uid || m.id + '_' + (m.name || m.code) || idx">
+                    <div class="material-card" :class="{ active: selected.material === (m.name || m.code) }" @click="editing && pickMaterial(m)">
+                      <div class="material-card-name" x-text="m.name || m.code"></div>
+                      <div class="material-card-meta">
+                        <span class="tag" x-show="m.category" x-text="m.category"></span>
+                        <span x-show="m.hardness" x-text="m.hardness ? 'HRC ' + m.hardness : ''"></span>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <!-- 料厚 + 快选 chips -->
+            <div class="form-row field-with-quickpick">
+              <label class="form-label">料厚(mm)</label>
+              <div class="form-control">
+                <input type="text" class="form-input" x-model="selected.thickness" :disabled="!editing" placeholder="1.0">
+              </div>
+              <div class="quick-chips" x-show="editing">
+                <template x-for="qv in thicknessChips" :key="qv">
+                  <span class="chip" :class="{ active: String(selected.thickness) === String(qv) }"
+                        @click="pickThickness(qv)" x-text="qv"></span>
+                </template>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">重量(kg)</label>
+              <div class="form-control input-with-action">
+                <input type="text" class="form-input" x-model="selected.weight" :disabled="!editing">
+                <button class="btn btn-secondary" @click="calcWeight()" x-show="editing" :disabled="calcLoading">计算重量</button>
+              </div>
+            </div>
+            <!-- 复杂度卡片选择（不用 input） -->
+            <div class="form-row">
+              <label class="form-label">复杂度</label>
+              <div class="form-control">
+                <div class="option-cards">
+                  <template x-for="opt in complexityOptions" :key="opt.value">
+                    <div class="option-card" :class="{ active: selected.complexity === opt.value }" @click="editing && pickComplexity(opt.value)">
+                      <i :data-lucide="opt.icon"></i>
+                      <div class="option-card-body">
+                        <div class="option-card-label" x-text="opt.label"></div>
+                        <div class="option-card-desc" x-text="opt.desc"></div>
+                      </div>
+                    </div>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">材料费(元)</label>
+              <div class="form-control input-with-action">
+                <input type="text" class="form-input" x-model="selected.material_cost" :disabled="!editing">
+                <button class="btn btn-secondary" @click="calcMaterialCost()" x-show="editing" :disabled="calcLoading">计算</button>
+              </div>
+            </div>
+            <div class="form-row">
+              <label class="form-label">总价(元)</label>
+              <div class="form-control input-with-action">
+                <input type="text" class="form-input" x-model="selected.total_price" :disabled="!editing">
+                <button class="btn btn-secondary" @click="calcPrice()" x-show="editing" :disabled="calcLoading">计算报价</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 智能成本测算：调用 /api/smart/auto-cost 显示成本明细 -->
+          <div class="detail-section" x-show="editing" x-cloak>
+            <div class="detail-section-title">智能成本测算</div>
+            <div class="form-row">
+              <label class="form-label">一键测算</label>
+              <div class="form-control">
+                <button class="btn btn-secondary" @click="autoCost()" :disabled="costLoading">
+                  <i data-lucide="calculator"></i>
+                  <span x-text="costLoading ? '测算中...' : '自动测算成本'"></span>
+                </button>
+              </div>
+            </div>
+            <template x-if="costDetail">
+              <div>
+                <div class="option-cards" style="margin-top: 8px;">
+                  <div class="option-card">
+                    <i data-lucide="package"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label">材料费</div>
+                      <div class="option-card-desc" x-text="formatMoney(costDetail.breakdown && costDetail.breakdown.material_cost)"></div>
+                    </div>
+                  </div>
+                  <div class="option-card">
+                    <i data-lucide="wrench"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label">加工费</div>
+                      <div class="option-card-desc" x-text="formatMoney(costDetail.breakdown && costDetail.breakdown.process_fee)"></div>
+                    </div>
+                  </div>
+                  <div class="option-card">
+                    <i data-lucide="layers"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label">模具摊销</div>
+                      <div class="option-card-desc" x-text="formatMoney(costDetail.breakdown && costDetail.breakdown.mold_amortize)"></div>
+                    </div>
+                  </div>
+                  <div class="option-card">
+                    <i data-lucide="trending-up"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label">管理利润</div>
+                      <div class="option-card-desc" x-text="formatMoney(costDetail.breakdown && costDetail.breakdown.mgmt_profit)"></div>
+                    </div>
+                  </div>
+                  <div class="option-card">
+                    <i data-lucide="tag"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label">单价</div>
+                      <div class="option-card-desc" x-text="formatMoney(costDetail.unit_cost)"></div>
+                    </div>
+                  </div>
+                  <div class="option-card active">
+                    <i data-lucide="receipt"></i>
+                    <div class="option-card-body">
+                      <div class="option-card-label">总价</div>
+                      <div class="option-card-desc" x-text="formatMoney(costDetail.total_cost)"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="option-card-desc" x-show="costDetail.hint" x-text="costDetail.hint" style="margin-top: 8px; padding: 0 4px;"></div>
+              </div>
+            </template>
+          </div>
+
+          <!-- 审核流程 -->
+          <div class="detail-section">
+            <div class="detail-section-title">审核流程</div>
+            <div class="status-flow">
+              <span class="tag" :class="statusTag(selected.status)" x-text="statusLabel(selected.status)"></span>
+              <button class="btn btn-secondary btn-sm" @click="submitReview()"
+                      x-show="selected.status === 'draft' || selected.status === 'editing'" x-cloak>提交审核</button>
+              <div class="input-with-action"
+                   x-show="selected.status === 'pending' || selected.status === 'reviewing'" x-cloak>
+                <button class="btn btn-primary btn-sm" @click="approve()">通过</button>
+                <button class="btn btn-secondary btn-sm" @click="reject()">驳回</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 模板 -->
+          <div class="detail-section">
+            <div class="detail-section-title">模板</div>
+            <div class="form-row">
+              <label class="form-label">套用模板</label>
+              <div class="form-control input-with-action">
+                <select class="form-select flex-1" x-model="selected.template_id" :disabled="!editing">
+                  <option value="">不套用</option>
+                  <template x-for="(t, tIdx) in templates" :key="t.id || tIdx">
+                    <option :value="t.id" x-text="t.name || t.title"></option>
+                  </template>
+                </select>
+                <button class="btn btn-secondary" @click="saveAsTemplate()" x-show="editing">存为模板</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 操作栏：[取消][AI 估价建议][保存] -->
+          <div class="bottom-action-bar" x-show="editing">
+            <div class="action-bar-info"><i data-lucide="edit-3"></i> 编辑模式</div>
+            <div class="action-bar-spacer"></div>
+            <button class="btn btn-secondary" @click="editing = false">取消</button>
+            <button class="btn btn-secondary" @click="openAISuggest()">
+              <i data-lucide="sparkles"></i>AI 估价建议
+            </button>
+            <button class="btn btn-primary" @click="save()">
+              <i data-lucide="save"></i>保存
+            </button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+</section>
