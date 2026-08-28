@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 750">
+<defs>
+<style>
+.title { font-family: "Microsoft YaHei", sans-serif; font-size: 18px; font-weight: bold; fill: #1a1a1a; }
+.subtitle { font-family: "Microsoft YaHei", sans-serif; font-size: 12px; fill: #666; }
+.view-title { font-family: "Microsoft YaHei", sans-serif; font-size: 13px; font-weight: bold; fill: #1565c0; }
+.dim-text { font-family: Consolas, monospace; font-size: 10px; fill: #d32f2f; }
+.dim-line { stroke: #d32f2f; stroke-width: 0.8; fill: none; }
+.part-outline { stroke: #1565c0; stroke-width: 1.5; fill: none; }
+.section-line { stroke: #1565c0; stroke-width: 1; stroke-dasharray: 4,3; fill: none; }
+.hatch { fill: url(#hatch-110); }
+.insulation { fill: #f44336; fill-opacity: 0.25; stroke: #c62828; stroke-width: 1.2; stroke-dasharray: 5,3; }
+.table-border { stroke: #999; stroke-width: 0.8; fill: none; }
+.table-header { fill: #e3f2fd; }
+.table-text { font-family: "Microsoft YaHei", sans-serif; font-size: 10px; fill: #333; }
+.tolerance-text { font-family: Consolas, monospace; font-size: 9px; fill: #d32f2f; }
+.gd-tolerance { font-family: Consolas, monospace; font-size: 9px; fill: #1a1a1a; }
+.tech-note { font-family: "Microsoft YaHei", sans-serif; font-size: 10px; fill: #333; }
+.tech-note-title { font-family: "Microsoft YaHei", sans-serif; font-size: 11px; font-weight: bold; fill: #1a1a1a; }
+.center-line { stroke: #0d47a1; stroke-width: 0.8; stroke-dasharray: 6,3; fill: none; }
+.hidden-line { stroke: #999; stroke-width: 0.8; stroke-dasharray: 3,2; fill: none; }
+.surface-roughness { font-family: Consolas, monospace; font-size: 9px; fill: #333; }
+</style>
+<pattern id="hatch-110" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+<line x1="0" y1="0" x2="0" y2="5" stroke="#90caf9" stroke-width="1.2"/>
+</pattern>
+</defs>
+<rect width="900" height="750" fill="white"/>
+<rect x="0" y="0" width="900" height="45" fill="#f5f5f5" stroke="#ddd" stroke-width="0.5"/>
+<text x="450" y="20" text-anchor="middle" class="title">110系列 公端零件图</text>
+<text x="450" y="37" text-anchor="middle" class="subtitle">微电流信号与传感器 · 磷铜镀锡 · 精密高速冲压件</text>
+<text x="180" y="135" class="view-title">主视图</text>
+<g id="main-view">
+<path class="part-outline" d="M 180 124.8 L 268.2 124.8 L 280.8 121.8 L 293.4 121.8 L 293.4 120.8 L 331.2 120.8 L 343.8 112.2 L 432 112.2 L 432 187.8 L 343.8 187.8 L 331.2 179.2 L 293.4 179.2 L 293.4 178.2 L 280.8 178.2 L 268.2 175.2 L 180 175.2 Z"/>
+<path class="part-outline" d="M 180 124.8 L 175 129.8 L 175 170.2 L 180 175.2"/>
+<path class="part-outline" d="M 243 124.8 q 2 -3.6 4 0"/>
+<path class="part-outline" d="M 243 175.2 q 2 3.6 4 0"/>
+<rect x="343.8" y="116.2" width="75.6" height="67.6" class="hatch"/>
+<rect class="insulation" x="336.24" y="113.8" width="100.8" height="72.4" rx="3"/>
+<line class="center-line" x1="165" y1="150" x2="447" y2="150"/>
+<line class="dim-line" x1="180" y1="205.2" x2="432" y2="205.2"/>
+<line class="dim-line" x1="180" y1="202.2" x2="180" y2="208.2"/>
+<line class="dim-line" x1="432" y1="202.2" x2="432" y2="208.2"/>
+<text x="306" y="200.2" text-anchor="middle" class="dim-text">14.0</text>
+<line class="dim-line" x1="180" y1="230.2" x2="268.2" y2="230.2"/>
+<line class="dim-line" x1="180" y1="227.2" x2="180" y2="233.2"/>
+<line class="dim-line" x1="268.2" y1="227.2" x2="268.2" y2="233.2"/>
+<text x="224.1" y="225.2" text-anchor="middle" class="dim-text">插片长 4.9</text>
+<line class="dim-line" x1="343.8" y1="230.2" x2="432" y2="230.2"/>
+<line class="dim-line" x1="343.8" y1="227.2" x2="343.8" y2="233.2"/>
+<line class="dim-line" x1="432" y1="227.2" x2="432" y2="233.2"/>
+<text x="387.9" y="225.2" text-anchor="middle" class="dim-text">压接区 4.9</text>
+<line class="dim-line" x1="135" y1="124.8" x2="135" y2="175.2"/>
+<line class="dim-line" x1="132" y1="124.8" x2="138" y2="124.8"/>
+<line class="dim-line" x1="132" y1="175.2" x2="138" y2="175.2"/>
+<text x="127" y="150" text-anchor="end" class="dim-text" transform="rotate(-90 150 135)">2.8</text>
+<line class="dim-line" x1="110" y1="112.2" x2="110" y2="187.8"/>
+<line class="dim-line" x1="107" y1="112.2" x2="113" y2="112.2"/>
+<line class="dim-line" x1="107" y1="187.8" x2="113" y2="187.8"/>
+<text x="102" y="150" text-anchor="end" class="dim-text" transform="rotate(-90 150 110)">压接宽 4.2</text>
+<path d="M 230.4 104.8 L 235.4 96.8 L 240.4 104.8" stroke="#333" stroke-width="1" fill="none"/>
+<text x="235.4" y="94.8" text-anchor="middle" class="surface-roughness">Ra1.6</text>
+<line class="section-line" x1="255.6" y1="79.8" x2="255.6" y2="99.8"/>
+<text x="263.6" y="89.8" class="view-title" style="font-size:11px;">A-A</text>
+</g>
+<text x="180" y="315" class="view-title">俯视图</text>
+<g id="top-view">
+<rect class="part-outline" x="180" y="327.3" width="252" height="5.4" rx="1"/>
+<line class="hidden-line" x1="177" y1="325.3" x2="180" y2="327.3"/>
+<line class="hidden-line" x1="177" y1="334.7" x2="180" y2="332.7"/>
+<line class="center-line" x1="170" y1="330" x2="442" y2="330"/>
+<line class="dim-line" x1="140" y1="327.3" x2="140" y2="332.7"/>
+<line class="dim-line" x1="137" y1="327.3" x2="143" y2="327.3"/>
+<line class="dim-line" x1="137" y1="332.7" x2="143" y2="332.7"/>
+<text x="132" y="330" text-anchor="end" class="dim-text" transform="rotate(-90 330 140)">t=0.30</text>
+</g>
+<text x="522" y="135" class="view-title">右视图</text>
+<g id="right-view">
+<rect class="part-outline" x="549.3" y="124.8" width="5.4" height="50.4" rx="0.5"/>
+<path class="part-outline" d="M 547.3 127.8 L 549.3 124.8 L 549.3 127.8"/>
+<line class="center-line" x1="552" y1="114.8" x2="552" y2="185.2"/>
+</g>
+<text x="607" y="140" class="view-title">A-A 剖视</text>
+<g id="section-a-a">
+<rect x="606.8" y="167.3" width="50.4" height="5.4" class="hatch" stroke="#1565c0" stroke-width="1.5"/>
+<line class="dim-line" x1="606.8" y1="192.7" x2="657.2" y2="192.7"/>
+<line class="dim-line" x1="606.8" y1="189.7" x2="606.8" y2="195.7"/>
+<line class="dim-line" x1="657.2" y1="189.7" x2="657.2" y2="195.7"/>
+<text x="632" y="187.7" text-anchor="middle" class="dim-text">2.8</text>
+<line class="dim-line" x1="677.2" y1="167.3" x2="677.2" y2="172.7"/>
+<line class="dim-line" x1="674.2" y1="167.3" x2="680.2" y2="167.3"/>
+<line class="dim-line" x1="674.2" y1="172.7" x2="680.2" y2="172.7"/>
+<text x="669.2" y="170" text-anchor="end" class="dim-text" transform="rotate(-90 170 677.2)">0.30</text>
+</g>
+<rect x="40" y="470" width="71.4286" height="20" class="table-border table-header"/>
+<text x="75.7143" y="483" text-anchor="middle" class="table-text" style="font-weight:bold;">序号</text>
+<rect x="111.429" y="470" width="71.4286" height="20" class="table-border table-header"/>
+<text x="147.143" y="483" text-anchor="middle" class="table-text" style="font-weight:bold;">尺寸名称</text>
+<rect x="182.857" y="470" width="71.4286" height="20" class="table-border table-header"/>
+<text x="218.571" y="483" text-anchor="middle" class="table-text" style="font-weight:bold;">公称尺寸</text>
+<rect x="254.286" y="470" width="71.4286" height="20" class="table-border table-header"/>
+<text x="290" y="483" text-anchor="middle" class="table-text" style="font-weight:bold;">上偏差</text>
+<rect x="325.714" y="470" width="71.4286" height="20" class="table-border table-header"/>
+<text x="361.429" y="483" text-anchor="middle" class="table-text" style="font-weight:bold;">下偏差</text>
+<rect x="397.143" y="470" width="71.4286" height="20" class="table-border table-header"/>
+<text x="432.857" y="483" text-anchor="middle" class="table-text" style="font-weight:bold;">公差</text>
+<rect x="468.571" y="470" width="71.4286" height="20" class="table-border table-header"/>
+<text x="504.286" y="483" text-anchor="middle" class="table-text" style="font-weight:bold;">检验工具</text>
+<rect x="40" y="490" width="71.4286" height="20" class="table-border "/>
+<text x="75.7143" y="503" text-anchor="middle" class="table-text" >1</text>
+<rect x="111.429" y="490" width="71.4286" height="20" class="table-border "/>
+<text x="147.143" y="503" text-anchor="middle" class="table-text" >插片宽度B</text>
+<rect x="182.857" y="490" width="71.4286" height="20" class="table-border "/>
+<text x="218.571" y="503" text-anchor="middle" class="table-text" >2.8 mm</text>
+<rect x="254.286" y="490" width="71.4286" height="20" class="table-border "/>
+<text x="290" y="503" text-anchor="middle" class="table-text" >+0.05</text>
+<rect x="325.714" y="490" width="71.4286" height="20" class="table-border "/>
+<text x="361.429" y="503" text-anchor="middle" class="table-text" >-0.03</text>
+<rect x="397.143" y="490" width="71.4286" height="20" class="table-border "/>
+<text x="432.857" y="503" text-anchor="middle" class="table-text" >0.08</text>
+<rect x="468.571" y="490" width="71.4286" height="20" class="table-border "/>
+<text x="504.286" y="503" text-anchor="middle" class="table-text" >千分尺</text>
+<rect x="40" y="510" width="71.4286" height="20" class="table-border "/>
+<text x="75.7143" y="523" text-anchor="middle" class="table-text" >2</text>
+<rect x="111.429" y="510" width="71.4286" height="20" class="table-border "/>
+<text x="147.143" y="523" text-anchor="middle" class="table-text" >料厚t</text>
+<rect x="182.857" y="510" width="71.4286" height="20" class="table-border "/>
+<text x="218.571" y="523" text-anchor="middle" class="table-text" >0.30 mm</text>
+<rect x="254.286" y="510" width="71.4286" height="20" class="table-border "/>
+<text x="290" y="523" text-anchor="middle" class="table-text" >+0.02</text>
+<rect x="325.714" y="510" width="71.4286" height="20" class="table-border "/>
+<text x="361.429" y="523" text-anchor="middle" class="table-text" >-0.02</text>
+<rect x="397.143" y="510" width="71.4286" height="20" class="table-border "/>
+<text x="432.857" y="523" text-anchor="middle" class="table-text" >0.04</text>
+<rect x="468.571" y="510" width="71.4286" height="20" class="table-border "/>
+<text x="504.286" y="523" text-anchor="middle" class="table-text" >千分尺</text>
+<rect x="40" y="530" width="71.4286" height="20" class="table-border "/>
+<text x="75.7143" y="543" text-anchor="middle" class="table-text" >3</text>
+<rect x="111.429" y="530" width="71.4286" height="20" class="table-border "/>
+<text x="147.143" y="543" text-anchor="middle" class="table-text" >总长度L</text>
+<rect x="182.857" y="530" width="71.4286" height="20" class="table-border "/>
+<text x="218.571" y="543" text-anchor="middle" class="table-text" >14.0 mm</text>
+<rect x="254.286" y="530" width="71.4286" height="20" class="table-border "/>
+<text x="290" y="543" text-anchor="middle" class="table-text" >+0.15</text>
+<rect x="325.714" y="530" width="71.4286" height="20" class="table-border "/>
+<text x="361.429" y="543" text-anchor="middle" class="table-text" >-0.10</text>
+<rect x="397.143" y="530" width="71.4286" height="20" class="table-border "/>
+<text x="432.857" y="543" text-anchor="middle" class="table-text" >0.25</text>
+<rect x="468.571" y="530" width="71.4286" height="20" class="table-border "/>
+<text x="504.286" y="543" text-anchor="middle" class="table-text" >游标卡尺</text>
+<rect x="40" y="550" width="71.4286" height="20" class="table-border "/>
+<text x="75.7143" y="563" text-anchor="middle" class="table-text" >4</text>
+<rect x="111.429" y="550" width="71.4286" height="20" class="table-border "/>
+<text x="147.143" y="563" text-anchor="middle" class="table-text" >插片长度</text>
+<rect x="182.857" y="550" width="71.4286" height="20" class="table-border "/>
+<text x="218.571" y="563" text-anchor="middle" class="table-text" >4.9 mm</text>
+<rect x="254.286" y="550" width="71.4286" height="20" class="table-border "/>
+<text x="290" y="563" text-anchor="middle" class="table-text" >+0.10</text>
+<rect x="325.714" y="550" width="71.4286" height="20" class="table-border "/>
+<text x="361.429" y="563" text-anchor="middle" class="table-text" >-0.10</text>
+<rect x="397.143" y="550" width="71.4286" height="20" class="table-border "/>
+<text x="432.857" y="563" text-anchor="middle" class="table-text" >0.20</text>
+<rect x="468.571" y="550" width="71.4286" height="20" class="table-border "/>
+<text x="504.286" y="563" text-anchor="middle" class="table-text" >投影仪</text>
+<rect x="40" y="570" width="71.4286" height="20" class="table-border "/>
+<text x="75.7143" y="583" text-anchor="middle" class="table-text" >5</text>
+<rect x="111.429" y="570" width="71.4286" height="20" class="table-border "/>
+<text x="147.143" y="583" text-anchor="middle" class="table-text" >锁扣凸台高度</text>
+<rect x="182.857" y="570" width="71.4286" height="20" class="table-border "/>
+<text x="218.571" y="583" text-anchor="middle" class="table-text" >0.2 mm</text>
+<rect x="254.286" y="570" width="71.4286" height="20" class="table-border "/>
+<text x="290" y="583" text-anchor="middle" class="table-text" >+0.05</text>
+<rect x="325.714" y="570" width="71.4286" height="20" class="table-border "/>
+<text x="361.429" y="583" text-anchor="middle" class="table-text" >-0.03</text>
+<rect x="397.143" y="570" width="71.4286" height="20" class="table-border "/>
+<text x="432.857" y="583" text-anchor="middle" class="table-text" >0.08</text>
+<rect x="468.571" y="570" width="71.4286" height="20" class="table-border "/>
+<text x="504.286" y="583" text-anchor="middle" class="table-text" >投影仪</text>
+<rect x="40" y="590" width="71.4286" height="20" class="table-border "/>
+<text x="75.7143" y="603" text-anchor="middle" class="table-text" >6</text>
+<rect x="111.429" y="590" width="71.4286" height="20" class="table-border "/>
+<text x="147.143" y="603" text-anchor="middle" class="table-text" >锁扣位置</text>
+<rect x="182.857" y="590" width="71.4286" height="20" class="table-border "/>
+<text x="218.571" y="603" text-anchor="middle" class="table-text" >3.5 mm</text>
+<rect x="254.286" y="590" width="71.4286" height="20" class="table-border "/>
+<text x="290" y="603" text-anchor="middle" class="table-text" >+0.10</text>
+<rect x="325.714" y="590" width="71.4286" height="20" class="table-border "/>
+<text x="361.429" y="603" text-anchor="middle" class="table-text" >-0.10</text>
+<rect x="397.143" y="590" width="71.4286" height="20" class="table-border "/>
+<text x="432.857" y="603" text-anchor="middle" class="table-text" >0.20</text>
+<rect x="468.571" y="590" width="71.4286" height="20" class="table-border "/>
+<text x="504.286" y="603" text-anchor="middle" class="table-text" >投影仪</text>
+<rect x="40" y="610" width="71.4286" height="20" class="table-border "/>
+<text x="75.7143" y="623" text-anchor="middle" class="table-text" >7</text>
+<rect x="111.429" y="610" width="71.4286" height="20" class="table-border "/>
+<text x="147.143" y="623" text-anchor="middle" class="table-text" >头部倒角</text>
+<rect x="182.857" y="610" width="71.4286" height="20" class="table-border "/>
+<text x="218.571" y="623" text-anchor="middle" class="table-text" >C0.3</text>
+<rect x="254.286" y="610" width="71.4286" height="20" class="table-border "/>
+<text x="290" y="623" text-anchor="middle" class="table-text" >+0.15</text>
+<rect x="325.714" y="610" width="71.4286" height="20" class="table-border "/>
+<text x="361.429" y="623" text-anchor="middle" class="table-text" >-0.15</text>
+<rect x="397.143" y="610" width="71.4286" height="20" class="table-border "/>
+<text x="432.857" y="623" text-anchor="middle" class="table-text" >0.30</text>
+<rect x="468.571" y="610" width="71.4286" height="20" class="table-border "/>
+<text x="504.286" y="623" text-anchor="middle" class="table-text" >投影仪</text>
+<text x="570" y="470" class="tech-note-title">技术要求</text>
+<text x="570" y="490" class="tech-note">1. 材料: 磷铜镀锡</text>
+<text x="570" y="508" class="tech-note">2. 表面处理: 镀锡/镀银 厚度3~5μm</text>
+<text x="570" y="526" class="tech-note">3. 表面粗糙度: Ra≤1.6μm（接触区）</text>
+<text x="570" y="544" class="tech-note">4. 毛刺高度: ≤0.03mm</text>
+<text x="570" y="562" class="tech-note">5. 平面度: ≤0.05mm/10mm</text>
+<text x="570" y="580" class="tech-note">6. 无裂纹、无变形、无锈蚀</text>
+<text x="570" y="598" class="tech-note">7. 额定电流: 3A</text>
+<text x="570" y="616" class="tech-note">8. 工作温度: -40℃~+105℃</text>
+<text x="570" y="634" class="tech-note">9. 插拔寿命: ≥5000次</text>
+<text x="570" y="652" class="tech-note">10. 阻燃等级: UL94 V-0</text>
+<rect x="600" y="620" width="280" height="100" class="table-border"/>
+<line x1="600" y1="640" x2="880" y2="640" class="table-border"/>
+<line x1="600" y1="660" x2="880" y2="660" class="table-border"/>
+<line x1="600" y1="680" x2="880" y2="680" class="table-border"/>
+<line x1="600" y1="700" x2="880" y2="700" class="table-border"/>
+<line x1="642" y1="620" x2="642" y2="720" class="table-border"/>
+<line x1="782" y1="620" x2="782" y2="720" class="table-border"/>
+<text x="621" y="633" text-anchor="middle" class="table-text" style="font-weight:bold;">图名</text>
+<text x="712" y="634" text-anchor="middle" class="table-text" style="font-weight:bold;font-size:12px;">110公端零件图</text>
+<text x="831" y="633" text-anchor="middle" class="table-text" style="font-weight:bold;">比例</text>
+<text x="831" y="653" text-anchor="middle" class="table-text">2:1</text>
+<text x="621" y="653" text-anchor="middle" class="table-text" style="font-weight:bold;">材料</text>
+<text x="712" y="653" text-anchor="middle" class="table-text">磷铜镀锡</text>
+<text x="621" y="673" text-anchor="middle" class="table-text" style="font-weight:bold;">设计</text>
+<text x="712" y="673" text-anchor="middle" class="table-text">端子设计部</text>
+<text x="831" y="673" text-anchor="middle" class="table-text" style="font-weight:bold;">审核</text>
+<text x="621" y="693" text-anchor="middle" class="table-text" style="font-weight:bold;">图号</text>
+<text x="712" y="693" text-anchor="middle" class="table-text">TS-110-M-001</text>
+<text x="831" y="693" text-anchor="middle" class="table-text" style="font-weight:bold;">日期</text>
+<text x="831" y="713" text-anchor="middle" class="table-text">2026-07-26</text>
+<text x="621" y="713" text-anchor="middle" class="table-text" style="font-weight:bold;">版本</text>
+<text x="712" y="713" text-anchor="middle" class="table-text">V1.0</text>
+<rect x="15" y="15" width="870" height="720" fill="none" stroke="#333" stroke-width="1"/>
+<rect x="15" y="15" width="870" height="20" fill="#f0f0f0" stroke="#333" stroke-width="0.5"/>
+<text x="25" y="29" class="table-text" style="font-weight:bold;">端子设计图纸 · 共10套 · 第1张</text>
+<text x="875" y="29" text-anchor="end" class="table-text">比例 2:1</text>
+</svg>
