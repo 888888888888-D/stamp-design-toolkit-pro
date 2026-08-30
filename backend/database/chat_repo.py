@@ -39,13 +39,25 @@ class ChatRepoMixin:
         )
         return [dict(row) for row in cursor.fetchall()]
 
-    def clear_chat_history(self, session_id: str = None) -> int:
+    def clear_chat_history(self, session_id: str) -> int:
+        """删除指定会话的聊天记录。
+
+        安全设计：session_id 必填——防止调用方意外传 None 时
+        触发全表删除（清空全部请显式调用 clear_all_chat_history）。
+        """
+        if not session_id:
+            return 0
         conn = self._get_connection()
         cursor = conn.cursor()
-        if session_id:
-            cursor.execute("DELETE FROM chat_messages WHERE session_id = ?", (session_id,))
-        else:
-            cursor.execute("DELETE FROM chat_messages")
+        cursor.execute("DELETE FROM chat_messages WHERE session_id = ?", (session_id,))
+        conn.commit()
+        return cursor.rowcount
+
+    def clear_all_chat_history(self) -> int:
+        """清空全部聊天记录（危险操作，需调用方显式调用）。"""
+        conn = self._get_connection()
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM chat_messages")
         conn.commit()
         return cursor.rowcount
 

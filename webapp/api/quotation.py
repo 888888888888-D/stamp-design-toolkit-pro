@@ -6,10 +6,11 @@
 from __future__ import annotations
 
 import logging
+
 from flask import Blueprint, request
 
-from webapp.response import ok, fail, normalize, parse_int_arg
 from webapp.api_doc import api_doc
+from webapp.response import fail, normalize, ok, parse_int_arg
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("quotation", __name__)
@@ -34,7 +35,7 @@ def calculate():
     params = data.get("params", data)
     try:
         return normalize(_service().calculate_price(params))
-    except Exception as e:
+    except Exception:
         logger.exception("报价计算失败")
         return fail("报价计算失败", 500)
 
@@ -50,7 +51,7 @@ def weight():
     params = data.get("params", data)
     try:
         return ok({"weight": _service().calculate_weight(params)})
-    except Exception as e:
+    except Exception:
         logger.exception("重量计算失败")
         return fail("重量计算失败", 500)
 
@@ -66,7 +67,7 @@ def material_cost():
     params = data.get("params", data)
     try:
         return ok({"cost": _service().calculate_material_cost(params)})
-    except Exception as e:
+    except Exception:
         logger.exception("材料费计算失败")
         return fail("材料费计算失败", 500)
 
@@ -98,7 +99,7 @@ def list_quotations():
     status = request.args.get("status", "")
     try:
         return ok(_service().get_quotations(limit=limit, status=status))
-    except Exception as e:
+    except Exception:
         logger.exception("获取报价单列表失败")
         return fail("获取报价单列表失败", 500)
 
@@ -125,7 +126,7 @@ def get_one(qid: int):
         if data is None:
             return fail("报价单不存在", 404)
         return ok(data)
-    except Exception as e:
+    except Exception:
         logger.exception("获取报价单失败")
         return fail("获取报价单失败", 500)
 
@@ -144,7 +145,7 @@ def create():
         if new_id is None:
             return fail("创建报价单失败")
         return ok({"id": new_id})
-    except Exception as e:
+    except Exception:
         logger.exception("创建报价单失败")
         return fail("创建报价单失败", 500)
 
@@ -165,7 +166,7 @@ def update(qid: int):
     data = request.get_json(silent=True) or {}
     try:
         return ok({"ok": _service().update_quotation(qid, data)})
-    except Exception as e:
+    except Exception:
         logger.exception("更新报价单失败")
         return fail("更新报价单失败", 500)
 
@@ -185,7 +186,7 @@ def update(qid: int):
 def delete(qid: int):
     try:
         return ok({"ok": _service().delete_quotation(qid)})
-    except Exception as e:
+    except Exception:
         logger.exception("删除报价单失败")
         return fail("删除报价单失败", 500)
 
@@ -208,7 +209,7 @@ def delete(qid: int):
 def submit(qid: int):
     try:
         return ok({"ok": _service().submit_for_review(qid)})
-    except Exception as e:
+    except Exception:
         logger.exception("提交审核失败")
         return fail("提交审核失败", 500)
 
@@ -228,7 +229,7 @@ def submit(qid: int):
 def approve(qid: int):
     try:
         return ok({"ok": _service().approve_quotation(qid)})
-    except Exception as e:
+    except Exception:
         logger.exception("审核通过失败")
         return fail("审核通过失败", 500)
 
@@ -250,7 +251,7 @@ def reject(qid: int):
     reason = data.get("reason", "")
     try:
         return ok({"ok": _service().reject_quotation(qid, reason)})
-    except Exception as e:
+    except Exception:
         logger.exception("驳回失败")
         return fail("驳回失败", 500)
 
@@ -267,7 +268,7 @@ def reject(qid: int):
 def list_templates():
     try:
         return ok(_service().get_templates())
-    except Exception as e:
+    except Exception:
         logger.exception("获取模板失败")
         return fail("获取模板失败", 500)
 

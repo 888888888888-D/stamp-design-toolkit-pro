@@ -21,17 +21,17 @@
   4. Service 不持有 Qt 对象，便于单元测试
 """
 
-from app.services.calculation_service import CalculationService
-from app.services.material_service import MaterialService
-from app.services.quotation_service import QuotationService
-from app.services.project_service import ProjectService
-from app.services.drawing_service import DrawingService
 from app.services.ai_service import AIService
-from app.services.system_service import SystemService
-from app.services.statistics_service import StatisticsService
-from app.services.history_service import HistoryService
 from app.services.cad_service import CADService
+from app.services.calculation_service import CalculationService
+from app.services.drawing_service import DrawingService
+from app.services.history_service import HistoryService
+from app.services.material_service import MaterialService
+from app.services.project_service import ProjectService
+from app.services.quotation_service import QuotationService
 from app.services.stamping_3d_service import Stamping3DService
+from app.services.statistics_service import StatisticsService
+from app.services.system_service import SystemService
 
 __all__ = [
     "CalculationService",

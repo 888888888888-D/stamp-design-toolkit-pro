@@ -5,7 +5,6 @@ AutoCAD绘图引擎
 
 import math
 import os
-from typing import Any, Optional
 
 
 class AutoCadDrawer:
@@ -163,7 +162,6 @@ class AutoCadDrawer:
         self.create_drawing(filename)
 
         width = die_config.get("width", 200)
-        height = die_config.get("height", 300)
         x_offset = die_config.get("x_offset", 0)
         y_offset = die_config.get("y_offset", 0)
 

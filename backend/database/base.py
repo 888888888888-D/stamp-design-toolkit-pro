@@ -15,13 +15,12 @@
 
 from __future__ import annotations
 
-import sqlite3
-import json
-import time
 import functools
-import threading
+import json
 import logging
-from typing import Any, Optional
+import sqlite3
+import threading
+import time
 
 from core.app_paths import get_db_path
 from core.sql_security import build_set_clause  # noqa: F401  供 mixin 复用，避免循环导入
@@ -180,6 +179,31 @@ class DatabaseBase:
                 pass
             self._local.conn = None
 
+    def checkpoint(self):
+        """主动执行 WAL checkpoint：将 -wal 日志合并回主库并截断。
+
+        在应用退出前调用（atexit 钩子），确保 WAL 文件被清空/合并，
+        避免进程异常终止时残留脏 WAL 导致下次启动报 disk I/O error。
+        使用独立短连接执行，不依赖各线程的 thread-local 连接；
+        若仍有其他连接持有读锁，TRUNCATE 会尽力合并可合并部分（不抛错）。
+        """
+        conn = None
+        try:
+            conn = sqlite3.connect(self._db_path, timeout=_BUSY_TIMEOUT_MS / 1000.0)
+            conn.execute(f"PRAGMA busy_timeout={_BUSY_TIMEOUT_MS}")
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            logger.debug("数据库 WAL checkpoint 完成（退出前合并）")
+            return True
+        except Exception as e:
+            logger.warning(f"退出前 WAL checkpoint 失败（不影响本次运行数据）: {e}")
+            return False
+        finally:
+            if conn is not None:
+                try:
+                    conn.close()
+                except Exception:
+                    pass
+
     def _safe_json_loads(self, raw, default=None):
         """安全的JSON解析，损坏时返回默认值而非崩溃(P1-23/24/25)"""
         if default is None:
@@ -199,7 +223,6 @@ __all__ = [
     "_retry_on_io_error",
     "_is_retryable_io_error",
     "_get_db_path",
-    "_safe_json_loads",
     "DB_FILENAME",
     "SCHEMA_VERSION",
     "logger",

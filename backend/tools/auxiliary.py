@@ -4,11 +4,11 @@
 批量打印/导出PDF、BOM提取导出、图纸加密等功能。
 """
 
+import hashlib
 import json
 import math
 import os
-import hashlib
-from typing import Any, Optional, List, Dict, Tuple
+from typing import Dict, List, Tuple
 
 from core.logger import logger
 
@@ -208,7 +208,7 @@ class AuxiliaryTools:
             return {"success": False, "error": "未绑定文档"}
 
         # 绘制放大区域圆
-        circle = self._msp.add_circle(center, radius, dxfattribs={
+        self._msp.add_circle(center, radius, dxfattribs={
             "layer": "SECTION_LINE", "linetype": "DASHED"
         })
 
@@ -703,9 +703,6 @@ class AuxiliaryTools:
             return {"success": False, "error": "密码至少需要4个字符"}
 
         try:
-            # 导出为临时DXF字符串
-            temp_path = output_path or (self._doc.filename or "temp_encrypt.dxf")
-
             # 创建加密标记图层
             if "ENCRYPTION" not in self._doc.layers:
                 self._doc.layers.new("ENCRYPTION", dxfattribs={

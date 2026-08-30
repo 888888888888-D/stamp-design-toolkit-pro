@@ -3,9 +3,9 @@ AI智能工作台模块
 提供Function Calling工具调度、自定义命令管理和工作台聊天功能
 """
 
-from datetime import datetime
 from dataclasses import dataclass, field
-from typing import Optional, Callable, Any
+from datetime import datetime
+from typing import Callable
 
 from core.logger import logger
 
@@ -22,7 +22,7 @@ class WorkbenchContext:
 
 class ToolDispatcher:
     """Function Calling 工具调度器 - 单例模式"""
-    
+
     _instance = None
 
     def __new__(cls, *args, **kwargs):
@@ -150,7 +150,7 @@ class ToolDispatcher:
             return {"error": "AI 工作台操作失败，请稍后重试"}
 
     def _tool_calculate(self, type: str, params: dict) -> dict:
-        from backend.calculation_engine import get_engine, CalcType
+        from backend.calculation_engine import CalcType, get_engine
         engine = get_engine()
         calc_type = CalcType[type.upper()]
         result = engine.calculate(calc_type, params)
@@ -165,7 +165,40 @@ class ToolDispatcher:
     def _tool_get_standard(self, standard_type: str, query: str) -> dict:
         from backend.handbook_knowledge import HandbookKnowledge
         hb = HandbookKnowledge()
-        return {"type": standard_type, "query": query, "data": "请参考模具设计手册"}
+        st = (standard_type or "").lower()
+        data = "请参考模具设计手册"
+        try:
+            if "tolerance" in st or "公差" in st:
+                # query 形如 "IT7 50"（等级 + 基本尺寸）
+                parts = (query or "").replace(",", " ").split()
+                grade = next((p for p in parts if p.upper().startswith("IT")), "IT7")
+                size = next((p for p in parts
+                             if any(c.isdigit() for c in p) and not p.upper().startswith("IT")), "10")
+                data = {"tolerance": hb.get_tolerance(grade.upper(), float(size))}
+            elif "steel" in st or "模具钢" in st:
+                data = hb.get_die_steel(query or "SKD11")
+            elif "part" in st or "标准件" in st:
+                data = hb.get_standard_parts(query or None)
+            elif "k_factor" in st or "k因子" in st or "中性层" in st:
+                data = {"k_factor": hb.get_k_factor(query or "SPCC")}
+            elif "gap" in st or "间隙" in st:
+                # query 形如 "SPCC 1.0"（材料 + 料厚）
+                parts = (query or "").split()
+                mat_name = parts[0] if parts else "SPCC"
+                thick = next((float(p) for p in parts[1:] if p.replace(".", "").isdigit()), 1.0)
+                data = {"punching_gap": hb.get_punching_gap(mat_name, thick)}
+            elif "press" in st or "压力机" in st or "设备" in st:
+                data = hb.get_press_params()
+            elif "bend" in st or "折弯" in st or "弯曲" in st:
+                data = hb.get_bend_force_formula(query or "V_bend")
+            elif "layout" in st or "排样" in st:
+                data = {"layout_types": hb.get_layout_types()}
+            elif "carrier" in st or "载体" in st:
+                data = {"carrier_types": hb.get_carrier_types()}
+        except Exception:
+            logger.exception("[ai_workbench] 标准查询失败")
+            data = "查询失败，请参考模具设计手册"
+        return {"type": standard_type, "query": query, "data": data}
 
     def _tool_estimate_cost(self, material: str, thickness: float,
                             area: float, quantity: int) -> dict:
@@ -259,7 +292,7 @@ class ToolDispatcher:
                                         stations: int = 5, press_speed: int = 400) -> dict:
         """端子排样生成"""
         try:
-            from backend.design.strip_layout import TerminalStripLayout, StripLayoutConfig
+            from backend.design.strip_layout import StripLayoutConfig, TerminalStripLayout
             layout = TerminalStripLayout()
             config = StripLayoutConfig(
                 material_thickness=material_thickness,
@@ -358,7 +391,7 @@ class ToolDispatcher:
 
 class CustomCommandManager:
     """自定义命令管理器 - 单例模式"""
-    
+
     _instance = None
 
     def __new__(cls, *args, **kwargs):
@@ -457,7 +490,7 @@ class WorkbenchChatManager:
 
 class AIWorkbench:
     """AI智能工作台统一入口 - 单例模式"""
-    
+
     _instance = None
 
     def __new__(cls, *args, **kwargs):
@@ -503,3 +536,207 @@ class AIWorkbench:
 
     def execute_command(self, command_name: str, params: dict = None) -> dict:
         return self.command_manager.execute_command(command_name, params)
+
+    # ------------------------------------------------------------------
+    # 模具设计建议（基于本地设计知识库，不依赖 LLM）
+    # ------------------------------------------------------------------
+    _CALC_TYPE_NAMES = {
+        "punch_force": "冲裁力计算",
+        "bend_force": "弯曲力计算",
+        "draw_force": "拉伸力计算",
+        "springback": "回弹补偿计算",
+        "layout": "排样设计",
+        "die_size": "凹模尺寸计算",
+        "punch_length": "凸模长度计算",
+        "closing_height": "闭合高度计算",
+        "die_life": "模具寿命估算",
+    }
+
+    def suggest(self, params: dict) -> dict:
+        """基于本地设计知识库生成模具设计建议。
+
+        Args:
+            params: {"calc_type": "punch_force", "params": {material, thickness, ...}}
+
+        Returns:
+            {"suggestion": Markdown 建议文本, "suggestions": [备选方案...]}
+        """
+        params = params or {}
+        calc_type = str(params.get("calc_type", "")).lower()
+        # 兼容两种入参格式：
+        #   嵌套：{"calc_type": ..., "params": {...}}（前端原始格式）
+        #   扁平：{material, thickness, ...}（API 层展开后格式）
+        if isinstance(params.get("params"), dict):
+            calc_params = params["params"]
+        else:
+            calc_params = {k: v for k, v in params.items() if k != "calc_type"}
+
+        material = str(
+            calc_params.get("material")
+            or calc_params.get("material_name")
+            or calc_params.get("material_type")
+            or "SPCC"
+        )
+        thickness = self._to_float(
+            calc_params.get("thickness")
+            or calc_params.get("t")
+            or calc_params.get("material_thickness")
+            or calc_params.get("板厚")
+        ) or 1.0
+
+        calc_name = self._CALC_TYPE_NAMES.get(calc_type, calc_type or "模具设计")
+
+        # ---- 收集手册知识（单项失败不影响整体） ----
+        facts: list[str] = []
+        alternatives: list[str] = []
+
+        gap_pct = self._safe(lambda: self._handbook().get_punching_gap(material, thickness))
+        if gap_pct:
+            gap_mm = round(thickness * gap_pct / 100, 3)
+            facts.append(f"- **冲裁间隙（单边）**：{gap_pct:.1f}% × t = **{gap_mm} mm**")
+            alternatives.append(
+                f"间隙方案 A（标准）：单边间隙 {gap_mm} mm（{gap_pct:.1f}%t），"
+                f"适用于普通冲裁，刃磨寿命均衡"
+            )
+            alternatives.append(
+                f"间隙方案 B（精密）：单边间隙取 {round(gap_mm * 0.7, 3)} mm（约 {gap_pct * 0.7:.1f}%t），"
+                f"毛刺更小但刃磨寿命略降，适合外观要求高的零件"
+            )
+
+        k_factor = self._safe(lambda: self._handbook().get_k_factor(material, thickness))
+        if k_factor:
+            facts.append(f"- **弯曲中性层 K 因子**：{k_factor:.3f}")
+
+        min_r = self._safe(lambda: self._handbook().get_min_bend_radius(material))
+        if min_r:
+            facts.append(f"- **最小弯曲半径**：{min_r:.1f} × t = {round(min_r * thickness, 2)} mm")
+
+        bridge = self._safe(lambda: self._handbook().get_bridge_and_edge(thickness))
+        if isinstance(bridge, dict):
+            facts.append(
+                f"- **排样搭边**：工件间 {bridge.get('between')} mm / 边缘 {bridge.get('edge')} mm"
+            )
+
+        shear = self._safe(lambda: self._handbook().get_shear_strength(material))
+        if shear:
+            facts.append(f"- **材料抗剪强度**：{shear:.0f} MPa")
+
+        speed = self._safe(lambda: self._handbook().get_punching_speed(thickness))
+        if speed:
+            facts.append(f"- **推荐冲裁速度**：{speed} SPM")
+
+        lube = self._safe(lambda: self._handbook().get_lubrication_recommendation(material))
+        if isinstance(lube, dict):
+            facts.append(
+                f"- **润滑建议**：{lube.get('method')}（粘度 {lube.get('viscosity')}）"
+            )
+
+        # ---- 模具结构推荐（复用本地工具链） ----
+        design = self.tool_dispatcher.dispatch("generate_design", {
+            "part_thickness": thickness,
+            "part_material": material,
+            "production_volume": "medium",
+        })
+        design_lines: list[str] = []
+        if isinstance(design, dict) and design.get("components"):
+            for c in design["components"][:6]:
+                design_lines.append(
+                    f"  - {c.get('name')}（{c.get('type')}，{c.get('material')}）"
+                )
+            alternatives.append(
+                "模具钢方案：凸模/凹模推荐 SKD11（HRC58-62，高耐磨冷作模具）；"
+                "批量大于 50 万件时建议升级 DC53 或硬质合金 YG15"
+            )
+
+        # ---- 组装 Markdown 建议 ----
+        parts = [f"### {calc_name} · 设计建议", ""]
+        parts.append(f"基于材料 **{material}**（厚度 {thickness} mm）的工艺参数建议：")
+        parts.append("")
+        if facts:
+            parts.append("#### 关键工艺参数")
+            parts.extend(facts)
+            parts.append("")
+
+        if design_lines:
+            parts.append("#### 推荐模具结构")
+            parts.extend(design_lines)
+            parts.append("")
+
+        # 按计算类型补充针对性建议
+        type_tip = self._type_specific_tip(calc_type, thickness)
+        if type_tip:
+            parts.append("#### 工艺要点")
+            parts.append(type_tip)
+            parts.append("")
+
+        parts.append(
+            "> 以上建议由本地设计知识库（模具设计手册数据）生成，"
+            "配置 AI 密钥后可获得结合具体参数的 LLM 深度分析。"
+        )
+
+        return {
+            "suggestion": "\n".join(parts),
+            "suggestions": alternatives,
+            "calc_type": calc_type,
+            "material": material,
+            "thickness": thickness,
+        }
+
+    def _type_specific_tip(self, calc_type: str, thickness: float) -> str:
+        tips = {
+            "punch_force": (
+                "- 冲裁力建议按 1.3 倍安全系数选择压力机吨位\n"
+                "- 卸料力约为冲裁力的 5%~8%，顶件力约 4%~6%，需一并计入设备吨位"
+            ),
+            "bend_force": (
+                f"- V 弯时凹模开口宽度建议取 8t~12t（当前约 {round(thickness * 8, 1)}~{round(thickness * 12, 1)} mm）\n"
+                f"- 弯曲件直边高度应 ≥ 2t + 凹模圆角，否则需增加工艺余料后切除"
+            ),
+            "draw_force": (
+                "- 拉伸系数建议逐次递减，首次拉伸取 0.5~0.6，后续每次 0.75~0.85\n"
+                "- 相对厚度 t/D×100 < 1.5 时必须使用压边圈"
+            ),
+            "springback": (
+                f"- 回弹补偿常用手段：凸模 R 减小一个回弹量、或角度预偏 1°~3°\n"
+                f"- 厚度 {thickness} mm 板料建议优先采用校正弯曲替代自由弯曲以减小回弹"
+            ),
+            "layout": (
+                "- 排样优先考虑双排或对排以提高材料利用率（目标 ≥ 75%）\n"
+                "- 载体形式：精密零件用双边载体，普通件可用单边载体"
+            ),
+            "die_size": (
+                "- 凹模刃口直壁高度建议 3~8 mm，锥面后角 0.5°~1.5°（线切割常用 0.5°）\n"
+                "- 凹模壁厚按冲裁力校核，最小壁厚 ≥ 1.5 倍刃口直壁高度"
+            ),
+            "punch_length": (
+                "- 凸模总长 = 固定板厚 + 卸料板厚 + 导板厚 + 工件厚 + 修磨量(3~5 mm)\n"
+                "- 细长凸模（长径比 > 10）需加护套保护防失稳"
+            ),
+            "closing_height": (
+                "- 模具闭合高度应介于压力机最大/最小装模高度之间，并留 5~10 mm 调整余量\n"
+                "- 优先通过垫板调节，避免依赖压力机螺杆极限行程"
+            ),
+            "die_life": (
+                "- 提升寿命三板斧：合理间隙（偏精密侧）、刃口涂层 TiN/TiCN、定期刃磨\n"
+                "- 建议建立刃磨档案，按冲次（而非按毛刺目测）安排刃磨周期"
+            ),
+        }
+        return tips.get(calc_type, "")
+
+    def _handbook(self):
+        from backend.handbook_knowledge import HandbookKnowledge
+        return HandbookKnowledge()
+
+    @staticmethod
+    def _to_float(v) -> float | None:
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _safe(fn) -> object:
+        try:
+            return fn()
+        except Exception:
+            return None

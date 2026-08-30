@@ -4,7 +4,6 @@ Skill技能包处理器 v2.0
 每个Skill对应一个处理函数，通过SkillExecutor注册和调用。
 """
 
-from typing import Any, Dict
 
 
 class SkillHandlers:
@@ -312,7 +311,7 @@ class SkillHandlers:
                 "折弯引脚", "切断",
             ],
             "quality_checks": [
-                f"引脚间距公差 ±0.1mm",
+                "引脚间距公差 ±0.1mm",
                 "引脚共面性 ≤0.1mm",
                 "可焊性 ≥95%",
             ],
@@ -329,7 +328,6 @@ class SkillHandlers:
         part_width = params.get("part_width", 10)
         strip_width = params.get("strip_width", 50)
         thickness = params.get("thickness", 0.5)
-        material = params.get("material", "C5191")
 
         # 搭边值计算（按料厚）
         edge_margin = max(1.5, thickness * 3)
@@ -407,9 +405,6 @@ class SkillHandlers:
 
     def _handle_bom_generation(self, params: dict) -> dict:
         """BOM自动生成Skill"""
-        die_config = params.get("die_config", {})
-        terminal_type = params.get("terminal_type", "通用")
-
         bom_items = [
             {"序号": 1, "零件号": "UP-001", "名称": "上模座", "规格": "300×200×35", "材质": "HT250", "数量": 1, "备注": ""},
             {"序号": 2, "零件号": "UP-002", "名称": "上垫板", "规格": "300×200×10", "材质": "45#淬火", "数量": 1, "备注": "HRC45-50"},

@@ -16,9 +16,9 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 import sys
-import importlib
 import threading
 from pathlib import Path
 
@@ -88,7 +88,7 @@ def _reset_singletons():
 
     # ConfigManager 单例
     try:
-        from core.config_manager import ConfigManager, CONFIG_PATH, SECRET_KEY_PATH
+        from core.config_manager import CONFIG_PATH, SECRET_KEY_PATH, ConfigManager
         ConfigManager._instance = None
         # 清理上一轮 save 残留的 config.json / .secret_key
         for p in (CONFIG_PATH, SECRET_KEY_PATH):

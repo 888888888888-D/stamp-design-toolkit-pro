@@ -70,7 +70,6 @@ class DxfTo3D:
 
         try:
             import ezdxf
-            from ezdxf import bbox as ezbbox
 
             doc = ezdxf.readfile(dxf_path)
             msp = doc.modelspace()

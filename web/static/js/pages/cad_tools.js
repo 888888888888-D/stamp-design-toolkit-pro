@@ -160,7 +160,7 @@ function cadToolsPage() {
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
       if (Array.isArray(value)) return value.length + ' 项';
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) return App.formatDisplayValue(value);
       return String(value ?? '');
     },
 
@@ -223,8 +223,8 @@ function cadToolsPage() {
     },
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('cad_tools', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'cad_tools', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

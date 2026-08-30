@@ -18,6 +18,7 @@ class SystemService:
         self._notification_mgr = None
         self._review_mgr = None
         self._auth_mgr = None
+        self._config_mgr = None
 
     @property
     def system_manager(self):
@@ -90,23 +91,83 @@ class SystemService:
         return self._auth_mgr
 
     # ------------------------------------------------------------------
-    # 系统参数
+    # 系统参数（ConfigManager 桥接）
+    # 修复：原先调用 SystemManager 不存在的 get_params/update_params 方法，
+    # 静默返回空——导致 AI 设置页保存的 API Key 全部丢失。
+    # 现在 config.json（ConfigManager）是唯一持久化源，读写均走此处。
     # ------------------------------------------------------------------
+    _AI_FIELD_MAP = {  # 前端 ai_config 字段 → ConfigManager 键
+        "provider": "ai_provider",
+        "api_key": "ai_api_key",
+        "base_url": "ai_api_url",
+        "model": "ai_model",
+        "temperature": "ai_temperature",
+        "max_tokens": "ai_max_tokens",
+        "timeout": "ai_timeout",
+        "retry_count": "ai_retry_count",
+        "execution_mode": "ai_execution_mode",
+        "system_prompt": "ai_system_prompt",
+    }
+
+    @property
+    def config_manager(self):
+        if self._config_mgr is None:
+            try:
+                from core.config_manager import ConfigManager
+                self._config_mgr = ConfigManager()
+            except Exception:
+                logger.exception("初始化 ConfigManager 失败")
+        return self._config_mgr
+
     def get_system_params(self) -> dict:
-        try:
-            if self.system_manager and hasattr(self.system_manager, "get_params"):
-                return self.system_manager.get_params() or {}
-        except Exception:
-            pass
-        return {}
+        cm = self.config_manager
+        if cm is None:
+            return {}
+        from core.config_manager import SENSITIVE_FIELDS
+        data = cm.as_dict()
+        # 敏感字段（API Key 等）永不以明文回传
+        public = {k: v for k, v in data.items() if k not in SENSITIVE_FIELDS}
+
+        provider = data.get("ai_provider", "deepseek") or "deepseek"
+        api_key = data.get("ai_api_key", "") or data.get(f"{provider}_api_key", "") or ""
+        public["ai_config"] = {
+            "provider": provider,
+            "api_key": "",               # 明文不回传，用 api_key_set 标记
+            "api_key_set": bool(api_key),
+            "base_url": data.get("ai_api_url", ""),
+            "model": data.get("ai_model", ""),
+            "temperature": data.get("ai_temperature", 0.7),
+            "max_tokens": data.get("ai_max_tokens", 2048),
+            "timeout": data.get("ai_timeout", 30),
+            "retry_count": data.get("ai_retry_count", 3),
+            "execution_mode": data.get("ai_execution_mode", "stream"),
+            "system_prompt": data.get("ai_system_prompt", ""),
+        }
+        return public
 
     def update_system_params(self, params: dict) -> bool:
+        cm = self.config_manager
+        if cm is None or not isinstance(params, dict):
+            return False
         try:
-            if self.system_manager and hasattr(self.system_manager, "update_params"):
-                return self.system_manager.update_params(params)
-        except Exception as e:
-            logger.warning(f"更新系统参数失败: {e}")
-        return False
+            data = dict(params)
+            # ai_config 子对象 → 映射为 ai_* 键（空值表示保持不变）
+            ai = data.pop("ai_config", None)
+            if isinstance(ai, dict):
+                for front_key, cfg_key in self._AI_FIELD_MAP.items():
+                    v = ai.get(front_key)
+                    if v is not None and v != "":
+                        cm.set(cfg_key, v)
+            # 其余扁平键直接写入 config.json
+            for k, v in data.items():
+                if k.startswith("_") or v is None:
+                    continue
+                cm.set(k, v)
+            cm.save()
+            return True
+        except Exception:
+            logger.exception("更新系统参数失败")
+            return False
 
     # ------------------------------------------------------------------
     # 操作日志
@@ -299,21 +360,22 @@ class SystemService:
         except Exception:
             pass
 
-    def check_permission(self, perm: str) -> bool:
+    def check_permission(self, perm: str, token: str = None) -> bool:
         """权限检查 —— Fail-Closed：异常时一律拒绝
 
-        修正 P0-A2：原调用 self.auth_manager.check_permission(perm) 缺少 user 参数，
-        抛 TypeError 被 except 吞掉后 return True（fail-open）。
-        改为调用 check_current_user_permission（0 参版本，内部读取 _current_user）。
+        基于请求携带的 Bearer token 解析用户后检查权限；
+        未提供 token 或 token 无效时一律拒绝（False）。
         """
         try:
             if self.auth_manager is None:
                 logger.error("auth_manager 未初始化，拒绝访问")
                 return False
-            if hasattr(self.auth_manager, "check_current_user_permission"):
-                return bool(self.auth_manager.check_current_user_permission(perm))
-            logger.error("auth_manager 缺少 check_current_user_permission 方法，拒绝访问")
-            return False
+            if not token:
+                return False
+            user = self.auth_manager.get_user_by_token(token)
+            if not user:
+                return False
+            return bool(self.auth_manager.check_permission(user, perm))
         except Exception:
             logger.exception("权限检查异常，拒绝访问")
             return False

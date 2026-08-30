@@ -311,7 +311,6 @@ quotation: 'receipt',
 project: 'folder-kanban',
 material: 'package',
 statistics: 'bar-chart-3',
-business_integration: 'network',
 ai_chat: 'sparkles',
 ai_settings: 'settings-2',
 history: 'history',
@@ -378,7 +377,9 @@ console.error('加载导航失败:', e);
 }
 this._loadDesktopInfo();
 this._updateTime();
+if (!this._timeTimer) {
 this._timeTimer = setInterval(() => this._updateTime(), 1000);
+}
 this._initRouter();
 this.$nextTick(() => lucide.createIcons());
 this._loadUnreadCount();
@@ -960,7 +961,6 @@ dashboard: ['chart'],
 statistics: ['chart'],
 history: ['chart'],
 die_life: ['chart'],
-business_integration: ['chart'],
 ai_chat: ['marked', 'purify'],
 stamping_expert: ['purify'],
 terminal_design: ['purify'],
@@ -1021,6 +1021,18 @@ formatNumber(num, decimals = 2) {
 if (num === null || num === undefined || isNaN(num)) return '-';
 const n = parseFloat(num);
 return n.toLocaleString('zh-CN', { maximumFractionDigits: decimals });
+},
+formatDisplayValue(value) {
+if (value === null || value === undefined) return '-';
+if (typeof value === 'number') return this.formatNumber(value, 4);
+if (Array.isArray(value)) return value.map(v => this.formatDisplayValue(v)).join('，');
+if (typeof value === 'object') {
+return Object.entries(value)
+.filter(([, v]) => v !== null && v !== undefined && v !== '')
+.map(([k, v]) => `${k}: ${typeof v === 'number' ? this.formatNumber(v, 4) : String(v)}`)
+.join('；');
+}
+return String(value);
 },
 animateNumber(el, from, to, duration = 500, decimals = 0, prefix = '', suffix = '') {
 if (!el) return;
@@ -1286,6 +1298,10 @@ const msg = (e.error && e.error.message) || e.message || '';
 if (msg.includes('$data') || msg.includes('__x')) return;
 if (msg.includes('ERR_ABORTED') || msg.includes('aborted')) return;
 if (msg.includes('getContext')) return;
+if (msg.trim() === 'Script error.' && !e.error) {
+console.debug('[全局错误] 已忽略跨域脚本脱敏错误（Script error.，通常来自浏览器扩展）');
+return;
+}
 console.error('[全局错误]', e.error || e.message);
 });
 window.addEventListener('unhandledrejection', (e) => {
@@ -1545,6 +1561,9 @@ const data = this._load();
 const bk = this._bucketKey(pageKey, calcType);
 return (data[bk] || []).slice(0, limit);
 },
+refreshInto(component, pageKey, calcType = '', limit = 5) {
+component.recentList = this.recent(pageKey, calcType, limit);
+},
 clear(pageKey, calcType = '') {
 const data = this._load();
 const bk = this._bucketKey(pageKey, calcType);
@@ -1562,7 +1581,9 @@ return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0
 },
 summarize(params) {
 if (!params) return '';
-const entries = Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined);
+const entries = Object.entries(params)
+.filter(([, v]) => v !== '' && v !== null && v !== undefined)
+.filter(([, v]) => typeof v !== 'object');
 return entries.slice(0, 3).map(([k, v]) => `${this._labelOf(k)}=${v}`).join(' · ');
 },
 _labelOf(key) {
@@ -1691,18 +1712,6 @@ const SMART_PROJECT_STATUS = [
 { value: 'testing',    label: '测试中', icon: 'flask-conical',desc: '试模/样件验证' },
 { value: 'completed',  label: '已完成', icon: 'check-circle', desc: '交付/验收完成' },
 { value: 'on_hold',    label: '暂停',   icon: 'pause-circle', desc: '暂停等待资源' }
-];
-SMART_SCENES.business_integration = [
-{ key: 'kingdee',  label: '金蝶 ERP',  icon: 'database',   desc: '金蝶 K3 Cloud · 物料/订单同步', params: { integration_type: 'erp', vendor: 'kingdee',  api_version: 'K3_Cloud' } },
-{ key: 'sap',      label: 'SAP ERP',   icon: 'server',     desc: 'SAP S/4HANA · 工单/库存同步',   params: { integration_type: 'erp', vendor: 'sap',       api_version: 'S4HANA' } },
-{ key: 'mes_local',label: '本地 MES',  icon: 'factory',    desc: '车间制造执行 · 工序/质检',     params: { integration_type: 'mes', vendor: 'local',     api_version: '1.0' } },
-{ key: 'wms',      label: 'WMS 仓储',  icon: 'warehouse',  desc: '仓储管理 · 入库/出库/盘点',     params: { integration_type: 'wms', vendor: 'local',     api_version: '1.0' } }
-];
-const SMART_INTEGRATION_TYPES = [
-{ value: 'erp', label: 'ERP 系统', icon: 'database',  desc: '企业资源计划 · 订单/物料/工单' },
-{ value: 'mes', label: 'MES 系统', icon: 'factory',   desc: '制造执行 · 工序/质检/设备' },
-{ value: 'wms', label: 'WMS 系统', icon: 'warehouse', desc: '仓储管理 · 出入库/盘点' },
-{ value: 'crm', label: 'CRM 系统', icon: 'users',     desc: '客户关系 · 客户/商机/合同' }
 ];
 SMART_SCENES.export_center = [
 { key: 'calc_history',  label: '计算历史导出', icon: 'file-text',   desc: '近 30 天计算记录 · Excel', params: { export_type: 'calc_history',  format: 'xlsx', date_range: 30 } },
@@ -1845,8 +1854,7 @@ const SMART_SETUP_WIZARD = [
 { step: 1, label: '基本配置',     icon: 'settings-2',  desc: '工作目录/语言/主题' },
 { step: 2, label: '数据库配置',   icon: 'database',    desc: '数据库位置/备份策略' },
 { step: 3, label: 'AI 配置',      icon: 'sparkles',    desc: 'LLM 提供商/API Key' },
-{ step: 4, label: '集成配置',     icon: 'plug',        desc: 'ERP/MES/CAD 集成' },
-{ step: 5, label: '完成',         icon: 'check-circle', desc: '保存并开始使用' }
+{ step: 4, label: '完成',         icon: 'check-circle', desc: '保存并开始使用' }
 ];
 const SMART_LLM_RECOMMENDATIONS = [
 { value: 'deepseek', label: 'DeepSeek',  icon: 'sparkles', desc: '性价比之王 · 中文表现优秀 · 推荐首选', recommended: true,  cost: '低', speed: '快' },
@@ -1870,7 +1878,6 @@ window.SMART_TERMINAL_TYPES = SMART_TERMINAL_TYPES;
 window.SMART_PROCESS_ROUTES = SMART_PROCESS_ROUTES;
 window.SMART_QUOTE_COMPLEXITY = SMART_QUOTE_COMPLEXITY;
 window.SMART_PROJECT_STATUS = SMART_PROJECT_STATUS;
-window.SMART_INTEGRATION_TYPES = SMART_INTEGRATION_TYPES;
 window.SMART_NOTIFICATION_LEVELS = SMART_NOTIFICATION_LEVELS;
 window.SMART_ROLE_TEMPLATES = SMART_ROLE_TEMPLATES;
 window.SMART_3D_VIEWS = SMART_3D_VIEWS;

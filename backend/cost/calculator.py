@@ -4,7 +4,7 @@
 支持小家电端子全流程成本管理
 """
 
-from typing import Dict, List, Optional
+from typing import List
 
 
 class TerminalCostCalculator:
@@ -77,17 +77,17 @@ class TerminalCostCalculator:
         self._process_costs = self.PROCESS_COSTS
         self._die_cost_factors = self.DIE_COST_FACTORS
 
-    def calculate_material_cost(self, material_code: str, length: float, width: float, 
+    def calculate_material_cost(self, material_code: str, length: float, width: float,
                                thickness: float, units: int = 1) -> float:
         """计算材料成本"""
         if material_code not in self._material_costs:
             raise ValueError(f"未知材料: {material_code}")
-        
+
         density = self._get_material_density(material_code)
         volume = length * width * thickness / 1000  # mm³ -> cm³
         weight = volume * density
         cost_per_kg = self._material_costs[material_code]
-        
+
         return weight * cost_per_kg * units / 1000
 
     def _get_material_density(self, material_code: str) -> float:
@@ -104,26 +104,26 @@ class TerminalCostCalculator:
         }
         return densities.get(material_code, 8.8)
 
-    def calculate_plating_cost(self, plating_code: str, thickness: float, 
+    def calculate_plating_cost(self, plating_code: str, thickness: float,
                               surface_area: float, units: int = 1) -> float:
         """计算电镀成本"""
         if plating_code not in self._plating_costs:
             raise ValueError(f"未知电镀工艺: {plating_code}")
-        
+
         plating_info = self._plating_costs[plating_code]
         thickness = max(plating_info["min_thickness"], min(plating_info["max_thickness"], thickness))
-        
+
         return plating_info["cost_per_um"] * thickness * surface_area * units / 100
 
     def calculate_process_cost(self, stations: List[dict], units: int = 1) -> float:
         """计算加工成本"""
         total_cost = 0.0
-        
+
         for station in stations:
             process_type = station.get("type")
             if process_type in self._process_costs:
                 total_cost += self._process_costs[process_type]["cost_per_station"]
-        
+
         return total_cost * units
 
     def calculate_packaging_cost(self, units: int, packaging_type: str = "standard") -> float:
@@ -134,7 +134,7 @@ class TerminalCostCalculator:
             "reel": 0.003,
             "custom": 0.005
         }
-        
+
         cost_per_unit = packaging_costs.get(packaging_type, 0.001)
         return cost_per_unit * units
 
@@ -143,14 +143,14 @@ class TerminalCostCalculator:
         """计算产品总成本"""
         direct_cost = material_cost + plating_cost + process_cost + packaging_cost
         overhead = direct_cost * self.OVERHEAD_RATE
-        
+
         return direct_cost + overhead
 
     def calculate_unit_price(self, total_cost: float, units: int = 1) -> float:
         """计算单价"""
         unit_cost = total_cost / units
         profit = unit_cost * self.PROFIT_RATE
-        
+
         return unit_cost + profit
 
     def calculate_die_cost(self, stations: int, strip_width: float, total_length: float,
@@ -158,11 +158,11 @@ class TerminalCostCalculator:
                           surface_treatment: str = "none") -> float:
         """计算模具成本"""
         base_cost = 5000 + stations * 800 + (strip_width * total_length) * 0.5
-        
+
         precision_factor = self._die_cost_factors["precision_level"].get(precision_level, 1.0)
         material_factor = self._die_cost_factors["material"].get(die_material, 1.0)
         treatment_factor = self._die_cost_factors["surface_treatment"].get(surface_treatment, 1.0)
-        
+
         return base_cost * precision_factor * material_factor * treatment_factor
 
     def calculate_die_quotation(self, die_cost: float, lead_time_days: int = 20) -> float:
@@ -170,12 +170,12 @@ class TerminalCostCalculator:
         overhead = die_cost * 0.25
         profit = die_cost * 0.3
         rush_fee = 0.0
-        
+
         if lead_time_days < 15:
             rush_fee = die_cost * 0.15
         elif lead_time_days < 10:
             rush_fee = die_cost * 0.3
-        
+
         return die_cost + overhead + profit + rush_fee
 
     def calculate_break_even(self, die_cost: float, unit_profit: float) -> int:
@@ -203,15 +203,15 @@ class TerminalCostCalculator:
         plating_cost = self.calculate_plating_cost(plating_code, plating_thickness, surface_area, units)
         process_cost = self.calculate_process_cost(process_list, units)
         packaging_cost = self.calculate_packaging_cost(units)
-        
+
         total_cost = self.calculate_total_product_cost(material_cost, plating_cost, process_cost, packaging_cost)
         unit_price = self.calculate_unit_price(total_cost, units)
-        
-        die_cost = self.calculate_die_cost(stations, product_info.get("strip_width", 50), 
+
+        die_cost = self.calculate_die_cost(stations, product_info.get("strip_width", 50),
                                           product_info.get("total_length", 150),
                                           precision_level, die_material, surface_treatment)
         die_quotation = self.calculate_die_quotation(die_cost)
-        
+
         break_even = self.calculate_break_even(die_cost, unit_price * 0.8)
 
         return {
@@ -242,16 +242,15 @@ class TerminalCostCalculator:
         report = self.generate_cost_report(product_info)
         current_cost = report["unit_price"]
         savings_needed = current_cost - target_cost
-        
+
         if savings_needed <= 0:
             return {"status": "optimal", "message": "当前成本已低于目标成本", "suggestions": []}
-        
-        suggestions = []
+
         potential_savings = []
 
         materials = [("C1020", 65), ("SPTE", 95), ("C5191", 85), ("C5210", 90), ("C7025", 120), ("C17200", 280)]
         current_material_cost = self.MATERIAL_COSTS.get(product_info.get("material"), 85)
-        
+
         for mat_code, cost in materials:
             if cost < current_material_cost:
                 savings = (current_material_cost - cost) / current_material_cost * 100
@@ -265,7 +264,7 @@ class TerminalCostCalculator:
 
         platings = [("Sn", 0.8), ("SnCu", 1.0), ("Ni", 0.5), ("SnNi", 1.5)]
         current_plating_cost = self.PLATING_COSTS.get(product_info.get("plating", "Sn"), {}).get("cost_per_um", 0.8)
-        
+
         for plat_code, cost in platings:
             if cost < current_plating_cost:
                 savings = (current_plating_cost - cost) / current_plating_cost * 100
@@ -337,7 +336,7 @@ class TerminalCostCalculator:
         material_cost = self.calculate_material_cost(material, length, width, thickness, units)
         plating_cost = self.calculate_plating_cost(plating, plating_thickness, surface_area, units)
         process_cost = self.calculate_process_cost([
-            {"type": "blanking"}, {"type": "piercing"}, {"type": "bending"}, 
+            {"type": "blanking"}, {"type": "piercing"}, {"type": "bending"},
             {"type": "forming"}, {"type": "cutting"}
         ], units)
         packaging_cost = self.calculate_packaging_cost(units, "reel")
@@ -391,7 +390,7 @@ class TerminalCostCalculator:
         material_cost = self.calculate_material_cost(material, length, width, thickness, units)
         plating_cost = self.calculate_plating_cost(plating, plating_thickness, surface_area, units)
         process_cost = self.calculate_process_cost([
-            {"type": "blanking"}, {"type": "piercing"}, {"type": "bending"}, 
+            {"type": "blanking"}, {"type": "piercing"}, {"type": "bending"},
             {"type": "forming"}, {"type": "coining"}, {"type": "cutting"}
         ], units)
         packaging_cost = self.calculate_packaging_cost(units, "reel")
@@ -444,7 +443,7 @@ class TerminalCostCalculator:
         material_cost = self.calculate_material_cost(material, length, width, thickness, units)
         plating_cost = self.calculate_plating_cost(plating, plating_thickness, surface_area, units)
         process_cost = self.calculate_process_cost([
-            {"type": "blanking"}, {"type": "piercing"}, {"type": "curling"}, 
+            {"type": "blanking"}, {"type": "piercing"}, {"type": "curling"},
             {"type": "forming"}, {"type": "cutting"}
         ], units)
         packaging_cost = self.calculate_packaging_cost(units, "standard")
@@ -498,7 +497,7 @@ class TerminalCostCalculator:
         material_cost = self.calculate_material_cost(material, length, width, thickness, units)
         plating_cost = self.calculate_plating_cost(plating, plating_thickness, surface_area, units)
         process_cost = self.calculate_process_cost([
-            {"type": "blanking"}, {"type": "piercing"}, {"type": "bending"}, 
+            {"type": "blanking"}, {"type": "piercing"}, {"type": "bending"},
             {"type": "coining"}, {"type": "cutting"}
         ], units)
         packaging_cost = self.calculate_packaging_cost(units, "antistatic")
@@ -534,7 +533,6 @@ class TerminalCostCalculator:
 
     def calculate_idc_cost(self, config: dict) -> dict:
         """计算IDC刺破端子成本"""
-        pitch = config.get("pitch", 2.54)
         num_positions = config.get("num_positions", 2)
         body_length = config.get("body_length", 10)
         body_width = config.get("body_width", 4.0)
@@ -552,7 +550,7 @@ class TerminalCostCalculator:
         material_cost = self.calculate_material_cost(material, length, width, thickness, units)
         plating_cost = self.calculate_plating_cost(plating, plating_thickness, surface_area, units)
         process_cost = self.calculate_process_cost([
-            {"type": "blanking"}, {"type": "piercing"}, {"type": "forming"}, 
+            {"type": "blanking"}, {"type": "piercing"}, {"type": "forming"},
             {"type": "embossing"}, {"type": "cutting"}
         ], units)
         packaging_cost = self.calculate_packaging_cost(units, "reel")
@@ -677,17 +675,17 @@ class TerminalCostCalculator:
         """生成成本优化建议"""
         if not analysis["reduction_opportunities"]:
             return "当前成本结构良好，建议维持现状并持续监控。"
-        
-        priorities = sorted(analysis["reduction_opportunities"], 
+
+        priorities = sorted(analysis["reduction_opportunities"],
                           key=lambda x: self._parse_savings(x["potential_savings"]), reverse=True)
-        
+
         top_opportunity = priorities[0]
         return f"优先关注{top_opportunity['area']}优化，预计可节省{top_opportunity['potential_savings']}。建议立即实施快速改善措施，同时制定中长期降本计划。"
 
     def compare_die_options(self, die_specs: List[dict]) -> dict:
         """模具方案对比"""
         comparisons = []
-        
+
         for spec in die_specs:
             die_cost = self.calculate_die_cost(
                 spec.get("stations", 8),
@@ -698,7 +696,7 @@ class TerminalCostCalculator:
                 spec.get("surface_treatment", "none")
             )
             quotation = self.calculate_die_quotation(die_cost, spec.get("lead_time", 20))
-            
+
             comparisons.append({
                 "name": spec.get("name", "方案"),
                 "die_cost": round(die_cost, 2),
@@ -710,9 +708,9 @@ class TerminalCostCalculator:
                 "cost_per_station": round(die_cost / spec.get("stations", 8), 2),
                 "recommendation": self._evaluate_die_option(spec)
             })
-        
+
         comparisons.sort(key=lambda x: x["quotation"])
-        
+
         return {
             "comparisons": comparisons,
             "best_value": comparisons[0] if comparisons else None,
@@ -722,25 +720,25 @@ class TerminalCostCalculator:
     def _evaluate_die_option(self, spec: dict) -> str:
         """评估模具方案"""
         score = 0
-        
+
         if spec.get("precision_level") == "ultra":
             score += 2
         elif spec.get("precision_level") == "high":
             score += 1
-        
+
         if spec.get("die_material") in ["SKH51", "ASP60"]:
             score += 2
         elif spec.get("die_material") == "DC53":
             score += 1
-        
+
         if spec.get("surface_treatment") in ["DLC", "TiAlN"]:
             score += 2
         elif spec.get("surface_treatment") in ["TiCN", "TiN"]:
             score += 1
-        
+
         if spec.get("lead_time", 20) <= 15:
             score += 1
-        
+
         if score >= 6:
             return "推荐 - 高性能方案"
         elif score >= 4:

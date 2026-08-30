@@ -28,10 +28,10 @@
 from __future__ import annotations
 
 import argparse
+import logging
 import os
 import sqlite3
 import sys
-import logging
 from typing import Optional
 
 # 支持直接以模块方式运行（python -m backend.database.migrations）
@@ -42,14 +42,13 @@ _PROJECT_ROOT = os.path.dirname(
 if _PROJECT_ROOT not in sys.path:
     sys.path.insert(0, _PROJECT_ROOT)
 
-from backend.database.migrations.runner import MigrationRunner  # noqa: E402
-from backend.database.migrations.base import (  # noqa: E402
-    get_registered_migrations,
-    discover_migrations,
-)
-from core.app_paths import get_db_path  # noqa: E402
 from backend.database.base import DB_FILENAME  # noqa: E402
-
+from backend.database.migrations.base import (  # noqa: E402
+    discover_migrations,
+    get_registered_migrations,
+)
+from backend.database.migrations.runner import MigrationRunner  # noqa: E402
+from core.app_paths import get_db_path  # noqa: E402
 
 logger = logging.getLogger("migrations")
 
@@ -281,7 +280,7 @@ class {class_name}(Migration):
     ) or "Migration"
     print(template.format(n=next_version, name=safe_name, class_name=class_name))
     print("-" * 60)
-    print(f"\n创建文件后，编辑并实现 up() 方法即可。")
+    print("\n创建文件后，编辑并实现 up() 方法即可。")
     return 0
 
 

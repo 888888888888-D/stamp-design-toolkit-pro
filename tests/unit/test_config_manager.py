@@ -14,8 +14,8 @@
 
 from __future__ import annotations
 
-import json
 import importlib
+import json
 import threading
 from pathlib import Path
 
@@ -254,7 +254,7 @@ class TestLLMProviders:
 
     def test_get_llm_provider_config_returns_copy(self, fresh_config_manager):
         """get_llm_provider_config 返回副本，外部修改不污染源数据。"""
-        from core.config_manager import get_llm_provider_config, LLM_PROVIDERS
+        from core.config_manager import LLM_PROVIDERS, get_llm_provider_config
         cfg = get_llm_provider_config("deepseek")
         cfg["name"] = "TAMPERED"
         # 源数据不应被修改

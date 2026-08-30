@@ -4,7 +4,6 @@ AI图纸审核模块
 """
 
 import os
-from typing import Optional
 
 from core.logger import logger
 
@@ -85,7 +84,7 @@ class AIDrawingReview:
 
     def _infer_drawing_type(self, entity_types: dict, layers: list) -> str:
         """推断图纸类型"""
-        layer_names = " ".join([l["name"].lower() for l in layers])
+        layer_names = " ".join([lyr["name"].lower() for lyr in layers])
         type_keywords = {
             "模具总装图": ["assembly", "总装", "总图"],
             "凸模图": ["punch", "凸模", "冲头"],
@@ -233,3 +232,118 @@ class AIDrawingReview:
             "suggestions": suggestions,
             "review_time": __import__('datetime').datetime.now().isoformat()
         }
+
+    # ------------------------------------------------------------------
+    # 一站式审图入口（串联提取 → 检查 → 报告）
+    # ------------------------------------------------------------------
+    def analyze(self, drawing_id: int) -> dict:
+        """对指定图纸执行完整 AI 审核流程。
+
+        Args:
+            drawing_id: 图纸 ID（图纸管理器中的编号）
+
+        Returns:
+            {"analysis": Markdown 审核报告, "report": 结构化报告, "drawing": 图纸信息}
+        """
+        # 1. 查找图纸
+        from backend.drawing_manager import DrawingManager
+        manager = DrawingManager()
+        drawing = manager.get_drawing(drawing_id)
+        if not drawing:
+            return {"analysis": f"未找到 ID 为 {drawing_id} 的图纸，请确认图纸是否已上传。",
+                    "report": None, "drawing": None}
+
+        file_path = drawing.get("file_path") or ""
+        drawing_name = drawing.get("name") or "未命名图纸"
+        file_ext = os.path.splitext(file_path)[1].lower()
+
+        # 2. 提取图纸描述
+        if not os.path.exists(file_path):
+            description = {"error": f"图纸文件不存在: {file_path}"}
+        elif file_ext != ".dxf":
+            description = {
+                "file_name": os.path.basename(file_path),
+                "entities": {},
+                "layers": [],
+                "drawing_type": "非DXF格式",
+                "note": f"当前审核引擎基于 DXF 解析（ezdxf），{file_ext or '该'} 格式仅做基础校验",
+            }
+        else:
+            description = self.extract_dxf_description(file_path)
+
+        if description.get("error"):
+            return {
+                "analysis": f"**{drawing_name}** 审核失败：{description['error']}",
+                "report": None,
+                "drawing": drawing,
+            }
+
+        # 3. 合规性检查 + 报告
+        check_results = self.check_compliance(description)
+        report = self.generate_review_report(check_results)
+
+        # 4. 组装 Markdown 报告
+        analysis = self._build_markdown_report(drawing_name, description, report)
+        return {"analysis": analysis, "report": report, "drawing": drawing}
+
+    def _build_markdown_report(self, drawing_name: str,
+                               description: dict, report: dict) -> str:
+        """把结构化审核结果渲染为 Markdown 文本。"""
+        lines = [f"### 图纸审核报告 · {drawing_name}", ""]
+
+        overall = report.get("overall_result", "未知")
+        score = report.get("score", 0)
+        status_icon = {"通过": "✅", "需修改": "⚠️", "不通过": "❌"}.get(overall, "ℹ️")
+        lines.append(
+            f"**审核结果**：{status_icon} {overall}　|　**得分**：{score} "
+            f"（通过 {report.get('passed', 0)} / 警告 {report.get('warnings', 0)} / "
+            f"不合格 {report.get('failed', 0)}）"
+        )
+        lines.append("")
+
+        # 图纸概况
+        lines.append("#### 图纸概况")
+        entities = description.get("entities") or {}
+        entity_summary = "、".join(
+            f"{k}×{v}" for k, v in list(entities.items())[:8]
+        ) or "无"
+        lines.append(f"- **图纸类型**：{description.get('drawing_type', '未知')}")
+        lines.append(f"- **主要实体**：{entity_summary}")
+        layers = description.get("layers") or []
+        lines.append(f"- **图层数量**：{len(layers)}")
+        dims = description.get("estimated_dimensions") or {}
+        if dims.get("width") or dims.get("height"):
+            lines.append(
+                f"- **估算范围**：{dims.get('width', 0)} × {dims.get('height', 0)} mm"
+            )
+        lines.append("")
+
+        # 检查明细表
+        details = report.get("details") or []
+        if details:
+            lines.append("#### 检查明细")
+            lines.append("| 检查项 | 结果 | 说明 |")
+            lines.append("| --- | --- | --- |")
+            status_mark = {"PASS": "✅ 通过", "WARNING": "⚠️ 警告", "FAIL": "❌ 不合格"}
+            for d in details:
+                mark = status_mark.get(d.get("status", ""), d.get("status", ""))
+                msg = str(d.get("message", "")).replace("|", "\\|")
+                lines.append(f"| {d.get('name', d.get('check', '-'))} | {mark} | {msg} |")
+            lines.append("")
+
+        # 修改建议
+        suggestions = report.get("suggestions") or []
+        if suggestions:
+            lines.append("#### 修改建议")
+            for s in suggestions:
+                lines.append(f"- {s}")
+            lines.append(
+                "- 建议按 GB/T 4458（机械制图）系列标准完善图层划分与标注规范"
+            )
+            lines.append("")
+
+        note = description.get("note")
+        if note:
+            lines.append(f"> 说明：{note}")
+
+        return "\n".join(lines)

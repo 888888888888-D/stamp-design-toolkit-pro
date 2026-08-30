@@ -17,7 +17,7 @@ import os
 
 from flask import Blueprint, request, send_file
 
-from webapp.response import ok, fail
+from webapp.response import fail, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("stamping_3d", __name__)
@@ -42,7 +42,7 @@ def get_config():
             "materials": svc.get_materials(),
             "export_formats": svc.get_export_formats(),
         })
-    except Exception as e:
+    except Exception:
         logger.exception("获取配置失败")
         return fail("获取配置失败", 500)
 
@@ -59,7 +59,7 @@ def build_model():
         if not result.get("success", True):
             return fail(result.get("error", "建模失败"))
         return ok(result)
-    except Exception as e:
+    except Exception:
         logger.exception("3D 建模失败")
         return fail("3D 建模失败", 500)
 
@@ -76,7 +76,7 @@ def simulate():
         if result.get("success") is False:
             return fail(result.get("error", "仿真失败"))
         return ok(result)
-    except Exception as e:
+    except Exception:
         logger.exception("冲压仿真失败")
         return fail("冲压仿真失败", 500)
 
@@ -88,7 +88,7 @@ def calculate_force():
     try:
         result = _service().calculate_force(data)
         return ok(result)
-    except Exception as e:
+    except Exception:
         logger.exception("工艺力计算失败")
         return fail("工艺力计算失败", 500)
 
@@ -106,7 +106,7 @@ def analyze():
     try:
         result = _service().analyze_geometry(components)
         return ok(result)
-    except Exception as e:
+    except Exception:
         logger.exception("几何分析失败")
         return fail("几何分析失败", 500)
 
@@ -122,7 +122,7 @@ def interference():
     try:
         result = _service().check_interference(components, tolerance)
         return ok(result)
-    except Exception as e:
+    except Exception:
         logger.exception("干涉检查失败")
         return fail("干涉检查失败", 500)
 
@@ -161,7 +161,7 @@ def export_model():
 
         result["download_url"] = f"/api/stamping-3d/download/{os.path.basename(result['path'])}"
         return ok(result)
-    except Exception as e:
+    except Exception:
         logger.exception("3D 导出失败")
         return fail("3D 导出失败", 500)
 
@@ -175,7 +175,7 @@ def download_file(filename):
         if not os.path.exists(filepath):
             return fail("文件不存在", 404)
         return send_file(filepath, as_attachment=True, download_name=filename)
-    except Exception as e:
+    except Exception:
         logger.exception("下载失败")
         return fail("下载失败", 500)
 
@@ -192,6 +192,6 @@ def full_pipeline():
         if not result.get("success"):
             return fail(result.get("error", "全流程执行失败"))
         return ok(result)
-    except Exception as e:
+    except Exception:
         logger.exception("全流程执行失败")
         return fail("全流程执行失败", 500)

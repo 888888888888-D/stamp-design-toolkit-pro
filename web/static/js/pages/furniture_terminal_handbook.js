@@ -595,11 +595,14 @@ function furnitureTerminalHandbookPage() {
     display: flex;
     gap: 4px;
     padding: 0 4px;
+    margin-top: 8px;
     background: var(--bg-card, #1a2030);
     border: 1px solid var(--border-color, #2a3142);
     border-radius: var(--radius-md, 8px);
     overflow-x: auto;
     flex-shrink: 0;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent 100%);
   }
   .furniture-handbook-page .handbook-tab {
     display: flex;
@@ -720,7 +723,7 @@ function furnitureTerminalHandbookPage() {
     background: var(--bg-card, #1a2030);
     border: 1px solid var(--border-color, #2a3142);
     border-radius: var(--radius-md, 8px);
-    padding: 16px;
+    padding: 16px 16px 32px;
     min-height: 0;
   }
   .furniture-handbook-page .tab-panel {

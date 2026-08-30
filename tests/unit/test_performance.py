@@ -12,29 +12,26 @@
 
 from __future__ import annotations
 
-import os
 import sqlite3
+
+# 确保项目根目录在 sys.path
+import sys
 import threading
 import time
 from pathlib import Path
 
 import pytest
 
-# 确保项目根目录在 sys.path
-import sys
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from core.calc_cache import (
     CalcCache,
-    make_cache_key,
     default_cache,
-    DEFAULT_TTL_SEC,
-    DEFAULT_MAX_SIZE,
+    make_cache_key,
 )
-from core.pagination import Paginator, Page, paginate
-
+from core.pagination import Page, Paginator, paginate
 
 # ==================== CalcCache 增强测试 ====================
 

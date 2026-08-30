@@ -51,11 +51,9 @@ function terminalDesignPage() {
 
     /** 刷新最近使用列表(从 SmartHistory 读取) */
     _refreshRecent() {
-      if (window.SmartHistory) {
-        this.recentList = SmartHistory.recent('terminal_design', '', 5);
-      } else {
-        this.recentList = [];
-      }
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'terminal_design', '', 5);
+      else this.recentList = [];
+      this.$nextTick(() => lucide.createIcons());
     },
 
     async loadDrawings() {
@@ -223,7 +221,7 @@ function terminalDesignPage() {
       if (!this.commandIntent) { Toast.warning('请输入命令意图'); return; }
       try {
         const res = await API.post('/api/ai/cad-command', { intent: this.commandIntent });
-        this.cadCommand = (res && res.command) || (typeof res === 'string' ? res : JSON.stringify(res));
+        this.cadCommand = (res && res.command) || (typeof res === 'string' ? res : App.formatDisplayValue(res));
         Toast.success('CAD 命令已生成');
       } catch (e) { console.error('命令生成失败:', e); }
     },
@@ -234,8 +232,8 @@ function terminalDesignPage() {
       if (res.analysis) return res.analysis;
       if (res.report) return res.report;
       if (res.content) return res.content;
-      if (res.result) return typeof res.result === 'string' ? res.result : JSON.stringify(res.result);
-      return JSON.stringify(res, null, 2);
+      if (res.result) return typeof res.result === 'string' ? res.result : App.formatDisplayValue(res.result);
+      return App.formatDisplayValue(res);
     },
 
     renderAI() {
@@ -272,7 +270,7 @@ function terminalDesignPage() {
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
       if (Array.isArray(value)) return value.length + ' 项';
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) return App.formatDisplayValue(value);
       return String(value ?? '');
     },
 

@@ -6,9 +6,10 @@
 from __future__ import annotations
 
 import logging
+
 from flask import Blueprint, request
 
-from webapp.response import ok, fail, normalize
+from webapp.response import fail, normalize, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("cad", __name__)
@@ -29,7 +30,7 @@ def auto_draw():
         if not path:
             return fail("自动绘图失败")
         return ok({"path": path})
-    except Exception as e:
+    except Exception:
         logger.exception("自动绘图失败")
         return fail("自动绘图失败", 500)
 
@@ -40,7 +41,7 @@ def punch_die():
     params = data.get("params", data)
     try:
         return normalize(_service().generate_punch_die(params))
-    except Exception as e:
+    except Exception:
         logger.exception("冲模生成失败")
         return fail("冲模生成失败", 500)
 
@@ -51,7 +52,7 @@ def mold_base():
     params = data.get("params", data)
     try:
         return ok(_service().select_mold_base(params))
-    except Exception as e:
+    except Exception:
         logger.exception("模架选型失败")
         return fail("模架选型失败", 500)
 
@@ -62,7 +63,7 @@ def nitrogen_spring():
     params = data.get("params", data)
     try:
         return ok(_service().select_nitrogen_spring(params))
-    except Exception as e:
+    except Exception:
         logger.exception("氮气弹簧选型失败")
         return fail("氮气弹簧选型失败", 500)
 
@@ -73,7 +74,7 @@ def progressive_die():
     params = data.get("params", data)
     try:
         return normalize(_service().design_progressive_die(params))
-    except Exception as e:
+    except Exception:
         logger.exception("级进模设计失败")
         return fail("级进模设计失败", 500)
 
@@ -84,7 +85,7 @@ def strip_layout():
     params = data.get("params", data)
     try:
         return normalize(_service().calculate_strip_layout(params))
-    except Exception as e:
+    except Exception:
         logger.exception("排样计算失败")
         return fail("排样计算失败", 500)
 
@@ -113,7 +114,7 @@ def die_set():
                 "notes": c.notes or "",
             })
         return ok({"components": result})
-    except Exception as e:
+    except Exception:
         logger.exception("模具组件生成失败")
         return fail("模具组件生成失败", 500)
 
@@ -126,7 +127,7 @@ def verify_3d():
         return fail("model_path 不能为空")
     try:
         return ok(_service().verify_3d(model_path))
-    except Exception as e:
+    except Exception:
         logger.exception("3D 验证失败")
         return fail("3D 验证失败", 500)
 
@@ -139,6 +140,6 @@ def load_3d():
         return fail("model_path 不能为空")
     try:
         return ok({"ok": _service().load_3d_model(model_path)})
-    except Exception as e:
+    except Exception:
         logger.exception("加载 3D 模型失败")
         return fail("加载 3D 模型失败", 500)

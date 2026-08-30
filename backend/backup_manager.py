@@ -4,17 +4,13 @@
 """
 
 import hashlib
+import logging
 import os
 import shutil
 import sqlite3
-import logging
 from datetime import datetime
-from typing import Optional
 
-from core.app_paths import (
-    get_user_data_dir, get_config_path, get_drawings_dir,
-    ensure_within_dir
-)
+from core.app_paths import ensure_within_dir, get_config_path, get_drawings_dir, get_user_data_dir
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +127,7 @@ class BackupManager:
                 "created_at": datetime.now().isoformat(),
                 "message": "备份创建成功（含数据库/配置/图纸 + SHA256 校验，不含密钥）"
             }
-        except Exception as e:
+        except Exception:
             logger.error("备份创建失败", exc_info=True)
             # 清理可能产生的不完整备份文件
             if os.path.exists(backup_path):

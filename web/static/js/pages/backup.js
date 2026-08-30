@@ -389,8 +389,8 @@ function backupPage() {
     /* ===== 最近备份历史 ===== */
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('backup', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'backup', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

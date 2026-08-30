@@ -4,8 +4,8 @@
 支持小家电端子全流程质量管控
 """
 
-from typing import Dict, List, Optional, Any
 import statistics
+from typing import Dict, List, Optional
 
 
 class TerminalQualityControl:
@@ -638,16 +638,16 @@ class TerminalQualityControl:
     def diagnose_defect(self, symptoms: List[str]) -> List[dict]:
         """根据症状诊断缺陷原因"""
         results = []
-        
+
         for code, defect in self._defects.items():
             score = 0
             matched_causes = []
-            
+
             for cause in defect["causes"]:
                 if any(symptom.lower() in cause["cause"].lower() for symptom in symptoms):
                     score += cause["probability"] * 100
                     matched_causes.append(cause["cause"])
-            
+
             if score > 0:
                 results.append({
                     "defect_code": code,
@@ -657,20 +657,20 @@ class TerminalQualityControl:
                     "solutions": defect["solutions"],
                     "severity": defect["severity"]
                 })
-        
+
         results.sort(key=lambda x: -x["probability"])
         return results[:3]
 
     def predict_die_life(self, base_life: float, factors: dict) -> float:
         """预测模具寿命"""
         multiplier = 1.0
-        
+
         for factor_type, value in factors.items():
             if factor_type in self._die_life_factors:
                 factor_dict = self._die_life_factors[factor_type]["factor"]
                 if value in factor_dict:
                     multiplier *= factor_dict[value]
-        
+
         return base_life * multiplier
 
     def calculate_die_life(self, punch_diameter: float, material_thickness: float,
@@ -679,7 +679,7 @@ class TerminalQualityControl:
                           surface_treatment: str = "none") -> float:
         """计算模具寿命"""
         base_life = self._calculate_base_life(punch_diameter, material_thickness)
-        
+
         factors = {
             "material": material_hardness,
             "punch_speed": punch_speed,
@@ -687,7 +687,7 @@ class TerminalQualityControl:
             "die_material": die_material,
             "surface_treatment": surface_treatment
         }
-        
+
         return self.predict_die_life(base_life, factors)
 
     def _calculate_base_life(self, punch_diameter: float, material_thickness: float) -> float:
@@ -700,9 +700,9 @@ class TerminalQualityControl:
             base = 1500000
         else:
             base = 2000000
-        
+
         thickness_factor = max(0.5, 2 - material_thickness)
-        
+
         return base * thickness_factor
 
     def get_inspection_plan(self) -> Dict[str, dict]:
@@ -722,10 +722,10 @@ class TerminalQualityControl:
             "issues": [],
             "suggestions": []
         }
-        
+
         total_tests = 0
         passed_tests = 0
-        
+
         for item_name, results in inspection_results.items():
             report["details"][item_name] = {
                 "total": len(results),
@@ -734,7 +734,7 @@ class TerminalQualityControl:
             }
             total_tests += len(results)
             passed_tests += report["details"][item_name]["passed"]
-            
+
             for result in results:
                 if not result.get("passed", False):
                     report["issues"].append({
@@ -744,28 +744,28 @@ class TerminalQualityControl:
                         "spec": result.get("spec"),
                         "error": result.get("error")
                     })
-        
+
         if total_tests > 0:
             report["summary"]["total_inspected"] = total_tests
             report["summary"]["passed"] = passed_tests
             report["summary"]["failed"] = total_tests - passed_tests
             report["summary"]["yield_rate"] = (passed_tests / total_tests) * 100
-        
+
         if report["summary"]["yield_rate"] < 95:
             report["suggestions"].append("产线合格率低于95%，建议立即排查原因")
-        
+
         for issue in report["issues"]:
             defect = self.diagnose_defect([issue.get("error", "")])
             if defect:
                 report["suggestions"].extend(defect[0].get("solutions", []))
-        
+
         return report
 
     def get_maintenance_schedule(self, current_count: float, expected_life: float) -> dict:
         """获取维护计划"""
         remaining = expected_life - current_count
         percentage_remaining = (remaining / expected_life) * 100
-        
+
         schedule = {
             "current_count": current_count,
             "expected_life": expected_life,
@@ -774,7 +774,7 @@ class TerminalQualityControl:
             "status": "normal",
             "recommendations": []
         }
-        
+
         if percentage_remaining < 10:
             schedule["status"] = "critical"
             schedule["recommendations"].append("立即更换模具或刃口")
@@ -787,46 +787,46 @@ class TerminalQualityControl:
             schedule["status"] = "attention"
             schedule["recommendations"].append("加强巡检频率")
             schedule["recommendations"].append("准备维护计划")
-        
+
         return schedule
 
     def get_defect_trend_analysis(self, defect_history: List[dict]) -> dict:
         """缺陷趋势分析"""
         if not defect_history:
             return {"trend": "stable", "defect_counts": {}, "suggestions": []}
-        
+
         trend_analysis = {
             "trend": "stable",
             "defect_counts": {},
             "suggestions": []
         }
-        
+
         defect_counts = {}
         for record in defect_history:
             defect_code = record.get("defect_code")
             if defect_code:
                 defect_counts[defect_code] = defect_counts.get(defect_code, 0) + 1
-        
+
         trend_analysis["defect_counts"] = defect_counts
-        
+
         total_defects = sum(defect_counts.values())
         if total_defects > 0:
             most_common = max(defect_counts, key=defect_counts.get)
             most_common_count = defect_counts[most_common]
-            
+
             if most_common_count / total_defects > 0.5:
                 trend_analysis["trend"] = "concentrated"
                 defect_info = self._defects.get(most_common)
                 if defect_info:
                     trend_analysis["suggestions"].extend(defect_info["solutions"])
-            
+
             recent_records = defect_history[-10:] if len(defect_history) > 10 else defect_history
             recent_count = sum(1 for r in recent_records if r.get("defect_code"))
-            
+
             if recent_count > len(recent_records) * 0.3:
                 trend_analysis["trend"] = "increasing"
                 trend_analysis["suggestions"].append("缺陷率上升，建议立即排查")
-        
+
         return trend_analysis
 
     def diagnose_terminal_defect(self, terminal_type: str, symptoms: List[str]) -> List[dict]:
@@ -834,19 +834,19 @@ class TerminalQualityControl:
         terminal_defects = self.TERMINAL_DEFECT_DATABASE.get(terminal_type)
         if not terminal_defects:
             return self.diagnose_defect(symptoms)
-        
+
         results = []
         defects = terminal_defects.get("defects", {})
-        
+
         for code, defect in defects.items():
             score = 0
             matched_causes = []
-            
+
             for cause in defect["causes"]:
                 if any(symptom.lower() in cause["cause"].lower() for symptom in symptoms):
                     score += cause["probability"] * 100
                     matched_causes.append(cause["cause"])
-            
+
             if score > 0:
                 results.append({
                     "defect_code": code,
@@ -858,19 +858,19 @@ class TerminalQualityControl:
                     "detection_method": defect["detection_method"],
                     "impact": defect["impact"]
                 })
-        
+
         results.sort(key=lambda x: -x["probability"])
-        
+
         if not results:
             return self.diagnose_defect(symptoms)
-        
+
         return results[:3]
 
     def get_terminal_defects(self, terminal_type: str) -> Optional[dict]:
         """获取特定端子类型的缺陷库"""
         return self.TERMINAL_DEFECT_DATABASE.get(terminal_type)
 
-    def calculate_process_capability(self, measurements: List[float], spec_low: float, 
+    def calculate_process_capability(self, measurements: List[float], spec_low: float,
                                     spec_high: float) -> dict:
         """计算过程能力指数"""
         if len(measurements) < 5:
@@ -878,10 +878,10 @@ class TerminalQualityControl:
                 "error": "样本数量不足，至少需要5个测量值",
                 "status": "invalid"
             }
-        
+
         mean = statistics.mean(measurements)
         std_dev = statistics.stdev(measurements) if len(measurements) > 1 else 0
-        
+
         if std_dev == 0:
             cp = float('inf')
             cpu = float('inf') if mean <= spec_high else 0
@@ -890,12 +890,12 @@ class TerminalQualityControl:
             cp = (spec_high - spec_low) / (6 * std_dev)
             cpu = (spec_high - mean) / (3 * std_dev)
             cpl = (mean - spec_low) / (3 * std_dev)
-        
+
         cpk = min(cpu, cpl)
-        
+
         cp_status = self._get_cp_status(cp)
         cpk_status = self._get_cpk_status(cpk)
-        
+
         return {
             "mean": round(mean, 4),
             "std_dev": round(std_dev, 6),
@@ -938,10 +938,10 @@ class TerminalQualityControl:
                                           unit: str = "mm") -> dict:
         """生成过程能力分析报告"""
         pc_result = self.calculate_process_capability(measurements, spec_low, spec_high)
-        
+
         if pc_result.get("status") != "valid":
             return pc_result
-        
+
         report = {
             "parameter": param_name,
             "unit": unit,
@@ -969,14 +969,14 @@ class TerminalQualityControl:
             "analysis": self._analyze_capability(pc_result),
             "suggestions": self._generate_pc_suggestions(pc_result)
         }
-        
+
         return report
 
     def _analyze_capability(self, pc_result: dict) -> str:
         """分析过程能力"""
         cp = pc_result["cp"]
         cpk = pc_result["cpk"]
-        
+
         if cp >= 1.33 and cpk >= 1.33:
             return "过程能力优秀，过程稳定且有足够的工艺裕度。"
         elif cp >= 1.33 and cpk < 1.33:
@@ -995,54 +995,54 @@ class TerminalQualityControl:
         cpk = pc_result["cpk"]
         cpu = pc_result["cpu"]
         cpl = pc_result["cpl"]
-        
+
         if cp < 1.0:
             suggestions.append("过程能力不足(CP<1.0)，建议：")
             suggestions.append("  - 分析并减少过程变差来源")
             suggestions.append("  - 优化工艺参数")
             suggestions.append("  - 检查设备精度")
             suggestions.append("  - 考虑改进模具设计")
-        
+
         if cpk < 1.0:
             suggestions.append("过程能力不足(CPK<1.0)，建议：")
             suggestions.append("  - 检查过程均值是否偏移")
             suggestions.append("  - 调整工艺中心")
             suggestions.append("  - 加强过程监控")
-        
+
         if cp >= 1.33 and cpk < 1.33:
             suggestions.append("过程存在偏移(CP>=1.33但CPK<1.33)，建议：")
             if cpu < cpl:
                 suggestions.append("  - 均值偏向规格上限，建议向下调整")
             else:
                 suggestions.append("  - 均值偏向规格下限，建议向上调整")
-        
+
         if cpu < 1.0:
             suggestions.append(f"上规格能力不足(CPU={cpu:.2f})，建议关注上规格限")
-        
+
         if cpl < 1.0:
             suggestions.append(f"下规格能力不足(CPL={cpl:.2f})，建议关注下规格限")
-        
+
         if cp >= 1.67 and cpk >= 1.67:
             suggestions.append("过程能力优秀，建议维持当前状态并持续监控")
-        
+
         return suggestions
 
-    def calculate_quality_cost(self, defect_rate: float, unit_cost: float, 
+    def calculate_quality_cost(self, defect_rate: float, unit_cost: float,
                               production_volume: int) -> dict:
         """计算质量成本"""
         defective_units = int(production_volume * defect_rate)
         scrap_cost = defective_units * unit_cost
-        
+
         rework_rate = defect_rate * 0.3
         rework_units = int(production_volume * rework_rate)
         rework_cost = rework_units * unit_cost * 0.2
-        
+
         inspection_cost = production_volume * 0.05
-        
+
         opportunity_cost = defective_units * unit_cost * 2
-        
+
         total_quality_cost = scrap_cost + rework_cost + inspection_cost + opportunity_cost
-        
+
         return {
             "defect_rate": defect_rate * 100,
             "defective_units": defective_units,

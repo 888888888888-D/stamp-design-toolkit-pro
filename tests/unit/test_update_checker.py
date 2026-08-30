@@ -12,12 +12,10 @@
 from __future__ import annotations
 
 import json
-import os
 
 import pytest
 
 from backend.update_checker import UpdateChecker
-from core.app_paths import get_resource_path
 
 
 @pytest.fixture

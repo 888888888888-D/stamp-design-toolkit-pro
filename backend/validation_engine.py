@@ -3,7 +3,7 @@
 提供数值验证、材料验证、板厚验证和直径验证功能
 """
 
-from typing import Any, Optional
+from typing import Any
 
 
 class ValidationEngine:

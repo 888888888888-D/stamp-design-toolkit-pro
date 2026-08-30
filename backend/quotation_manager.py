@@ -4,9 +4,8 @@
 """
 
 import json
-from enum import Enum
 from datetime import datetime
-from typing import Optional
+from enum import Enum
 
 from core.logger import logger
 

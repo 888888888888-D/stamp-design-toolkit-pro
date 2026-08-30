@@ -18,7 +18,7 @@ from flask import Blueprint, request
 from core.app_paths import get_user_data_dir
 from core.logger import logger
 from webapp.auth_decorator import require_permission
-from webapp.response import ok, fail, parse_int_arg
+from webapp.response import fail, ok, parse_int_arg
 
 bp = Blueprint("system", __name__)
 
@@ -347,9 +347,12 @@ def logout():
 
 @bp.route("/auth/permission", methods=["GET"])
 def check_permission():
+    """权限检查（基于请求头 Bearer token 解析用户）"""
     perm = request.args.get("perm", "")
+    auth_header = request.headers.get("Authorization", "")
+    token = auth_header[7:].strip() if auth_header.startswith("Bearer ") else None
     try:
-        return ok({"granted": _service().check_permission(perm)})
+        return ok({"granted": _service().check_permission(perm, token)})
     except Exception:
         logger.exception("权限检查失败")
         return fail("权限检查失败", 500)

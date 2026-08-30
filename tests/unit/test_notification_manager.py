@@ -211,7 +211,7 @@ class TestMarkAllRead:
 
     def test_mark_all_skips_already_read(self, mgr):
         """已读通知不应计入 updated_count。"""
-        r1 = mgr.send_notification(1, "未读", "内容")
+        mgr.send_notification(1, "未读", "内容")
         r2 = mgr.send_notification(1, "将已读", "内容")
         mgr.mark_as_read(r2["id"])
 

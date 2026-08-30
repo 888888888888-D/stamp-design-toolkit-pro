@@ -113,11 +113,9 @@ function terminalToolboxPage() {
 
     /** 刷新最近使用列表(从 SmartHistory 读取,按 currentType 分桶) */
     _refreshRecent() {
-      if (window.SmartHistory) {
-        this.recentList = SmartHistory.recent('terminal_toolbox', this.currentType, 5);
-      } else {
-        this.recentList = [];
-      }
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'terminal_toolbox', this.currentType, 5);
+      else this.recentList = [];
+      this.$nextTick(() => lucide.createIcons());
     },
 
     /** 刷新当前类型对应的场景列表（依赖 currentType） */
@@ -441,7 +439,7 @@ function terminalToolboxPage() {
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
       if (Array.isArray(value)) return value.length + ' 项';
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) return App.formatDisplayValue(value);
       return String(value ?? '');
     },
     formatTime(t) { return t ? App.formatRelativeTime(t) : ''; },

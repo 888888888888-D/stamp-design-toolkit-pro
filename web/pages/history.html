@@ -371,11 +371,31 @@
           </div>
           <div class="detail-section">
             <div class="detail-section-title">输入参数</div>
-            <pre class="code-block" x-text="formatParams(selected.input_params || selected.params, false)"></pre>
+            <div class="detail-kv-list">
+              <template x-for="([label, value], idx) in paramEntries()" :key="'p' + idx">
+                <div class="detail-kv-item">
+                  <div class="detail-kv-label" x-text="label"></div>
+                  <div class="detail-kv-value" x-text="value"></div>
+                </div>
+              </template>
+              <div class="empty-state" x-show="paramEntries().length === 0" style="padding: var(--sp-12);">
+                <div class="empty-state-title" style="font-size: var(--fs-12);">无参数记录</div>
+              </div>
+            </div>
           </div>
           <div class="detail-section">
             <div class="detail-section-title">计算结果</div>
-            <pre class="code-block" x-text="formatResult(selected.results || selected.result, false)"></pre>
+            <div class="detail-kv-list">
+              <template x-for="([label, value], idx) in resultEntries()" :key="'r' + idx">
+                <div class="detail-kv-item" :class="{ 'detail-kv-main': idx === 0 && (selected.results || selected.result || {}).main_result !== undefined && (selected.results || selected.result || {}).main_result !== null }">
+                  <div class="detail-kv-label" x-text="label"></div>
+                  <div class="detail-kv-value" x-text="value"></div>
+                </div>
+              </template>
+              <div class="empty-state" x-show="resultEntries().length === 0" style="padding: var(--sp-12);">
+                <div class="empty-state-title" style="font-size: var(--fs-12);">无结果记录</div>
+              </div>
+            </div>
           </div>
 
           <div class="bottom-action-bar">

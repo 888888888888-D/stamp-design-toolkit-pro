@@ -221,8 +221,8 @@ function helpCenterPage() {
     /* ===== 最近查看文档历史 ===== */
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('help_center', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'help_center', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

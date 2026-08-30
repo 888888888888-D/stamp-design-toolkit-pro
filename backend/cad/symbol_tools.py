@@ -5,7 +5,7 @@
 """
 
 import math
-from typing import Any, Optional, List, Dict, Tuple
+from typing import List, Tuple
 
 
 class SymbolAnnotationTools:

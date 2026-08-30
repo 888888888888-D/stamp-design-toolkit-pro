@@ -4,7 +4,7 @@
 批量移动图层、快捷键映射等图层管理功能。
 """
 
-from typing import Any, Optional, List, Dict
+from typing import Dict, List
 
 
 class LayerManager:

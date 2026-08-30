@@ -18,18 +18,17 @@
 """
 
 import math
-from enum import Enum
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from enum import Enum
 
 from core.constants import (
-    N_TO_KN,
+    BEND_U_COEFF,
+    BEND_V_COEFF,
     DEFAULT_SAFETY_FACTOR,
+    EJECT_FORCE_RATIO,
+    N_TO_KN,
     SAFETY_FACTOR_BEND,
     UNLOAD_FORCE_RATIO,
-    EJECT_FORCE_RATIO,
-    BEND_V_COEFF,
-    BEND_U_COEFF,
 )
 
 
@@ -118,7 +117,7 @@ class CalculationEngine:
         if bend_type.upper() == 'V':
             k_val = BEND_V_COEFF
             force = (k_val * k * width * thickness ** 2 * material_tensile) / (die_opening + thickness) / N_TO_KN
-            formula = f"F = (0.6 × K × b × t² × σb) / (V + t) / 1000"
+            formula = "F = (0.6 × K × b × t² × σb) / (V + t) / 1000"
         elif bend_type.upper() == 'U':
             k_val = BEND_U_COEFF
             force = (k_val * k * width * thickness * material_tensile) / N_TO_KN
@@ -126,7 +125,7 @@ class CalculationEngine:
         else:
             k_val = BEND_V_COEFF
             force = (k_val * k * width * thickness ** 2 * material_tensile) / (die_opening + thickness) / N_TO_KN
-            formula = f"F = (0.6 × K × b × t² × σb) / (V + t) / 1000"
+            formula = "F = (0.6 × K × b × t² × σb) / (V + t) / 1000"
 
         return {
             "bend_force": round(force, 2),
@@ -553,10 +552,7 @@ class CalculationEngine:
             process_quality = "困难，可能需要多道工序"
 
         # 最小翻边系数参考
-        min_ratio_table = {
-            "碳钢": 0.65, "不锈钢": 0.60, "铝合金": 0.70, "铜合金": 0.68
-        }
-
+        # 碳钢0.65/不锈钢0.60/铝合金0.70/铜合金0.68
         return {
             "flange_force": round(flange_force, 2),
             "flange_force_unit": "kN",
@@ -598,9 +594,6 @@ class CalculationEngine:
         """
         # 筋的近似截面积（梯形截面估算）
         rib_section_area = (rib_width + rib_width * 0.6) / 2 * rib_height  # 梯形面积
-
-        # 压筋变形面积
-        deform_area = rib_section_area * rib_length / rib_height if rib_height > 0 else 0
 
         # 压筋力 = 材料抗拉强度 × 变形截面积 × 系数
         # 系数与筋高/料厚比相关
@@ -732,7 +725,7 @@ class CalculationEngine:
         }
 
         # C08：输入哈希缓存，相同入参直接命中，避免重复计算
-        from core.calc_cache import make_cache_key, default_cache
+        from core.calc_cache import default_cache, make_cache_key
         cache_key = make_cache_key(calc_type, params)
         cached = default_cache.get(cache_key)
         if cached is not None:

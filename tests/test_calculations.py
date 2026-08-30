@@ -5,8 +5,8 @@
 测试 CalculationEngine 和各种计算功能的正确性
 """
 
-import sys
 import os
+import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -198,11 +198,11 @@ class TestCommonData(unittest.TestCase):
     def test_calc_functions(self):
         """测试工程计算公式"""
         from core.common_data import (
-            calc_punch_force,
             calc_bend_force,
             calc_draw_force,
-            calc_springback,
             calc_layout_parameters,
+            calc_punch_force,
+            calc_springback,
         )
 
         # 冲裁力
@@ -254,7 +254,6 @@ class TestExpressionParser(unittest.TestCase):
         self.assertEqual(result, 4)
 
     def test_trigonometry(self):
-        import math
 
         result = self.parser.evaluate("sin(pi/2)")
         self.assertAlmostEqual(result, 1.0, delta=0.001)
@@ -347,23 +346,6 @@ class TestCostEstimator(unittest.TestCase):
             process_type="punching", complexity="medium", quantity=1000, hourly_rate=200
         )
         self.assertGreater(processing_cost, 0)
-
-
-class TestSpringbackModel(unittest.TestCase):
-    """测试回弹模型"""
-
-    def test_predict(self):
-        from backend.springback_model import SpringbackModel
-
-        model = SpringbackModel()
-        angle = model.predict_springback(
-            material_type="SUS304",
-            thickness=2.0,
-            inner_radius=5.0,
-            bend_angle=90.0,
-            tensile_strength=520,
-        )
-        self.assertGreaterEqual(angle, 0)
 
 
 class TestMoldBaseSelector(unittest.TestCase):

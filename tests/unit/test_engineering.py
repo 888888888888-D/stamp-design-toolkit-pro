@@ -16,10 +16,10 @@ from __future__ import annotations
 
 import re
 import sys
-import tomllib  # Python 3.11+，3.10 需要 toml
 from pathlib import Path
 
 import pytest
+import tomllib  # Python 3.11+，3.10 需要 toml
 import yaml
 
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
@@ -426,9 +426,6 @@ class TestToolingConsistency:
             return set(exclude_list) if exclude_list else set()
 
         ruff_excludes = extract_excludes(pyproject["tool"]["ruff"].get("extend-exclude"))
-        black_excludes_text = pyproject["tool"]["black"].get("extend-exclude", "")
-        # black 的 extend-exclude 是正则字符串
-        black_excludes = set(re.findall(r"\\?(\w+)", black_excludes_text))
 
         # 核心排除目录（所有工具都应排除）
         # 注意：app/ 是 Web 后端的 Service 层（活跃代码），不应被排除
@@ -511,7 +508,6 @@ class TestPipToolsConfig:
         prod_pkg_names = set()
         for dep in prod_deps:
             # 取第一个非字母数字字符前的部分作为包名
-            import re
             name = re.split(r'[<>=!~;\s]', dep)[0].strip()
             prod_pkg_names.add(name.lower())
 
@@ -527,10 +523,9 @@ class TestPipToolsConfig:
 
     def test_prod_in_has_version_constraints(self, prod_in_content):
         """requirements.in 中的依赖应带最低版本约束"""
-        import re
-        lines = [l.strip() for l in prod_in_content.splitlines()
-                 if l.strip() and not l.startswith('#')]
-        constrained = [l for l in lines if re.search(r'>=|~=|==', l)]
+        lines = [line.strip() for line in prod_in_content.splitlines()
+                 if line.strip() and not line.startswith('#')]
+        constrained = [line for line in lines if re.search(r'>=|~=|==', line)]
         # 至少 80% 的依赖应有版本约束
         ratio = len(constrained) / max(len(lines), 1)
         assert ratio >= 0.8, f"版本约束覆盖率过低：{ratio:.0%}"

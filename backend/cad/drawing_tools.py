@@ -5,7 +5,7 @@
 """
 
 import math
-from typing import Any, Optional, List, Tuple
+from typing import Optional, Tuple
 
 
 class DrawingEditTools:
@@ -425,7 +425,6 @@ class DrawingEditTools:
         # 锯齿段占总长的30%
         zigzag_length = length * 0.3
         straight_before = length * 0.35
-        straight_after = length * 0.35
 
         vertices = [start]
         current = start
@@ -529,7 +528,6 @@ class DrawingEditTools:
                     # 平移→旋转→平移回
                     new_entity.translate(-cx, -cy, 0)
                     # 旋转（绕原点）
-                    points = []
                     if new_entity.dxftype() == "LWPOLYLINE":
                         pts = new_entity.get_points()
                         new_pts = []

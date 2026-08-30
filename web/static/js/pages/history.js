@@ -654,13 +654,15 @@ function historyPage() {
       if (typeof p === 'string') return short ? p.slice(0, 30) + (p.length > 30 ? '...' : '') : p;
       if (typeof p === 'number') return String(p);
       if (typeof p === 'object') {
-        const entries = Object.entries(p).filter(([k]) => !['_id', 'id', 'created_at'].includes(k));
+        const entries = Object.entries(p)
+          .filter(([k]) => !['_id', 'id', 'created_at'].includes(k))
+          .filter(([, v]) => v !== null && v !== undefined && v !== '');
         if (entries.length === 0) return '-';
         if (short) {
           return entries.slice(0, 3).map(([k, v]) => `${this._paramLabel(k)}=${this._formatValue(v)}`).join(', ')
                  + (entries.length > 3 ? '...' : '');
         }
-        return JSON.stringify(p, null, 2);
+        return entries.map(([k, v]) => `${this._paramLabel(k)}: ${this._formatValue(v)}`).join('，');
       }
       return '-';
     },
@@ -680,12 +682,48 @@ function historyPage() {
           if (mainEntry) {
             return `${this._resultLabel(mainEntry[0])}=${this._formatValue(mainEntry[1])}`;
           }
-          const str = JSON.stringify(r);
-          return str.slice(0, 30) + (str.length > 30 ? '...' : '');
+          return entries.slice(0, 2).map(([k, v]) => `${this._resultLabel(k)}: ${this._formatValue(v)}`).join('，');
         }
-        return JSON.stringify(r, null, 2);
+        return entries.map(([k, v]) => `${this._resultLabel(k)}: ${this._formatValue(v)}`).join('，');
       }
       return '-';
+    },
+
+    /** 详情抽屉：输入参数键值对列表 */
+    paramEntries() {
+      const p = this.selected ? (this.selected.input_params || this.selected.params) : null;
+      if (!p || typeof p !== 'object') return [];
+      return Object.entries(p)
+        .filter(([k, v]) => !['_id', 'id', 'created_at'].includes(k) && v !== null && v !== undefined && v !== '')
+        .map(([k, v]) => [this._paramLabel(k), this._formatValue(v)]);
+    },
+
+    /** 详情抽屉：计算结果键值对列表（标准结构优先主结果） */
+    resultEntries() {
+      const r = this.selected ? (this.selected.results || this.selected.result) : null;
+      if (!r || typeof r !== 'object') return [];
+      const flat = [];
+      if (r.main_result !== undefined && r.main_result !== null) {
+        flat.push([r.main_label || '计算结果',
+          `${this._formatValue(r.main_result)}${r.main_unit ? ' ' + r.main_unit : ''}`]);
+      }
+      if (r.auxiliary && typeof r.auxiliary === 'object') {
+        Object.entries(r.auxiliary).forEach(([k, v]) => {
+          if (v !== null && v !== undefined && v !== '') flat.push([this._resultLabel(k), this._formatValue(v)]);
+        });
+      }
+      Object.entries(r).forEach(([k, v]) => {
+        if (['error', 'main_result', 'main_label', 'main_unit', 'auxiliary'].includes(k)) return;
+        if (v === null || v === undefined || v === '') return;
+        if (typeof v === 'object') {
+          Object.entries(v).forEach(([k2, v2]) => {
+            if (v2 !== null && v2 !== undefined && v2 !== '') flat.push([this._resultLabel(k2), this._formatValue(v2)]);
+          });
+        } else {
+          flat.push([this._resultLabel(k), this._formatValue(v)]);
+        }
+      });
+      return flat;
     },
 
     _formatValue(v) {

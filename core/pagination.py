@@ -35,11 +35,9 @@ r"""通用分页查询封装（任务三优化点 4）。
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
-from typing import Any, Optional, Sequence
-
 import sqlite3
-
+from dataclasses import dataclass, field
+from typing import Optional, Sequence
 
 logger = logging.getLogger(__name__)
 

@@ -21,7 +21,6 @@ from typing import Optional
 
 from core.logger import logger
 
-
 # ---- SVG 样式常量 ----
 _SVG_STYLES = """
   .dxf-bg { fill: #0d1117; }
@@ -281,21 +280,10 @@ class DxfPreviewGenerator:
         """LWPOLYLINE 点集 → SVG path d 字符串"""
         if not pts:
             return ""
-        # 支持多段线弧段（bulge）
+        # 注：多段线弧段（bulge）简化为直线段处理
         d = f"M {tx(pts[0][0]):.2f} {ty(pts[0][1]):.2f}"
         for i in range(1, len(pts)):
-            x1, y1 = pts[i - 1][0], pts[i - 1][1]
-            x2, y2 = pts[i][0], pts[i][1]
-            bulge = pts[i - 1][3] if len(pts[i - 1]) >= 4 else 0
-            if abs(bulge) > 1e-10:
-                # 弧段
-                chord = math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2) / 2
-                sagitta = bulge * chord
-                r = abs((chord ** 2 + sagitta ** 2) / (2 * sagitta)) if abs(sagitta) > 1e-10 else chord
-                # 简化为直线
-                d += f" L {tx(x2):.2f} {ty(y2):.2f}"
-            else:
-                d += f" L {tx(x2):.2f} {ty(y2):.2f}"
+            d += f" L {tx(pts[i][0]):.2f} {ty(pts[i][1]):.2f}"
         if closed:
             d += " Z"
         return d

@@ -6,9 +6,7 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
-from typing import Any
 
 
 @dataclass
@@ -214,7 +212,7 @@ class GeometryAnalyzer:
             "interferences": interferences,
             "warnings": warnings,
             "summary": (
-                f"检查通过，无干涉" if passed
+                "检查通过，无干涉" if passed
                 else f"发现 {len(interferences)} 处干涉（{sum(1 for i in interferences if i['severity']=='severe')} 处严重）"
             ),
         }

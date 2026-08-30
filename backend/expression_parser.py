@@ -5,7 +5,7 @@
 
 import math
 import re
-from typing import Any, Optional
+from typing import Optional
 
 
 class ExpressionParser:
@@ -142,14 +142,16 @@ class ExpressionParser:
                 elif token == '*':
                     stack.append(a * b)
                 elif token == '/':
-                    if b == 0: raise ValueError("除数为零")
+                    if b == 0:
+                        raise ValueError("除数为零")
                     stack.append(a / b)
                 elif token == '^':
                     if a < 0 and not float(b).is_integer():
                         raise ValueError("负底数的分数次幂会产生复数")
                     stack.append(a ** b)
                 elif token == '%':
-                    if b == 0: raise ValueError("取模运算除数为零")
+                    if b == 0:
+                        raise ValueError("取模运算除数为零")
                     stack.append(a % b)
             elif token in variables:
                 stack.append(float(variables[token]))

@@ -9,7 +9,7 @@ import logging
 
 from flask import Blueprint, request
 
-from webapp.response import ok, fail
+from webapp.response import fail, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("statistics", __name__)

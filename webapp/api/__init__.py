@@ -7,23 +7,23 @@ from flask import Flask
 
 def register_blueprints(app: Flask) -> None:
     """注册全部 API 蓝图(11 业务 + 1 智能化 + 2 端子库)"""
-    from webapp.api.calculation import bp as calc_bp
-    from webapp.api.material import bp as material_bp
-    from webapp.api.quotation import bp as quotation_bp
-    from webapp.api.project import bp as project_bp
-    from webapp.api.drawing import bp as drawing_bp
     from webapp.api.ai import bp as ai_bp
-    from webapp.api.system import bp as system_bp
-    from webapp.api.statistics import bp as statistics_bp
-    from webapp.api.history import bp as history_bp
     from webapp.api.cad import bp as cad_bp
+    from webapp.api.calculation import bp as calc_bp
+    from webapp.api.drawing import bp as drawing_bp
+    from webapp.api.furniture_terminal import bp as furniture_terminal_bp
+    from webapp.api.history import bp as history_bp
+    from webapp.api.material import bp as material_bp
     from webapp.api.nav import bp as nav_bp
     from webapp.api.pages import bp as pages_bp
+    from webapp.api.project import bp as project_bp
+    from webapp.api.quotation import bp as quotation_bp
     from webapp.api.smart import bp as smart_bp
-    from webapp.api.terminal import bp as terminal_bp
-    from webapp.api.furniture_terminal import bp as furniture_terminal_bp
-    from webapp.api.terminal_designer import bp as terminal_designer_bp
     from webapp.api.stamping_3d import bp as stamping_3d_bp
+    from webapp.api.statistics import bp as statistics_bp
+    from webapp.api.system import bp as system_bp
+    from webapp.api.terminal import bp as terminal_bp
+    from webapp.api.terminal_designer import bp as terminal_designer_bp
 
     app.register_blueprint(calc_bp, url_prefix="/api/calc")
     app.register_blueprint(material_bp, url_prefix="/api/material")

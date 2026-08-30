@@ -1,5 +1,4 @@
 import sys
-import os
 
 # 写入文件日志
 log_path = r"e:\xmpy\模具冲压设计辅助工具\.trae\documents\pywebview_diag.log"

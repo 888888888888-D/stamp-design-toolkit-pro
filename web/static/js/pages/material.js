@@ -283,8 +283,8 @@ function materialPage() {
     /* ===== 最近使用历史 ===== */
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('material', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'material', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

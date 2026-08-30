@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any, Generator, Optional
+from typing import Generator
 
 from core.logger import logger
 
@@ -68,6 +68,11 @@ class AIService:
             if hasattr(self.integration, "chat"):
                 return self.integration.chat(message, context or {}) or ""
             return ""
+        except (ValueError, RuntimeError) as e:
+            # 配置类错误（未配置密钥）与供应商错误（HTTP 401/429 等）：
+            # 透传原始提示，告知用户解决途径
+            logger.warning(f"AI 对话失败: {e}")
+            return f"AI 对话失败：{str(e)[:300]}"
         except Exception:
             logger.exception("AI 对话失败")
             return "AI 对话失败，请稍后重试"
@@ -83,6 +88,11 @@ class AIService:
             else:
                 # 退化为同步
                 yield self.chat(message, context)
+        except (ValueError, RuntimeError) as e:
+            # 配置类错误（未配置密钥）与供应商错误（HTTP 401/429 等）：
+            # 透传原始提示，告知用户解决途径
+            logger.warning(f"AI 流式对话失败: {e}")
+            yield f"AI 对话失败：{str(e)[:300]}"
         except Exception:
             logger.exception("AI 流式对话失败")
             yield "AI 对话失败，请稍后重试"

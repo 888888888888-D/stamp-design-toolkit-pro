@@ -21,25 +21,27 @@
 
 from __future__ import annotations
 
+import atexit
+
 # ===== 基础设施导出（保持向后兼容）=====
 from .base import (
-    DatabaseBase,
-    _retry_on_io_error,
-    _is_retryable_io_error,
-    _get_db_path,
     DB_FILENAME,
     SCHEMA_VERSION,
+    DatabaseBase,
+    _get_db_path,
+    _is_retryable_io_error,
+    _retry_on_io_error,
     logger,
 )
+from .cad_repo import CadRepoMixin
+from .chat_repo import ChatRepoMixin
+from .history_repo import HistoryRepoMixin
+from .material_repo import MaterialRepoMixin
 
 # ===== Mixin 导入 =====
 from .schema import SchemaMixin
-from .history_repo import HistoryRepoMixin
-from .material_repo import MaterialRepoMixin
 from .spring_repo import SpringRepoMixin
-from .chat_repo import ChatRepoMixin
 from .terminal_repo import TerminalRepoMixin
-from .cad_repo import CadRepoMixin
 
 
 # ===== 组合 Database 类 =====
@@ -91,6 +93,7 @@ _CRUD_METHODS = [
     "get_springs", "search_springs", "add_spring", "delete_spring",
     # 聊天记录
     "save_chat_message", "get_chat_history", "clear_chat_history",
+    "clear_all_chat_history",
     "get_chat_sessions", "create_chat_session", "delete_chat_session",
     "rename_chat_session",
     # 端子模块
@@ -118,7 +121,26 @@ def init_database():
     """初始化数据库（建表 / 索引 / 默认数据）。"""
     db = get_db()
     db.init_database()
+    # 注册退出钩子：进程退出前执行 WAL checkpoint，
+    # 避免异常终止后残留脏 WAL 导致下次启动 disk I/O error（幂等，仅注册一次）
+    global _shutdown_hook_registered
+    if not _shutdown_hook_registered:
+        atexit.register(_shutdown_checkpoint)
+        _shutdown_hook_registered = True
     return db
+
+
+# 退出钩子注册状态（init_database 可能被多个入口重复调用）
+_shutdown_hook_registered = False
+
+
+def _shutdown_checkpoint():
+    """atexit 钩子：退出前合并 WAL 日志到主库。"""
+    try:
+        get_db().checkpoint()
+    except Exception:
+        # 退出路径上不再抛错，尽力而为
+        pass
 
 
 __all__ = [

@@ -1,5 +1,5 @@
-import sys
 import os
+import sys
 import traceback
 
 LOG = r"e:\xmpy\模具冲压设计辅助工具\.trae\documents\main_wrapper.log"
@@ -26,24 +26,24 @@ try:
     sys.path.insert(0, r"e:\xmpy\模具冲压设计辅助工具")
     os.chdir(r"e:\xmpy\模具冲压设计辅助工具")
     log("   OK")
-    
+
     log("2. 导入 create_app...")
     from webapp import create_app
     log("   OK")
-    
+
     log("3. 导入 start_desktop...")
     from webapp.desktop import start_desktop
     log("   OK")
-    
+
     log("4. 创建 Flask app...")
     app = create_app()
     log("   OK - routes: " + str(len(list(app.url_map.iter_rules()))))
-    
+
     log("5. 启动 start_desktop...")
     log("   （这将启动 Flask + PyWebView，阻塞直到窗口关闭）")
     ret = start_desktop(app)
     log("6. start_desktop 返回: " + str(ret))
-    
+
 except SystemExit as e:
     log("SystemExit: " + str(e))
 except Exception as e:

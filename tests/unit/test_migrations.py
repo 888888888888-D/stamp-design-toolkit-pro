@@ -14,14 +14,15 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
+
+# 确保项目根目录在 sys.path
+import sys
 from pathlib import Path
 
 import pytest
 
-# 确保项目根目录在 sys.path
-import sys
-import os
 _PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
@@ -29,15 +30,13 @@ if str(_PROJECT_ROOT) not in sys.path:
 from backend.database.migrations.base import (
     Migration,
     MigrationResult,
-    get_registered_migrations,
     _compute_checksum,
+    get_registered_migrations,
 )
 from backend.database.migrations.runner import (
-    MigrationRunner,
-    _SCHEMA_MIGRATIONS_DDL,
     _LEGACY_CHECKSUM_PLACEHOLDER,
+    MigrationRunner,
 )
-
 
 # ==================== Fixtures ====================
 

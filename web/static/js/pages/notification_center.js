@@ -190,8 +190,8 @@ function notificationCenterPage() {
     /* ===== 最近浏览历史 ===== */
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('notification_center', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'notification_center', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

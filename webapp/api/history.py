@@ -6,9 +6,10 @@
 from __future__ import annotations
 
 import logging
+
 from flask import Blueprint, request
 
-from webapp.response import ok, fail, parse_int_arg
+from webapp.response import fail, ok, parse_int_arg
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("history", __name__)

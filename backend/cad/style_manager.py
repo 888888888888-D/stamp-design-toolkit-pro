@@ -4,7 +4,6 @@
 """
 
 import json
-from typing import Any, Optional, List, Dict
 
 
 class StyleManager:
@@ -365,15 +364,6 @@ class StyleManager:
 
         width = max_x - min_x
         height = max_y - min_y
-
-        # A4: 297×210, A3: 420×297, A2: 594×420, A1: 841×594, A0: 1189×841
-        paper_sizes = {
-            (297, 210): 1.0,
-            (420, 297): 1.0,
-            (594, 420): 1.0,
-            (841, 594): 1.0,
-            (1189, 841): 1.0,
-        }
 
         # 按最大尺寸估算比例
         max_dim = max(width, height)

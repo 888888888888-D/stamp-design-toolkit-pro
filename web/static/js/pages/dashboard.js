@@ -51,7 +51,7 @@ function dashboardPage() {
       progressive_die: '级进模排样', terminal_toolbox: '端子工具箱', terminal_design: '端子设计',
       die_life: '模具寿命', quotation: '报价管理', project: '项目管理',
       drawing_management: '图纸管理', material: '材料库', ai_chat: 'AI 助手',
-      statistics: '统计中心', history: '历史记录', business_integration: '业务集成',
+      statistics: '统计中心', history: '历史记录',
       health_check: '健康检查', settings: '系统设置'
     },
 

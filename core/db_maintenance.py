@@ -32,9 +32,6 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
-from core.app_paths import get_db_path
-
-
 logger = logging.getLogger(__name__)
 
 
@@ -164,7 +161,7 @@ class DatabaseMaintenance:
                     total = sum(deleted.values())
                     logger.info(f"过期历史清理完成: 删除 {total} 行 ({deleted})")
             except Exception as e:
-                logger.exception(f"过期历史清理失败")
+                logger.exception("过期历史清理失败")
                 result.errors.append(f"cleanup_history: {e}")
 
         # 2. VACUUM（阈值触发）
@@ -191,7 +188,7 @@ class DatabaseMaintenance:
                     f"数据库 {before_mb:.1f}MB 未达阈值 {vacuum_threshold_mb}MB，跳过 VACUUM"
                 )
         except Exception as e:
-            logger.exception(f"VACUUM 失败")
+            logger.exception("VACUUM 失败")
             result.errors.append(f"vacuum: {e}")
 
         # 3. WAL checkpoint（TRUNCATE 模式：将 -wal 文件截断为 0）

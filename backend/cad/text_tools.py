@@ -4,9 +4,9 @@
 批量建块、块属性提取等10+项功能。
 """
 
-import re
 import math
-from typing import Any, Optional, List, Dict, Tuple
+import re
+from typing import Dict, List
 
 
 class TextBlockTools:

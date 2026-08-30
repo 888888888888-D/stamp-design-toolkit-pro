@@ -96,17 +96,17 @@ def register_default_services() -> None:
     使用工厂模式延迟创建，避免启动时加载所有 backend。
     """
     from app.services import (
-        CalculationService,
-        MaterialService,
-        QuotationService,
-        ProjectService,
-        DrawingService,
         AIService,
-        SystemService,
-        StatisticsService,
-        HistoryService,
         CADService,
+        CalculationService,
+        DrawingService,
+        HistoryService,
+        MaterialService,
+        ProjectService,
+        QuotationService,
         Stamping3DService,
+        StatisticsService,
+        SystemService,
     )
 
     ServiceLocator.register_factory("calculation", lambda: CalculationService())

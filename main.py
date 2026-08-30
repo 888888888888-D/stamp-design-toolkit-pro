@@ -8,8 +8,8 @@ Stamp Design Toolkit Pro - Web Desktop Entry Point
 后端服务层零改动复用，前端 25 个页面 100% 消费 131 个 API 端点。
 """
 
-import sys
 import os
+import sys
 import traceback
 
 # 确保项目根目录在 Python 路径中
@@ -47,7 +47,7 @@ def install_global_exception_hook():
 def init_logger():
     """初始化日志系统"""
     try:
-        from core.logger import logger, log_info
+        from core.logger import log_info
         log_info("=" * 60)
         log_info("冲压设计辅助工具箱 Pro v2.0.0 启动（Web 桌面版）")
         log_info("=" * 60)
@@ -58,8 +58,8 @@ def init_logger():
 def init_database():
     """初始化数据库"""
     try:
-        from core.logger import log_info, log_warning
         from backend.database import init_database as db_init
+        from core.logger import log_info, log_warning
         db_init()
         log_info("数据库初始化完成")
     except Exception as e:

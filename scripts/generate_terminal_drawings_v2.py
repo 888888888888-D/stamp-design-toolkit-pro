@@ -6,8 +6,8 @@
 包含：多视图、剖面图、详细公差标注、技术要求、表面粗糙度、形位公差
 """
 
-import os
 import json
+import os
 
 TERMINAL_SERIES = {
     "110": {
@@ -179,7 +179,7 @@ def svg_param_table(table_x, table_y, table_w, rows):
     return s
 
 
-def svg_title_block(x, y, w, h, drawing_name, drawing_no='', scale='1:1', 
+def svg_title_block(x, y, w, h, drawing_name, drawing_no='', scale='1:1',
                     material='', proportion='', designer='端子设计部', date='2026-07-26'):
     s = ''
     rh = h / 5
@@ -197,19 +197,19 @@ def svg_title_block(x, y, w, h, drawing_name, drawing_no='', scale='1:1',
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;font-size:12px;">%s</text>\n' % (x + col1 + col2/2, y + rh*0.7, drawing_name)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;">比例</text>\n' % (x + col1 + col2 + col3/2, y + rh*0.65)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text">%s</text>\n' % (x + col1 + col2 + col3/2, y + rh*1.65, scale)
-    
+
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;">材料</text>\n' % (x + col1/2, y + rh*1.65)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text">%s</text>\n' % (x + col1 + col2/2, y + rh*1.65, material)
-    
+
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;">设计</text>\n' % (x + col1/2, y + rh*2.65)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text">%s</text>\n' % (x + col1 + col2/2, y + rh*2.65, designer)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;">审核</text>\n' % (x + col1 + col2 + col3/2, y + rh*2.65)
-    
+
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;">图号</text>\n' % (x + col1/2, y + rh*3.65)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text">%s</text>\n' % (x + col1 + col2/2, y + rh*3.65, drawing_no)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;">日期</text>\n' % (x + col1 + col2 + col3/2, y + rh*3.65)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text">%s</text>\n' % (x + col1 + col2 + col3/2, y + rh*4.65, date)
-    
+
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text" style="font-weight:bold;">版本</text>\n' % (x + col1/2, y + rh*4.65)
     s += '<text x="%g" y="%g" text-anchor="middle" class="table-text">V1.0</text>\n' % (x + col1 + col2/2, y + rh*4.65)
     return s
@@ -256,12 +256,12 @@ def generate_male_part_drawing_v2(series_id, params):
     svg = svg_header(W, H)
     svg += svg_styles(series_id, 'blue')
     svg += '<rect width="%d" height="%d" fill="white"/>\n' % (W, H)
-    svg += svg_title_bar(W, '%s系列 公端零件图' % series_id, 
+    svg += svg_title_bar(W, '%s系列 公端零件图' % series_id,
                          '%s · %s · 精密高速冲压件' % (params["subtitle"], params["material_male"]))
 
     # ===== 主视图 =====
     svg += '<text x="%g" y="%g" class="view-title">主视图</text>\n' % (x0, y0 - 15)
-    
+
     path_d = 'M %g %g ' % (x0, y0 - iw/2)
     path_d += 'L %g %g ' % (x0 + tl*0.35, y0 - iw/2)
     path_d += 'L %g %g ' % (x0 + tl*0.4, y0 - iw/2 - 3)
@@ -338,7 +338,7 @@ def generate_male_part_drawing_v2(series_id, params):
     # 俯视图 - 只看到厚度方向
     svg += '<rect class="part-outline" x="%g" y="%g" width="%g" height="%g" rx="1"/>\n' % (
         x0, tv_y - it/2, tl, it)
-    
+
     # 倒角示意
     svg += '<line class="hidden-line" x1="%g" y1="%g" x2="%g" y2="%g"/>\n' % (
         x0 - 3, tv_y - it/2 - 2, x0, tv_y - it/2)
@@ -361,7 +361,7 @@ def generate_male_part_drawing_v2(series_id, params):
     # 侧视图 - 看到插片宽度和厚度
     svg += '<rect class="part-outline" x="%g" y="%g" width="%g" height="%g" rx="0.5"/>\n' % (
         sv_x - it/2, y0 - iw/2, it, iw)
-    
+
     # 倒角
     svg += '<path class="part-outline" d="M %g %g L %g %g L %g %g"/>\n' % (
         sv_x - it/2 - 2, y0 - iw/2 + 3, sv_x - it/2, y0 - iw/2, sv_x - it/2, y0 - iw/2 + 3)

@@ -207,13 +207,59 @@
         </div>
         <div class="card-body">
           <template x-if="result">
-            <div class="result-card result-success">
-              <template x-for="(value, key) in (result || {})" :key="key">
-                <div class="result-item">
-                  <div class="result-label" x-text="resultLabel(key)"></div>
-                  <div class="result-value" x-text="formatResult(value)"></div>
+            <div>
+              <!-- 计算失败态 -->
+              <div class="empty-state" x-show="result.error" x-cloak>
+                <i data-lucide="alert-circle" class="empty-state-icon empty-state-icon-danger"></i>
+                <div class="empty-state-title">计算失败</div>
+                <div class="empty-state-desc" x-text="result.error"></div>
+              </div>
+
+              <!-- 标准结构：主结果大字卡 + 公式 + 辅助参数 -->
+              <div class="result-card result-success" x-show="!result.error && result.main_result !== undefined && result.main_result !== null" x-cloak>
+                <!-- 主结果 -->
+                <div class="result-card-primary">
+                  <div class="flex-1">
+                    <div class="result-card-label" x-text="result.main_label || '计算结果'"></div>
+                    <div>
+                      <span class="result-card-value" x-text="formatResult(result.main_result)"></span>
+                      <span class="result-card-unit" x-show="result.main_unit" x-text="result.main_unit"></span>
+                    </div>
+                  </div>
+                  <span class="badge"
+                        x-show="result.safety_status"
+                        :class="result.safety_status && result.safety_status.indexOf('安全') >= 0 ? 'badge-success' : 'badge-danger'"
+                        x-text="result.safety_status"></span>
                 </div>
-              </template>
+                <!-- 计算公式 -->
+                <div class="result-card-formula" x-show="result.formula" x-cloak
+                     x-text="result.formula"></div>
+                <!-- 辅助参数（语义化展开，不再显示 JSON） -->
+                <div class="result-card-secondary"
+                     x-show="result.auxiliary && Object.keys(result.auxiliary || {}).length > 0">
+                  <template x-for="(v, k) in (result.auxiliary || {})" :key="k">
+                    <div class="result-card-secondary-item">
+                      <div class="result-card-secondary-label" x-text="String(k)"></div>
+                      <div class="result-card-secondary-value" x-text="formatResult(v)"></div>
+                    </div>
+                  </template>
+                </div>
+                <!-- 工艺说明 -->
+                <div class="result-detail" x-show="result.detail" x-cloak>
+                  <i data-lucide="info"></i>
+                  <span x-text="result.detail"></span>
+                </div>
+              </div>
+
+              <!-- 兼容旧结构/其他返回：按标签平铺 -->
+              <div class="result-card result-success" x-show="!result.error && (result.main_result === undefined || result.main_result === null)" x-cloak>
+                <template x-for="(value, key) in resultFlatEntries()" :key="key">
+                  <div class="result-item">
+                    <div class="result-label" x-text="resultLabel(key)"></div>
+                    <div class="result-value" x-text="formatResult(value)"></div>
+                  </div>
+                </template>
+              </div>
             </div>
           </template>
           <div class="empty-state" x-show="!result">
@@ -244,7 +290,7 @@
                   <div class="history-time" x-text="formatHistoryTime(h.created_at || h.ts || h.time)"></div>
                 </div>
                 <div class="history-result" x-show="h.results || h.result"
-                     x-text="'结果: ' + summarizeHistory(h.results || h.result || {})"
+                     x-text="'结果: ' + resultSummary(h.results || h.result || {})"
                      style="font-size:12px;color:var(--text-tertiary);padding-left:4px;"></div>
                 <i data-lucide="chevron-right" class="history-arrow"></i>
               </div>

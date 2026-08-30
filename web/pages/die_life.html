@@ -285,7 +285,7 @@
           <template x-for="(m, idx) in maintenances" :key="idx">
             <div class="maintenance-item">
               <span class="tag tag-info" x-text="'建议 ' + (idx + 1)"></span>
-              <div class="maintenance-text" x-text="typeof m === 'string' ? m : (m.message || m.advice || JSON.stringify(m))"></div>
+              <div class="maintenance-text" x-text="typeof m === 'string' ? m : (m.message || m.advice || App.formatDisplayValue(m))"></div>
             </div>
           </template>
         </div>

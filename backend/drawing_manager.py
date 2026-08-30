@@ -5,14 +5,13 @@
 支持文件上传和自动分类管理
 """
 
+import json
 import os
 import re
-import json
 import shutil
-import subprocess
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from datetime import datetime
-from typing import Optional, List
+from typing import List, Optional
 
 from core.app_paths import get_drawings_dir
 from core.logger import logger
@@ -33,7 +32,7 @@ class DrawingInfo:
     file_size: int = 0
     last_modified: str = ""
     thumbnail: str = ""
-    
+
     @property
     def file_size_str(self) -> str:
         """返回可读的文件大小"""
@@ -129,11 +128,11 @@ class DrawingManager:
         """初始化上传目录 - 保存在用户数据目录下"""
         upload_dir = get_drawings_dir()
         os.makedirs(upload_dir, exist_ok=True)
-        
+
         for category in self.DRAWING_CATEGORIES.keys():
             cat_dir = os.path.join(upload_dir, category)
             os.makedirs(cat_dir, exist_ok=True)
-        
+
         os.makedirs(os.path.join(upload_dir, "其他"), exist_ok=True)
         return upload_dir
 
@@ -148,45 +147,45 @@ class DrawingManager:
             return os.path.join(self._upload_base_dir, category)
         return os.path.join(self._upload_base_dir, "其他")
 
-    def upload_file(self, source_path: str, category: str = None, 
+    def upload_file(self, source_path: str, category: str = None,
                    new_name: str = None, copy_mode: bool = True) -> Optional[DrawingInfo]:
         """
         上传文件到管理目录
-        
+
         Args:
             source_path: 源文件路径
             category: 目标分类（None表示自动分类）
             new_name: 新文件名（None表示使用原文件名）
             copy_mode: True=复制文件，False=移动文件
-        
+
         Returns:
             DrawingInfo对象，如果上传失败返回None
         """
         if not os.path.exists(source_path):
             return None
-        
+
         ext = os.path.splitext(source_path)[1].lower()
         if ext not in SUPPORTED_FORMATS:
             return None
-        
+
         # 获取文件名
         original_name = os.path.splitext(os.path.basename(source_path))[0]
         file_name = new_name if new_name else original_name
-        
+
         # 自动分类
         if not category:
             category = self.classify_drawing(file_name)
-        
+
         # 目标路径
         target_dir = self.get_upload_path_for_category(category)
         target_path = os.path.join(target_dir, f"{file_name}{ext}")
-        
+
         # 处理同名文件
         counter = 1
         while os.path.exists(target_path):
             target_path = os.path.join(target_dir, f"{file_name}_{counter}{ext}")
             counter += 1
-        
+
         # 复制或移动文件
         try:
             if copy_mode:
@@ -196,7 +195,7 @@ class DrawingManager:
         except Exception:
             logger.exception("文件复制失败")
             return None
-        
+
         # 创建图纸记录
         return self.create_drawing(
             name=file_name,
@@ -208,7 +207,7 @@ class DrawingManager:
     def _guess_drawing_type(self, name: str, ext: str) -> str:
         """根据文件名和扩展名猜测图纸类型"""
         name_lower = name.lower()
-        
+
         type_keywords = {
             "零件图": ["零件", "part", "component"],
             "装配图": ["装配", "assemble", "assembly"],
@@ -225,12 +224,12 @@ class DrawingManager:
             "示意图": ["示意", "schematic"],
             "流程图": ["流程", "flow"],
         }
-        
+
         for drawing_type, keywords in type_keywords.items():
             for kw in keywords:
                 if kw.lower() in name_lower:
                     return drawing_type
-        
+
         return "零件图"
 
     def batch_upload_files(self, file_paths: List[str], copy_mode: bool = True) -> List[DrawingInfo]:
@@ -250,11 +249,11 @@ class DrawingManager:
         """获取各分类统计信息"""
         stats = {cat: 0 for cat in self.DRAWING_CATEGORIES.keys()}
         stats["其他"] = 0
-        
+
         for drawing in self._drawings:
             if drawing.category in stats:
                 stats[drawing.category] += 1
-        
+
         return stats
 
     def _find_cad_executable(self) -> Optional[str]:
@@ -279,18 +278,18 @@ class DrawingManager:
             r"C:\Program Files\Bricsys\BricsCAD V24\bricscad.exe",
             r"C:\Program Files\Bricsys\BricsCAD V23\bricscad.exe",
         ]
-        
+
         for path in possible_paths:
             if os.path.exists(path):
                 return path
-        
+
         return self._search_cad_in_registry()
-    
+
     def _search_cad_in_registry(self) -> Optional[str]:
         """在注册表中搜索CAD安装路径"""
         try:
             import winreg
-            
+
             registry_paths = [
                 r"SOFTWARE\Autodesk\AutoCAD",
                 r"SOFTWARE\QCAD",
@@ -299,7 +298,7 @@ class DrawingManager:
                 r"SOFTWARE\Gstarsoft\GstarCAD",
                 r"SOFTWARE\Bricsys\BricsCAD",
             ]
-            
+
             for reg_path in registry_paths:
                 key = None
                 try:
@@ -334,7 +333,7 @@ class DrawingManager:
                         winreg.CloseKey(key)
         except ImportError:
             pass
-        
+
         return None
 
     @property
@@ -346,7 +345,7 @@ class DrawingManager:
                        description: str = "", file_path: str = "") -> DrawingInfo:
         """创建图纸记录"""
         now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-        
+
         # 获取文件信息
         file_size = 0
         last_modified = ""
@@ -354,7 +353,7 @@ class DrawingManager:
             file_size = os.path.getsize(file_path)
             mtime = datetime.fromtimestamp(os.path.getmtime(file_path))
             last_modified = mtime.strftime("%Y-%m-%d %H:%M:%S")
-        
+
         drawing = DrawingInfo(
             name=name,
             drawing_type=drawing_type,
@@ -372,22 +371,22 @@ class DrawingManager:
         self._save_drawings()
         return drawing
 
-    def import_from_file(self, file_path: str, drawing_type: str = "零件图", 
+    def import_from_file(self, file_path: str, drawing_type: str = "零件图",
                         description: str = "") -> Optional[DrawingInfo]:
         """从文件导入图纸"""
         if not os.path.exists(file_path):
             return None
-        
+
         # 检查文件格式
         ext = os.path.splitext(file_path)[1].lower()
         if ext not in SUPPORTED_FORMATS:
             return None
-        
+
         name = os.path.splitext(os.path.basename(file_path))[0]
-        
+
         if not description:
             description = f"导入自: {file_path}"
-        
+
         return self.create_drawing(name, drawing_type, description, file_path)
 
     def import_from_directory(self, directory: str) -> List[DrawingInfo]:
@@ -395,7 +394,7 @@ class DrawingManager:
         imported = []
         if not os.path.isdir(directory):
             return imported
-        
+
         for filename in os.listdir(directory):
             filepath = os.path.join(directory, filename)
             if os.path.isfile(filepath):
@@ -404,64 +403,63 @@ class DrawingManager:
                     drawing = self.import_from_file(filepath)
                     if drawing:
                         imported.append(drawing)
-        
+
         return imported
 
     def open_in_cad(self, drawing: DrawingInfo) -> bool:
         """在CAD软件中打开图纸"""
         if not drawing.file_path or not os.path.exists(drawing.file_path):
             return False
-        
+
         if not self._cad_path:
             return False
-        
+
         try:
             cad_exe = self._cad_path
             drawing_path = drawing.file_path
-            
+
             if os.name == 'nt':
                 import subprocess
                 startupinfo = subprocess.STARTUPINFO()
                 startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-                
-                result = subprocess.Popen(
+
+                subprocess.Popen(
                     [cad_exe, drawing_path],
                     startupinfo=startupinfo,
                     shell=False,
                     cwd=os.path.dirname(cad_exe)
                 )
             else:
-                result = subprocess.Popen([cad_exe, drawing_path])
-            
+                subprocess.Popen([cad_exe, drawing_path])
+
             return True
         except Exception as e:
             import traceback
             error_msg = f"打开CAD图纸失败: {str(e)}\nCAD路径: {self._cad_path}\n图纸路径: {drawing.file_path}\n{traceback.format_exc()}"
             logger.error(error_msg)
             return False
-    
+
     def get_supported_cad_formats(self) -> list:
         """获取支持的CAD格式列表"""
         return SUPPORTED_FORMATS
-    
+
     def validate_drawing_file(self, file_path: str) -> tuple:
         """验证图纸文件是否有效"""
         if not os.path.exists(file_path):
             return False, "文件不存在"
-        
+
         if not os.path.isfile(file_path):
             return False, "路径不是文件"
-        
+
         ext = os.path.splitext(file_path)[1].lower()
         if ext not in SUPPORTED_FORMATS:
             return False, f"不支持的文件格式: {ext}"
-        
+
         try:
-            import os
             file_size = os.path.getsize(file_path)
             if file_size == 0:
                 return False, "文件为空"
-            
+
             return True, f"文件有效 ({file_size} bytes)"
         except Exception:
             logger.exception("文件读取失败")
@@ -471,41 +469,33 @@ class DrawingManager:
         """获取图纸预览（返回缩略图路径或预览文本）"""
         if not drawing.file_path or not os.path.exists(drawing.file_path):
             return None
-        
+
         ext = os.path.splitext(drawing.file_path)[1].lower()
-        
+
         # 对于DXF文件，可以使用ezdxf读取基本信息
         if ext == ".dxf":
             try:
                 import ezdxf
                 doc = ezdxf.readfile(drawing.file_path)
                 msp = doc.modelspace()
-                
+
                 info = []
                 info.append(f"图纸名称: {drawing.name}")
                 info.append(f"文件格式: DXF {doc.dxfversion}")
                 info.append(f"图层数量: {len(doc.layers)}")
-                
+
                 entities = []
                 for entity in msp:
                     entities.append(entity.dxftype())
-                
+
                 info.append(f"实体类型: {', '.join(set(entities))}")
                 info.append(f"实体数量: {len(entities)}")
-                
+
                 return "\n".join(info)
             except Exception:
-                return f"无法读取DXF文件内容"
-        
-        return f"文件类型: {ext.upper()}\n文件大小: {drawing.file_size_str}"
+                return "无法读取DXF文件内容"
 
-    def delete_drawing(self, drawing: DrawingInfo) -> bool:
-        """删除图纸记录（不删除物理文件）"""
-        if drawing in self._drawings:
-            self._drawings.remove(drawing)
-            self._save_drawings()
-            return True
-        return False
+        return f"文件类型: {ext.upper()}\n文件大小: {drawing.file_size_str}"
 
     # 前端分类标签到后端分类的映射
     CATEGORY_TAG_MAP = {

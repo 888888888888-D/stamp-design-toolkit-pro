@@ -13,11 +13,11 @@ from __future__ import annotations
 import os
 import uuid
 
-from flask import Blueprint, request, send_file, jsonify
+from flask import Blueprint, request, send_file
 
-from webapp.response import ok, fail, parse_int_arg
 from core.app_paths import ensure_within_dir, get_drawings_dir, get_uploads_dir
 from core.logger import logger
+from webapp.response import fail, ok, parse_int_arg
 
 bp = Blueprint("drawing", __name__)
 

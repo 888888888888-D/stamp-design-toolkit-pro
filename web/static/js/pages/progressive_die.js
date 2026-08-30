@@ -105,11 +105,9 @@ function progressiveDiePage() {
 
     /** 刷新最近使用列表(从 SmartHistory 读取) */
     _refreshRecent() {
-      if (window.SmartHistory) {
-        this.recentList = SmartHistory.recent('progressive_die', '', 5);
-      } else {
-        this.recentList = [];
-      }
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'progressive_die', '', 5);
+      else this.recentList = [];
+      this.$nextTick(() => lucide.createIcons());
     },
 
     /** 默认参数(供 resetForm / applyRecent / applySimilar 复用) */
@@ -306,7 +304,7 @@ function progressiveDiePage() {
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
       if (Array.isArray(value)) return value.length + ' 项';
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) return App.formatDisplayValue(value);
       return String(value ?? '');
     }
   };

@@ -1656,6 +1656,55 @@
   border-radius: var(--r-sm);
   border-left: 3px solid var(--brand);
 }
+.result-detail {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font-size: var(--fs-12);
+  color: var(--text-tertiary);
+  padding-top: var(--sp-4);
+}
+.result-detail svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+/* 详情抽屉键值对列表（替代原始 JSON 展示） */
+.detail-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.detail-kv-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--sp-12);
+  background: var(--bg-surface);
+  border-radius: var(--r-sm);
+  border-left: 2px solid var(--border);
+}
+.detail-kv-item.detail-kv-main {
+  border-left-color: var(--brand);
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.08), var(--bg-surface));
+}
+.detail-kv-label {
+  font-size: var(--fs-12);
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+.detail-kv-value {
+  font-size: var(--fs-13);
+  color: var(--text-primary);
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: break-word;
+}
+.detail-kv-main .detail-kv-value {
+  font-size: var(--fs-16);
+  color: var(--brand);
+}
 
 /* ============================================================
    List 列表

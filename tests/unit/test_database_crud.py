@@ -14,9 +14,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
-
 # ==================== calculation_history ====================
 
 class TestCalculationHistory:
@@ -296,7 +293,7 @@ class TestDatabaseEdgeCases:
 
     def test_save_calculation_with_unicode(self, fresh_db):
         """中文/特殊字符应正确保存（UTF-8）。"""
-        rec_id = fresh_db.save_calculation(
+        fresh_db.save_calculation(
             "中文测试",
             {"材料": "304不锈钢", "备注": "特殊字符 \"引号\""},
             {"结果": "成功 ✅"},

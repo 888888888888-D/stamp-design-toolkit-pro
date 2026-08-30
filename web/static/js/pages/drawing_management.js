@@ -239,8 +239,8 @@ function drawingManagementPage() {
     /* ===== 最近使用历史 ===== */
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('drawing_management', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'drawing_management', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

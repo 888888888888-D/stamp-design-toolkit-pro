@@ -9,12 +9,11 @@ from __future__ import annotations
 
 import sqlite3
 import time
-import logging
 
 from .base import (
-    SCHEMA_VERSION,
-    _MAX_INIT_RETRIES,
     _INIT_RETRY_DELAY,
+    _MAX_INIT_RETRIES,
+    SCHEMA_VERSION,
     logger,
 )
 

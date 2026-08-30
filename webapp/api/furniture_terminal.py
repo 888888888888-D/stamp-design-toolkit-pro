@@ -44,9 +44,10 @@
 from __future__ import annotations
 
 import logging
+
 from flask import Blueprint, request
 
-from webapp.response import ok, fail
+from webapp.response import fail, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("furniture_terminal", __name__)
@@ -61,7 +62,8 @@ def get_meta():
     """手册元信息与统计"""
     try:
         from core.furniture_terminal_data import (
-            HANDBOOK_META, get_handbook_stats,
+            HANDBOOK_META,
+            get_handbook_stats,
         )
         stats = get_handbook_stats()
         return ok({
@@ -126,20 +128,6 @@ def get_all_design_points():
         return fail("获取设计要点失败", 500)
 
 
-@bp.route("/design_points/<key>", methods=["GET"])
-def get_design_point(key: str):
-    """指定设计要点"""
-    try:
-        from core.furniture_terminal_data import get_design_points
-        item = get_design_points(key)
-        if not item:
-            return fail(f"未找到设计要点: {key}", 404)
-        return ok(item)
-    except Exception:
-        logger.exception("获取设计要点详情失败")
-        return fail("获取设计要点详情失败", 500)
-
-
 # ============================================================================
 # 第三章：高速冲压料带排版
 # ============================================================================
@@ -156,32 +144,6 @@ def get_strip_layouts():
     except Exception:
         logger.exception("获取料带排版方案失败")
         return fail("获取料带排版方案失败", 500)
-
-
-@bp.route("/strip_layouts/<layout_id>", methods=["GET"])
-def get_strip_layout(layout_id: str):
-    """指定排版方案"""
-    try:
-        from core.furniture_terminal_data import get_strip_layout
-        item = get_strip_layout(layout_id)
-        if not item:
-            return fail(f"未找到排版方案: {layout_id}", 404)
-        return ok(item)
-    except Exception:
-        logger.exception("获取排版方案详情失败")
-        return fail("获取排版方案详情失败", 500)
-
-
-@bp.route("/strip_layouts/by_series/<series_id>", methods=["GET"])
-def get_strip_layouts_by_series(series_id: str):
-    """按系列筛选排版方案"""
-    try:
-        from core.furniture_terminal_data import get_strip_layouts_by_series
-        items = get_strip_layouts_by_series(series_id)
-        return ok({"layouts": items, "total": len(items), "series": series_id})
-    except Exception:
-        logger.exception("按系列获取排版方案失败")
-        return fail("按系列获取排版方案失败", 500)
 
 
 # ============================================================================
@@ -251,32 +213,6 @@ def get_bom_list():
         return fail("获取 BOM 列表失败", 500)
 
 
-@bp.route("/bom/<code>", methods=["GET"])
-def get_bom_item(code: str):
-    """按物料代码获取 BOM 项"""
-    try:
-        from core.furniture_terminal_data import get_bom_by_code
-        item = get_bom_by_code(code)
-        if not item:
-            return fail(f"未找到 BOM 物料: {code}", 404)
-        return ok(item)
-    except Exception:
-        logger.exception("获取 BOM 物料失败")
-        return fail("获取 BOM 物料失败", 500)
-
-
-@bp.route("/bom/by_series/<series_id>", methods=["GET"])
-def get_bom_by_series(series_id: str):
-    """按系列筛选 BOM"""
-    try:
-        from core.furniture_terminal_data import get_bom_by_series
-        items = get_bom_by_series(series_id)
-        return ok({"items": items, "total": len(items), "series": series_id})
-    except Exception:
-        logger.exception("按系列获取 BOM 失败")
-        return fail("按系列获取 BOM 失败", 500)
-
-
 # ============================================================================
 # 第八章：系统级连接拓扑
 # ============================================================================
@@ -301,7 +237,8 @@ def get_quality():
     """压接质量标准与常见问题"""
     try:
         from core.furniture_terminal_data import (
-            CRIMP_QUALITY_STANDARDS, CRIMP_COMMON_ISSUES,
+            CRIMP_COMMON_ISSUES,
+            CRIMP_QUALITY_STANDARDS,
         )
         return ok({
             "standards": CRIMP_QUALITY_STANDARDS,
@@ -330,7 +267,8 @@ def search():
 
     try:
         from core.furniture_terminal_data import (
-            search_furniture_terminals, search_bom,
+            search_bom,
+            search_furniture_terminals,
         )
         terminals = search_furniture_terminals(keyword)
         bom = search_bom(keyword)

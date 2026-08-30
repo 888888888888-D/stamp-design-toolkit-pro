@@ -255,11 +255,9 @@ function dieLifePage() {
 
     /** 刷新最近使用列表(从 SmartHistory 读取) */
     _refreshRecent() {
-      if (window.SmartHistory) {
-        this.recentList = SmartHistory.recent('die_life', '', 5);
-      } else {
-        this.recentList = [];
-      }
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'die_life', '', 5);
+      else this.recentList = [];
+      this.$nextTick(() => lucide.createIcons());
     },
 
     /** 历史项时间格式化(委托 SmartHistory.formatTime) */
@@ -447,7 +445,7 @@ function dieLifePage() {
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
       if (Array.isArray(value)) return value.length + ' 项';
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) return App.formatDisplayValue(value);
       return String(value ?? '');
     },
 

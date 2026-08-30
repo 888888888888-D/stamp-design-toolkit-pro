@@ -5,7 +5,7 @@
 """
 
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional
+from typing import List
 
 from core.logger import logger
 
@@ -295,7 +295,7 @@ class TerminalStripLayout:
 
         if config.part_length / config.part_width > 3:
             layout_types.append("flip")
-        
+
         if config.part_width < 15 and config.press_speed <= 500:
             layout_types.append("multi_row")
 
@@ -320,19 +320,19 @@ class TerminalStripLayout:
     def recommend_best_layout(self, config: StripLayoutConfig) -> dict:
         """推荐最优排样方案"""
         layouts = self.generate_multiple_layouts(config)
-        
+
         if not layouts:
             return {"error": "未找到合适的排样方案"}
 
         best_by_utilization = layouts[0]
         best_by_complexity = min(layouts, key=lambda x: x.total_stations)
-        
+
         weighted_scores = []
         for layout in layouts:
             utilization_score = layout.utilization_rate / 100
             complexity_score = 1 - (layout.total_stations / 20)
             speed_score = 1 if layout.carrier_type in ["double", "reinforced"] else 0.8
-            
+
             weighted_score = 0.5 * utilization_score + 0.3 * complexity_score + 0.2 * speed_score
             weighted_scores.append({
                 "layout": layout,
@@ -372,9 +372,9 @@ class TerminalStripLayout:
                 return self._calc_multi_row_layout(config, edge_margin, bridge_width)
             else:
                 return LayoutResult(success=False, error=f"不支持的排样类型: {config.layout_type}")
-        except Exception:
+        except Exception as e:
             logger.exception("排样设计失败")
-            return LayoutResult(success=False, error="排样设计失败，请稍后重试")
+            return LayoutResult(success=False, error=f"排样设计失败（{type(e).__name__}）: {e}")
 
     def _calc_multi_row_layout(self, config: StripLayoutConfig, edge_margin: float,
                               bridge_width: float) -> LayoutResult:
@@ -428,22 +428,22 @@ class TerminalStripLayout:
         if config.part_width < 1:
             issues.append("零件宽度过小，建议增加或调整排样方式")
             recommendations.append("考虑采用多列并排排样")
-        
+
         if config.part_length / config.part_width > 8:
             issues.append("零件长宽比过大，送料稳定性可能受影响")
             recommendations.append("建议采用交错排样或正反排样")
-        
+
         if config.material_thickness <= 0.15 and config.press_speed > 600:
             issues.append("薄料高速冲压存在风险")
             recommendations.append("建议降低冲速或采用加强载体")
-        
+
         if config.press_speed > 600 and config.layout_type == "double":
             issues.append("双排排样在高速冲压时稳定性较差")
             recommendations.append("建议改用单排或交错排样")
 
         utilization_check = self.generate_multiple_layouts(config)
         if utilization_check:
-            max_util = max(l.utilization_rate for l in utilization_check)
+            max_util = max(opt.utilization_rate for opt in utilization_check)
             if max_util < 70:
                 issues.append(f"材料利用率较低({max_util:.1f}%)")
                 recommendations.append("建议调整排样方式或零件布局")
@@ -656,7 +656,7 @@ class TerminalStripLayout:
 
         return recommendations
 
-    def optimize_station_load_balance(self, operations: List[dict], 
+    def optimize_station_load_balance(self, operations: List[dict],
                                      punch_forces: List[float]) -> dict:
         """工位负荷平衡优化"""
         if not operations or not punch_forces:
@@ -674,7 +674,7 @@ class TerminalStripLayout:
         if not is_balanced:
             max_idx = punch_forces.index(max_force)
             suggestions.append(f"工位{max_idx + 1}载荷过大，建议拆分或转移部分操作")
-            
+
             if max_force > avg_force * 1.5:
                 suggestions.append("考虑将复杂成型操作分散到多个工位")
 
@@ -689,7 +689,7 @@ class TerminalStripLayout:
             "force_distribution": [round(f, 2) for f in punch_forces]
         }
 
-    def calculate_coil_usage(self, config: StripLayoutConfig, 
+    def calculate_coil_usage(self, config: StripLayoutConfig,
                             layout_result: LayoutResult,
                             coil_width: float = 400,
                             coil_weight: float = 50.0) -> dict:
@@ -708,13 +708,13 @@ class TerminalStripLayout:
         }
 
         density = material_density.get(config.material_type, 8.80)
-        
+
         strip_length_per_part = layout_result.step_distance / layout_result.parts_per_row
         part_weight = config.part_width * config.part_length * config.material_thickness * density / 1000
-        
-        parts_per_coil = int((coil_width / layout_result.strip_width) * 
+
+        parts_per_coil = int((coil_width / layout_result.strip_width) *
                            (coil_weight * 1000 / (layout_result.strip_width * strip_length_per_part * config.material_thickness * density / 1000)))
-        
+
         scrap_weight = coil_weight * (1 - layout_result.utilization_rate / 100)
 
         return {

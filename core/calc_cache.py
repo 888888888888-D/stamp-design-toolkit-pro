@@ -38,7 +38,6 @@ import threading
 import time
 from typing import Any, Optional
 
-
 logger = logging.getLogger(__name__)
 
 # 默认 TTL：5 分钟（300 秒）。材料库更新后最长 5 分钟自动失效。

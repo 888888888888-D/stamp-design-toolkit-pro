@@ -244,7 +244,7 @@ class TestSaveAndGenerateDxf(unittest.TestCase):
             drawer = TerminalCADDrawer()
             drawer.create_drawing()
             drawer.draw_strip_layout({})
-            result = drawer.save_dxf(filepath)
+            drawer.save_dxf(filepath)
             self.assertTrue(
                 os.path.exists(filepath),
                 f"DXF 文件未生成: {filepath}"
@@ -260,7 +260,7 @@ class TestSaveAndGenerateDxf(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             filepath = os.path.join(tmpdir, "strip.dxf")
             drawer = TerminalCADDrawer()
-            result = drawer.generate_strip_dxf({}, filepath)
+            drawer.generate_strip_dxf({}, filepath)
             self.assertTrue(
                 os.path.exists(filepath),
                 "料带 DXF 文件未生成"
@@ -272,7 +272,7 @@ class TestSaveAndGenerateDxf(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmpdir:
             filepath = os.path.join(tmpdir, "assembly.dxf")
             drawer = TerminalCADDrawer()
-            result = drawer.generate_die_assembly_dxf({}, filepath)
+            drawer.generate_die_assembly_dxf({}, filepath)
             self.assertTrue(
                 os.path.exists(filepath),
                 "装配图 DXF 文件未生成"

@@ -372,7 +372,10 @@ function engineeringPage() {
         this.fieldErrors[field.name] = (field.label || field.name) + '不能为空';
         return false;
       }
-      if (value !== undefined && value !== '' && value !== null) {
+      // 文本型字段（材料牌号/弯曲类型/模具类型/表达式等）不做数字校验
+      const TEXT_FIELDS = ['material', 'bend_type', 'die_material', 'sheet_material',
+                           'die_type', 'expression', 'hem_type', 'mold_type'];
+      if (value !== undefined && value !== '' && value !== null && !TEXT_FIELDS.includes(field.name)) {
         const num = parseFloat(value);
         if (isNaN(num)) { this.fieldErrors[field.name] = '必须是数字'; return false; }
         if (field.min !== undefined && num < field.min) { this.fieldErrors[field.name] = '不能小于 ' + field.min; return false; }
@@ -472,9 +475,32 @@ function engineeringPage() {
       // 优先用本页 RESULT_LABELS,其次用全局 PARAM_LABELS,未命中显示"·"避免暴露英文
       return RESULT_LABELS[k] || (window.PARAM_LABELS && PARAM_LABELS[k]) || '·';
     },
+    /** 旧结构平铺条目：过滤内部字段，嵌套对象展开为独立条目 */
+    resultFlatEntries() {
+      if (!this.result) return [];
+      const entries = [];
+      Object.entries(this.result).forEach(([k, v]) => {
+        if (['error', 'main_result', 'main_label', 'main_unit', 'formula',
+             'detail', 'safety_status', 'auxiliary'].includes(k)) return;
+        if (v === null || v === undefined || v === '') return;
+        if (typeof v === 'object' && !Array.isArray(v)) {
+          Object.entries(v).forEach(([k2, v2]) => {
+            if (v2 !== null && v2 !== undefined && v2 !== '') entries.push([k2, v2]);
+          });
+        } else {
+          entries.push([k, v]);
+        }
+      });
+      return entries;
+    },
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        // 对象值展开为「键: 值」列表，避免显示原始 JSON
+        return Object.entries(value).map(([k, v]) =>
+          `${k}: ${typeof v === 'number' ? App.formatNumber(v, 4) : String(v ?? '')}`
+        ).join('，');
+      }
       return String(value ?? '');
     },
     formatTime(time) { return time ? App.formatRelativeTime(time) : ''; },
@@ -488,11 +514,9 @@ function engineeringPage() {
 
     /** 刷新最近使用列表(从 SmartHistory 读取,按当前计算类型分桶,最多 5 条) */
     _refreshRecent() {
-      if (window.SmartHistory) {
-        this.recentList = SmartHistory.recent('engineering', this.currentType, 5);
-      } else {
-        this.recentList = [];
-      }
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'engineering', this.currentType, 5);
+      else this.recentList = [];
+      this.$nextTick(() => lucide.createIcons());
     },
 
     /** 点击最近使用芯片,回填参数到当前表单 */
@@ -510,9 +534,19 @@ function engineeringPage() {
       return window.SmartHistory ? SmartHistory.formatTime(ts) : '';
     },
 
-    /** 历史项参数摘要(委托 SmartHistory.summarize,取前 3 个字段) */
+    /** 历史项参数摘要（委托 SmartHistory.summarize） */
     summarizeHistory(params) {
       return window.SmartHistory ? SmartHistory.summarize(params) : '';
+    },
+    /** 历史项结果摘要：标准结构显示「毛坯直径 34.64 mm」，其他退回参数摘要 */
+    resultSummary(r) {
+      if (!r) return '';
+      if (r.main_result !== undefined && r.main_result !== null) {
+        const label = r.main_label || '结果';
+        const unit = r.main_unit || '';
+        return `${label} ${App.formatNumber(Number(r.main_result), 4)}${unit ? ' ' + unit : ''}`;
+      }
+      return window.SmartHistory ? SmartHistory.summarize(r) : '';
     },
 
     /** 智能推荐:调用后端 /api/smart/recommend-params,把返回的 recommended 合并到 params */

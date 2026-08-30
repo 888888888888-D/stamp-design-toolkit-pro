@@ -4,9 +4,9 @@
 """
 
 import math
-from enum import Enum
 from dataclasses import dataclass, field
-from typing import Optional, Union
+from enum import Enum
+from typing import Union
 
 
 class UnfoldScenario(Enum):

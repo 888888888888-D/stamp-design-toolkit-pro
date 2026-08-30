@@ -21,7 +21,7 @@ _ALLOWED_PAGES = {
     "stamping_expert", "terminal_design", "terminal_toolbox", "terminal_library",
     "terminal_drawings",
     "furniture_terminal_handbook", "die_life", "stamping_3d_center", "mold_3d", "mold_3d_visualization",
-    "quotation", "project", "material", "statistics", "business_integration",
+    "quotation", "project", "material", "statistics",
     "ai_chat", "ai_settings",
     "history", "export_center", "notification_center", "system_admin",
     "health_check", "help_center", "backup", "settings",

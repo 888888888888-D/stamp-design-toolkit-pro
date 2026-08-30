@@ -7,7 +7,6 @@ import json
 import os
 import threading
 from datetime import datetime
-from typing import Any, Optional
 
 from core.logger import logger
 

@@ -10,11 +10,10 @@
 import math
 import os
 from datetime import datetime
-from typing import Any, Optional, List, Dict, Tuple
+from typing import Any, List, Tuple
 
 import ezdxf
 from ezdxf.enums import TextEntityAlignment
-
 
 # ==============================================================================
 # 图纸尺寸常量
@@ -544,7 +543,6 @@ class TerminalCADDrawer:
             # 弹片接触端子：基座 + 悬臂梁 + 焊脚
             base_len = step * 0.2
             beam_len = step * 0.55
-            pin_len = step * 0.1
             mid_y = py + part_w / 2
             beam_w = part_w * 0.4
 
@@ -636,9 +634,6 @@ class TerminalCADDrawer:
         self._add_circle((arc_cx, arc_cy), bend_radius, "PART_SHAPE")
         # 垂直部分
         vert_len = 12
-        rad_angle = math.radians(bend_angle)
-        vert_x = arc_cx + bend_radius * math.sin(rad_angle)
-        vert_y = arc_cy - bend_radius * math.cos(rad_angle)
         self._add_rect(section_x + horiz_len + bend_radius, arc_cy - vert_len,
                        material_thickness, vert_len, "PART_SHAPE")
         # 折弯角度标注
@@ -771,7 +766,6 @@ class TerminalCADDrawer:
         oy += 40
 
         length = die_config.get("length", 300)
-        width = die_config.get("width", 200)
         closing_height = die_config.get("closing_height", 200)
         upper_base = die_config.get("upper_base", 35)
         upper_pad = die_config.get("upper_pad", 10)
@@ -1463,7 +1457,7 @@ class TerminalCADDrawer:
                                    offset=0, text=f"Pin距{pin_pitch}×{pin_count}", layer="DIMENSIONS")
         self._add_dimension_linear((x - 10, y - pin_length), (x - 10, y),
                                    offset=0, text=f"引脚长{pin_length}", layer="DIMENSIONS")
-        self._add_text(f"共面度≤0.1mm", (x + body_length / 2 - 10, y + body_width + 5),
+        self._add_text("共面度≤0.1mm", (x + body_length / 2 - 10, y + body_width + 5),
                        height=3.0, layer="DIMENSIONS")
 
         # 技术要求
@@ -1600,7 +1594,7 @@ class TerminalCADDrawer:
                                    offset=0, text=f"体长{body_length}", layer="DIMENSIONS")
         self._add_dimension_linear((x - 10, y), (x - 10, y + body_width),
                                    offset=0, text=f"体宽{body_width}", layer="DIMENSIONS")
-        self._add_text(f"带锁插簧 · 插拔寿命≥500次", (x + body_length / 2 - 15, y + body_width + 5),
+        self._add_text("带锁插簧 · 插拔寿命≥500次", (x + body_length / 2 - 15, y + body_width + 5),
                        height=3.0, layer="DIMENSIONS")
 
         # 技术要求
@@ -1666,7 +1660,7 @@ class TerminalCADDrawer:
         # 温度标识
         self._add_text(f"耐温 {operating_temp}℃", (x + body_length / 2 - 10, y + body_width + 5),
                        height=3.5, layer="DIMENSIONS")
-        self._add_text(f"[高温专用]", (x + body_length / 2 - 8, y + body_width + 10),
+        self._add_text("[高温专用]", (x + body_length / 2 - 8, y + body_width + 10),
                        height=2.5, layer="DIMENSIONS")
 
         # 技术要求
@@ -1733,7 +1727,7 @@ class TerminalCADDrawer:
                                    offset=0, text=f"总长{body_length}", layer="DIMENSIONS")
         self._add_dimension_linear((x - 10, y), (x - 10, y + body_width),
                                    offset=0, text=f"体宽{body_width}", layer="DIMENSIONS")
-        self._add_text(f"双线并接", (x + body_length / 2 - 8, y + body_width + 5),
+        self._add_text("双线并接", (x + body_length / 2 - 8, y + body_width + 5),
                        height=3.0, layer="DIMENSIONS")
 
         # 技术要求
@@ -1805,7 +1799,7 @@ class TerminalCADDrawer:
         # 安规标识
         self._add_text(f"[安规接地 {standard}]", (x + body_length / 2 - 12, y + body_width + 5),
                        height=3.5, layer="DIMENSIONS")
-        self._add_text(f"接地电阻≤0.1Ω", (x + body_length / 2 - 10, y + body_width + 10),
+        self._add_text("接地电阻≤0.1Ω", (x + body_length / 2 - 10, y + body_width + 10),
                        height=2.5, layer="DIMENSIONS")
 
         # 技术要求

@@ -16,7 +16,6 @@ import pytest
 
 from core.common import safe_float, safe_int, show_message
 
-
 # ==================== safe_float ====================
 
 class TestSafeFloat:

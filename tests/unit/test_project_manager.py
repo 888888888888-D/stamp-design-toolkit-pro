@@ -86,7 +86,7 @@ class TestGetProject:
 
     def test_get_project_list_filter_by_status(self, mgr):
         """应能按状态过滤。"""
-        r1 = mgr.create_project("活跃项目")
+        mgr.create_project("活跃项目")
         r2 = mgr.create_project("将暂停")
         mgr.set_project_status(r2["id"], "paused")
 

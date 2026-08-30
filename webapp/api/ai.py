@@ -13,9 +13,9 @@ from __future__ import annotations
 import json
 import logging
 
-from flask import Blueprint, request, Response, stream_with_context
+from flask import Blueprint, Response, request, stream_with_context
 
-from webapp.response import ok, fail
+from webapp.response import fail, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("ai", __name__)
@@ -45,7 +45,7 @@ def chat():
     try:
         reply = _service().chat(message, context)
         return ok({"reply": reply})
-    except Exception as e:
+    except Exception:
         logger.exception("AI 对话失败")
         return fail("AI 对话失败", 500)
 
@@ -104,7 +104,7 @@ def chat_stream():
 def list_prompts():
     try:
         return ok(_service().get_prompts())
-    except Exception as e:
+    except Exception:
         logger.exception("获取提示词失败")
         return fail("获取提示词失败", 500)
 
@@ -117,7 +117,7 @@ def add_prompt():
         if new_id is None:
             return fail("添加提示词失败")
         return ok({"id": new_id})
-    except Exception as e:
+    except Exception:
         logger.exception("添加提示词失败")
         return fail("添加提示词失败", 500)
 
@@ -126,7 +126,7 @@ def add_prompt():
 def delete_prompt(pid: int):
     try:
         return ok({"ok": _service().delete_prompt(pid)})
-    except Exception as e:
+    except Exception:
         logger.exception("删除提示词失败")
         return fail("删除提示词失败", 500)
 
@@ -138,7 +138,7 @@ def delete_prompt(pid: int):
 def list_sessions():
     try:
         return ok(_service().get_sessions())
-    except Exception as e:
+    except Exception:
         logger.exception("获取会话失败")
         return fail("获取会话失败", 500)
 
@@ -152,7 +152,7 @@ def create_session():
         if new_id is None:
             return fail("创建会话失败")
         return ok({"id": new_id})
-    except Exception as e:
+    except Exception:
         logger.exception("创建会话失败")
         return fail("创建会话失败", 500)
 
@@ -161,7 +161,7 @@ def create_session():
 def delete_session(sid: int):
     try:
         return ok({"ok": _service().delete_session(sid)})
-    except Exception as e:
+    except Exception:
         logger.exception("删除会话失败")
         return fail("删除会话失败", 500)
 
@@ -223,7 +223,7 @@ def analyze_drawing():
         return fail("drawing_id 必须大于 0", 400)
     try:
         return ok(_service().analyze_drawing(drawing_id))
-    except Exception as e:
+    except Exception:
         logger.exception("AI 审图失败")
         return fail("AI 审图失败", 500)
 
@@ -231,10 +231,11 @@ def analyze_drawing():
 @bp.route("/suggest-design", methods=["POST"])
 def suggest_design():
     data = request.get_json(silent=True) or {}
-    params = data.get("params", data)
+    # 保留完整结构（含 calc_type）；服务层同时兼容嵌套/扁平两种格式
+    params = data.get("params", data) if "calc_type" not in data else data
     try:
         return ok(_service().suggest_design(params))
-    except Exception as e:
+    except Exception:
         logger.exception("AI 设计建议失败")
         return fail("AI 设计建议失败", 500)
 
@@ -249,6 +250,6 @@ def cad_command():
         return fail(f"intent 过长（上限 {_MAX_INTENT_LEN} 字符）", 400)
     try:
         return ok({"command": _service().generate_cad_command(intent)})
-    except Exception as e:
+    except Exception:
         logger.exception("AI CAD 命令生成失败")
         return fail("AI CAD 命令生成失败", 500)

@@ -4,7 +4,7 @@
 支持小家电端子全流程材料管理
 """
 
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional
 
 
 class TerminalMaterialKnowledge:
@@ -492,7 +492,7 @@ class TerminalMaterialKnowledge:
     def smart_select_material(self, requirements: dict) -> List[dict]:
         """智能材料选型"""
         criteria = {}
-        
+
         if "min_yield_strength" in requirements:
             criteria["min_yield"] = requirements["min_yield_strength"]
         if "min_conductivity" in requirements:
@@ -503,9 +503,9 @@ class TerminalMaterialKnowledge:
             criteria["application"] = requirements["application"]
 
         candidates = self.search_materials(criteria)
-        
+
         candidates.sort(key=lambda x: (x["yield_strength"], -x["conductivity"], x["price"]))
-        
+
         return candidates[:3]
 
     def smart_select_plating(self, material_code: str, requirements: dict) -> List[dict]:
@@ -521,31 +521,31 @@ class TerminalMaterialKnowledge:
             plating = self._plating_processes.get(code)
             if plating:
                 score = 0
-                
+
                 if requirements.get("high_conductivity") and plating["contact_resistance"] == "<2mΩ":
                     score += 3
                 elif plating["contact_resistance"] == "<5mΩ":
                     score += 2
-                
+
                 if requirements.get("high_corrosion_resistance"):
                     if plating["corrosion_resistance"] == "excellent":
                         score += 3
                     elif plating["corrosion_resistance"] == "good":
                         score += 2
-                
+
                 if requirements.get("good_solderability"):
                     if plating["solderability"] == "excellent":
                         score += 3
                     elif plating["solderability"] == "good":
                         score += 2
-                
+
                 if requirements.get("cost_sensitive"):
                     avg_cost = plating["price_per_um"] * float(plating["default_thickness"].replace("μm", ""))
                     if avg_cost < 2:
                         score += 3
                     elif avg_cost < 10:
                         score += 2
-                
+
                 candidates.append({
                     "code": code,
                     **plating,
@@ -591,7 +591,7 @@ class TerminalMaterialKnowledge:
         material = self._materials.get(material_code)
         if not material:
             return {}
-        
+
         return {
             "k_factor": material["k_factor"],
             "spring_back_factor": material["spring_back_factor"],
@@ -791,7 +791,7 @@ class TerminalMaterialKnowledge:
             "recommended_platings": platings
         }
 
-    def generate_compliance_report(self, material_code: str, plating_code: str, 
+    def generate_compliance_report(self, material_code: str, plating_code: str,
                                   appliance_category: str) -> dict:
         """生成合规性报告"""
         material = self._materials.get(material_code)
@@ -823,12 +823,12 @@ class TerminalMaterialKnowledge:
                 }
 
         all_compliant = all(
-            status["status"] == "compliant" 
+            status["status"] == "compliant"
             for status in report["material"]["compliance"].values()
         )
         report["compliance_summary"]["overall_status"] = "compliant" if all_compliant else "non_compliant"
         report["compliance_summary"]["compliant_count"] = sum(
-            1 for status in report["material"]["compliance"].values() 
+            1 for status in report["material"]["compliance"].values()
             if status["status"] == "compliant"
         )
         report["compliance_summary"]["total_required"] = len(report["required_standards"])

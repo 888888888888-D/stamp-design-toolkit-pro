@@ -5,8 +5,8 @@ FreeCAD MCP服务对接、2D转3D装配、干涉检查、运动仿真、3D导出
 
 import json
 import os
+import re
 import subprocess
-from typing import Any, Optional
 
 
 class FreeCADMCPService:
@@ -391,8 +391,6 @@ class MCP3DDesigner:
 # 实际类名为 MCP3DDesigner。两者等价。
 MCP3DService = MCP3DDesigner
 
-
-import re
 
 # 单例
 _mcp_3d_designer = None

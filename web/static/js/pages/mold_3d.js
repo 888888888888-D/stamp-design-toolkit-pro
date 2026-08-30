@@ -127,13 +127,13 @@ function mold3dPage() {
     formatInfo(value) {
       if (typeof value === 'number') return App.formatNumber(value, 2);
       if (Array.isArray(value)) return value.join(' × ');
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) return App.formatDisplayValue(value);
       return String(value ?? '');
     },
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
       if (Array.isArray(value)) return value.length + ' 项';
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) return App.formatDisplayValue(value);
       return String(value ?? '');
     },
 
@@ -202,8 +202,8 @@ function mold3dPage() {
     },
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('mold_3d', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'mold_3d', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

@@ -6,8 +6,8 @@
 """
 
 import json
-from typing import Any, Optional, Callable
 from enum import Enum
+from typing import Callable
 
 from core.logger import logger
 
@@ -267,11 +267,25 @@ class LLMAdapter:
                 "error": "requests库未安装，请执行: pip install requests",
                 "provider": self._provider.value,
             }
-        except Exception:
+        except requests.Timeout:
+            logger.warning("AI 对话超时（60s）")
+            return {
+                "success": False,
+                "error": "AI 对话超时（60 秒），请检查网络后重试",
+                "provider": self._provider.value,
+            }
+        except requests.ConnectionError as e:
+            logger.warning(f"AI 服务连接失败: {e}")
+            return {
+                "success": False,
+                "error": "无法连接 AI 服务，请检查网络或 API 地址配置",
+                "provider": self._provider.value,
+            }
+        except Exception as e:
             logger.exception("AI 对话失败")
             return {
                 "success": False,
-                "error": "AI 对话失败，请稍后重试",
+                "error": f"AI 对话失败（{type(e).__name__}），请稍后重试",
                 "provider": self._provider.value,
             }
 

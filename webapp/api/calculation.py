@@ -10,10 +10,11 @@
 from __future__ import annotations
 
 import logging
+
 from flask import Blueprint, request
 
-from webapp.response import ok, fail, normalize, parse_int_arg
 from webapp.api_doc import api_doc
+from webapp.response import fail, normalize, ok, parse_int_arg
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("calc", __name__)
@@ -36,7 +37,7 @@ def _service():
 def get_types():
     try:
         return ok(_service().get_calc_types())
-    except Exception as e:
+    except Exception:
         logger.exception("获取计算类型失败")
         return fail("获取计算类型失败", 500)
 
@@ -67,47 +68,9 @@ def calculate():
     try:
         result = _service().calculate(calc_type, params)
         return normalize(result)
-    except Exception as e:
+    except Exception:
         logger.exception("计算失败")
         return fail("计算失败", 500)
-
-
-# ------------------------------------------------------------------
-# 展开计算
-# ------------------------------------------------------------------
-@bp.route("/unfold", methods=["POST"])
-@api_doc(
-    summary="展开计算",
-    description="根据板材参数计算展开后的毛坯尺寸。",
-    tags=["计算"],
-)
-def unfold():
-    data = request.get_json(silent=True) or {}
-    params = data.get("params", data)
-    try:
-        return normalize(_service().calculate_unfold(params))
-    except Exception as e:
-        logger.exception("展开计算失败")
-        return fail("展开计算失败", 500)
-
-
-# ------------------------------------------------------------------
-# 回弹预测
-# ------------------------------------------------------------------
-@bp.route("/springback", methods=["POST"])
-@api_doc(
-    summary="回弹预测",
-    description="预测板材弯曲后的回弹量及补偿建议。",
-    tags=["计算"],
-)
-def springback():
-    data = request.get_json(silent=True) or {}
-    params = data.get("params", data)
-    try:
-        return normalize(_service().predict_springback(params))
-    except Exception as e:
-        logger.exception("回弹预测失败")
-        return fail("回弹预测失败", 500)
 
 
 # ------------------------------------------------------------------
@@ -128,7 +91,7 @@ def validate_value():
         name = str(data.get("name", ""))
         ok_flag, msg = _service().validate_value(value, min_val, max_val, name)
         return ok({"ok": ok_flag, "msg": msg})
-    except Exception as e:
+    except Exception:
         logger.exception("验证失败")
         return fail("验证失败", 500)
 
@@ -145,7 +108,7 @@ def validate_material():
     try:
         ok_flag, msg = _service().validate_material(material)
         return ok({"ok": ok_flag, "msg": msg})
-    except Exception as e:
+    except Exception:
         logger.exception("验证失败")
         return fail("验证失败", 500)
 
@@ -176,7 +139,7 @@ def get_history():
     calc_type = request.args.get("calc_type", "")
     try:
         return ok(_service().get_history(limit=limit, calc_type=calc_type))
-    except Exception as e:
+    except Exception:
         logger.exception("获取历史失败")
         return fail("获取历史失败", 500)
 
@@ -195,6 +158,6 @@ def save_history():
     try:
         saved = _service().save_history(calc_type, params, result)
         return ok({"saved": saved})
-    except Exception as e:
+    except Exception:
         logger.exception("保存历史失败")
         return fail("保存历史失败", 500)

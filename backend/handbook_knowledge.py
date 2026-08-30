@@ -3,7 +3,6 @@
 包含K因子表、冲裁间隙、拉伸系数、模具钢、标准件等模具设计参考数据
 """
 
-from typing import Optional
 
 
 class HandbookKnowledge:

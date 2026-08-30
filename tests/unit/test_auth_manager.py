@@ -20,10 +20,10 @@ import time
 import pytest
 
 from backend.auth_manager import (
-    AuthManager,
-    _MAX_LOGIN_ATTEMPTS,
     _LOCK_DURATION_SEC,
+    _MAX_LOGIN_ATTEMPTS,
     _TOKEN_TTL_SEC,
+    AuthManager,
 )
 
 
@@ -244,13 +244,15 @@ class TestLogin:
         auth.login("clearuser", "Password1")
         assert "clearuser" not in auth._failed_attempts
 
-    def test_login_success_sets_current_user(self, auth):
-        """登录成功应设置 _current_user（向后兼容）。"""
+    def test_login_success_creates_token_session(self, auth):
+        """登录成功应创建 token session（token 化后替代 _current_user）。"""
         auth.register("cuuser", "Password1", role="manager")
-        auth.login("cuuser", "Password1")
-        assert auth._current_user is not None
-        assert auth._current_user["username"] == "cuuser"
-        assert auth._current_user["role"] == "manager"
+        result = auth.login("cuuser", "Password1")
+        token = result["token"]
+        user = auth.get_user_by_token(token)
+        assert user is not None
+        assert user["username"] == "cuuser"
+        assert user["role"] == "manager"
 
 
 # ==================== 账户锁定 ====================
@@ -399,14 +401,16 @@ class TestTokenSession:
         result = auth.logout(token="unknown_token")
         assert result["success"] is True
 
-    def test_logout_clears_current_user(self, auth):
-        """登出应清空 _current_user。"""
+    def test_logout_returns_username_of_token_session(self, auth):
+        """登出（携带 token）应返回该 session 的用户名。"""
         auth.register("logoutcu", "Password1")
-        auth.login("logoutcu", "Password1")
-        assert auth._current_user is not None
+        token = auth.login("logoutcu", "Password1")["token"]
 
-        auth.logout()
-        assert auth._current_user is None
+        result = auth.logout(token=token)
+        assert result["success"] is True
+        assert result["username"] == "logoutcu"
+        # token 已失效
+        assert auth.get_user_by_token(token) is None
 
 
 # ==================== 权限检查 ====================
@@ -440,15 +444,23 @@ class TestPermission:
         user = {"role": "ghost_role"}
         assert auth.check_permission(user, "view") is False
 
-    def test_check_current_user_permission_uses_current_user(self, auth):
-        """check_current_user_permission 应基于 _current_user。"""
-        # 未登录：无权限
-        assert auth.check_current_user_permission("view") is False
+    def test_delete_user_permission_via_token(self, auth):
+        """delete_user 权限应基于请求 token 解析的用户。"""
+        auth.register("victim", "Password1", role="user")
+        victim_id = next(
+            u["id"] for u in auth.get_all_users() if u["username"] == "victim"
+        )
 
-        # 模拟登录 admin
-        auth._current_user = {"role": "admin"}
-        assert auth.check_current_user_permission("manage_users") is True
-        assert auth.check_current_user_permission("nonexistent") is False
+        # 未携带 token（未登录）：应拒绝
+        result = auth.delete_user(victim_id)
+        assert "error" in result
+        assert "权限" in result["error"]
+
+        # 普通用户 token：应拒绝
+        auth.register("plain", "Password1", role="user")
+        plain_token = auth.login("plain", "Password1")["token"]
+        result = auth.delete_user(victim_id, token=plain_token)
+        assert "error" in result
 
 
 # ==================== 用户管理 ====================
@@ -475,25 +487,25 @@ class TestUserManagement:
         auth.register("victim", "Password1", role="user")
         victim_id = auth.get_all_users()[0]["id"]
 
-        # _current_user 为 None（未登录）：应拒绝
+        # 无 token（未登录）：应拒绝
         result = auth.delete_user(victim_id)
         assert "error" in result
         assert "权限" in result["error"]
 
-        # _current_user 为普通用户：应拒绝
-        auth._current_user = {"role": "user"}
-        result = auth.delete_user(victim_id)
+        # 无效 token：应拒绝
+        result = auth.delete_user(victim_id, token="invalid_token")
         assert "error" in result
 
     def test_delete_user_admin_can_delete_others(self, auth):
         """管理员可以删除其他用户。"""
         auth.register("victim", "Password1", role="user")
+        auth.register("boss", "Password1", role="admin")
         victim_id = next(
             u["id"] for u in auth.get_all_users() if u["username"] == "victim"
         )
-        auth._current_user = {"role": "admin", "id": -1}  # 不同的 id
+        admin_token = auth.login("boss", "Password1")["token"]
 
-        result = auth.delete_user(victim_id)
+        result = auth.delete_user(victim_id, token=admin_token)
         assert result.get("id") == victim_id
         assert "已删除" in result["message"]
 
@@ -503,25 +515,12 @@ class TestUserManagement:
 
     def test_delete_user_cannot_delete_self(self, auth):
         """管理员不能删除自己。"""
-        auth._current_user = {"role": "admin", "id": 42}
-        result = auth.delete_user(42)
+        auth.register("boss", "Password1", role="admin")
+        boss_id = next(
+            u["id"] for u in auth.get_all_users() if u["username"] == "boss"
+        )
+        admin_token = auth.login("boss", "Password1")["token"]
+
+        result = auth.delete_user(boss_id, token=admin_token)
         assert "error" in result
         assert "自己" in result["error"]
-
-
-# ==================== get_current_user 兼容接口 ====================
-
-class TestGetCurrentUser:
-    """get_current_user 兼容性接口。"""
-
-    def test_returns_current_user_when_set(self, auth):
-        """已设置 _current_user 时应返回该用户。"""
-        user_info = {"username": "x", "role": "admin"}
-        auth._current_user = user_info
-        assert auth.get_current_user() == user_info
-
-    def test_returns_error_dict_when_not_logged_in(self, auth):
-        """未登录时应返回 {'error': '未登录'}。"""
-        auth._current_user = None
-        result = auth.get_current_user()
-        assert result == {"error": "未登录"}

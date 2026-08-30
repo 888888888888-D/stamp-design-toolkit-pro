@@ -10,7 +10,7 @@
 """
 
 import re
-from typing import Callable, Iterable, List, Optional, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 # 合法 SQL 标识符：字母/下划线开头，后接字母/数字/下划线。
 # 不允许空格、引号、分号、注释符等任何可能用于注入的字符。

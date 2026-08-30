@@ -14,12 +14,11 @@ from __future__ import annotations
 import pytest
 
 from core.sql_security import (
+    build_set_clause,
     is_valid_sql_identifier,
     validate_sql_identifier,
     validate_table_name,
-    build_set_clause,
 )
-
 
 # ==================== is_valid_sql_identifier ====================
 

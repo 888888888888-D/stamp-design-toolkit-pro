@@ -261,8 +261,8 @@ function exportCenterPage() {
     },
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('export_center', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'export_center', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

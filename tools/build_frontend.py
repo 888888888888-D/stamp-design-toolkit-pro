@@ -33,7 +33,7 @@ import json
 import re
 import shutil
 import sys
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -413,12 +413,12 @@ def build(prod: bool = False) -> int:
               f"{js_stats['bundle_size_bytes']/1024:.1f} KB "
               f"(压缩率 {(1 - js_stats['bundle_size_bytes']/js_stats['source_size_bytes'])*100:.1f}%)")
 
-    print(f"[2/3] 计算静态资源指纹 → build-manifest.json")
+    print("[2/3] 计算静态资源指纹 → build-manifest.json")
     manifest = build_manifest(prod, css_stats, js_stats)
     print(f"  {MANIFEST_PATH.relative_to(ROOT)}")
     print(f"  指纹数：{len(manifest['fingerprints'])}")
 
-    print(f"[3/3] 完成")
+    print("[3/3] 完成")
     print()
     print("===== 构建摘要 =====")
     print(f"模式：     {'prod' if prod else 'dev'}")

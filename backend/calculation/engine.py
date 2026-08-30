@@ -18,7 +18,7 @@
 
 import math
 from dataclasses import dataclass, field
-from typing import Optional, Union, List, Dict
+from typing import List, Union
 
 # ==============================================================================
 # 端子材料数据库（端子专用）
@@ -698,7 +698,7 @@ class TerminalCalculationEngine:
                           bend_angles: List[float], bend_radii: List[float]) -> dict:
         """电源插片端子综合计算"""
         mat = self._get_material(material)
-        
+
         results = {
             "type": "power_insert",
             "material": mat["name"],
@@ -725,7 +725,7 @@ class TerminalCalculationEngine:
         min_creepage_distance = max(3.0, thickness * 10)
         clearance_distance = max(2.0, thickness * 8)
 
-        punch_force = self.calc_punch_force(material, thickness, 
+        punch_force = self.calc_punch_force(material, thickness,
                                              2 * (insert_width + insert_length))
 
         results.update({
@@ -834,11 +834,11 @@ class TerminalCalculationEngine:
         sigma_s = mat.get("yield_strength", 310)
 
         moment_of_inertia = (beam_width * thickness ** 3) / 12
-        
+
         contact_force = (3 * E * moment_of_inertia * deflection) / (beam_length ** 3)
-        
+
         stress_max = (3 * E * thickness * deflection) / (2 * beam_length ** 2)  # 修正(P1-17): 偏大4倍
-        
+
         safety_factor = sigma_s / stress_max if stress_max > 0 else 9999.99
 
         fatigue_cycles = self._estimate_fatigue_life(stress_max, sigma_s)
@@ -932,7 +932,6 @@ class TerminalCalculationEngine:
                                 contact_area: float, operating_temp: float = 125) -> dict:
         """温控器端子计算"""
         mat = self._get_material(material)
-        E = mat.get("elastic_modulus", 110) * 1000
         alpha = 17e-6
 
         thermal_expansion = alpha * operating_temp * contact_area ** 0.5
@@ -1269,6 +1268,7 @@ class TerminalCalculationEngine:
         return {
             "type": "safety_ground_terminal",
             "material": mat["name"],
+            "conductivity": conductivity,
             "standard": standard,
             "contact_area": contact_area,
             "area_required": 20,
@@ -1301,7 +1301,7 @@ class TerminalCalculationEngine:
     def _estimate_fatigue_life(self, stress_max: float, yield_strength: float) -> int:
         """估算疲劳寿命"""
         stress_ratio = stress_max / yield_strength
-        
+
         if stress_ratio < 0.3:
             return 1000000
         elif stress_ratio < 0.4:

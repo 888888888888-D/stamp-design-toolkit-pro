@@ -11,13 +11,12 @@ MaterialRepoMixin：materials 表的 CRUD、批量导入导出与默认材料库
 
 from __future__ import annotations
 
-import json
 import sqlite3
 
 from core.calc_cache import default_cache
 from core.sql_security import build_set_clause
-from .base import logger
 
+from .base import logger
 
 # 材料库缓存分类标签（与 calculation_engine 中的 "calculation" 并列）
 _MATERIAL_CACHE_CATEGORY = "material"

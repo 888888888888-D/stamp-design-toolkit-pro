@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import sys
 from pathlib import Path
 
@@ -32,7 +31,6 @@ if str(_TOOLS_DIR) not in sys.path:
 
 import build_frontend as bf
 import build_lucide_subset as bls
-
 
 # ==================== CSS 压缩测试 ====================
 

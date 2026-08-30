@@ -6,7 +6,7 @@ AI CAD智能能力中心 v2.0
 
 import json
 import re
-from typing import Any, Optional, Callable
+from typing import Callable
 
 from core.logger import logger
 

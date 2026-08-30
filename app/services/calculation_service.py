@@ -1,4 +1,4 @@
-"""计算引擎服务 —— 封装 backend.calculation_engine / validation_engine / unfold_calculation_engine / springback_model / terminal_calculation_engine
+"""计算引擎服务 —— 封装 backend.calculation_engine / validation_engine / unfold_calculation_engine / terminal_calculation_engine
 
 为 ViewModel 提供：
   - 13 项冲压计算（冲裁力/弯曲力/拉伸力/...）
@@ -10,10 +10,9 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Optional
+from typing import Any
 
 from core.logger import logger
-
 
 # ==============================================================================
 # 材料属性转换辅助函数（前端 material 字符串 → 后端期望的数值/中文类型）
@@ -70,7 +69,6 @@ class CalculationService:
         self._engine = None
         self._validator = None
         self._unfold_engine = None
-        self._springback_model = None
         self._terminal_engine = None
 
     # ------------------------------------------------------------------
@@ -105,16 +103,6 @@ class CalculationService:
             except Exception:
                 logger.exception("初始化 UnfoldCalculationEngine 失败")
         return self._unfold_engine
-
-    @property
-    def springback_model(self):
-        if self._springback_model is None:
-            try:
-                from backend.springback_model import SpringbackModel
-                self._springback_model = SpringbackModel()
-            except Exception:
-                logger.exception("初始化 SpringbackModel 失败")
-        return self._springback_model
 
     @property
     def terminal_engine(self):
@@ -669,102 +657,6 @@ class CalculationService:
             return True, ""
         except Exception:
             return True, ""
-
-    # ------------------------------------------------------------------
-    # 展开计算
-    # ------------------------------------------------------------------
-    def calculate_unfold(self, params: dict) -> dict:
-        """展开计算 —— 根据 scenario 分派到具体折弯类型"""
-        try:
-            if self.unfold_engine is None:
-                return {"error": "展开引擎未初始化"}
-            material = params.get("material", "SPCC")
-            thickness = float(params.get("thickness", 1.0))
-            inner_radius = float(params.get("bend_radius", params.get("inner_radius", 2.0)))
-            bend_angle = float(params.get("bend_angle", 90))
-            scenario = str(params.get("scenario", params.get("bend_type", "V")))
-            leg1 = float(params.get("leg1", params.get("bend_length", 50)))
-            leg2 = float(params.get("leg2", 50))
-
-            # 根据场景分派（各方法签名不同，需分别处理参数）
-            scenario_lower = scenario.upper()
-            if scenario_lower in ("L", "L型", "L_BEND"):
-                result = self.unfold_engine.calc_l_bend(material, thickness, leg1, leg2, inner_radius, bend_angle)
-            elif scenario_lower in ("U", "U型", "U_BEND"):
-                base = float(params.get("base", leg1))
-                legs = float(params.get("legs", leg2))
-                result = self.unfold_engine.calc_u_bend(material, thickness, base, legs, inner_radius)
-            elif scenario_lower in ("Z", "Z型", "Z_BEND"):
-                top = float(params.get("top", leg1))
-                middle = float(params.get("middle", 20))
-                bottom = float(params.get("bottom", leg2))
-                result = self.unfold_engine.calc_z_bend(material, thickness, top, middle, bottom, inner_radius)
-            elif scenario_lower in ("卷边", "HEM"):
-                hem_type = str(params.get("hem_type", "flat"))
-                result = self.unfold_engine.calc_hem_bend(material, thickness, leg1, hem_type)
-            else:
-                # 默认 V 型折弯
-                result = self.unfold_engine.calc_v_bend(material, thickness, leg1, leg2, inner_radius, bend_angle)
-
-            # 统一提取结果（可能是 dict 或 UnfoldResult 对象）
-            if isinstance(result, dict):
-                unfolded = result.get("unfolded_length", 0.0)
-                aux = {k: v for k, v in result.items() if k != "unfolded_length"}
-                formula = result.get("formula", "L = A + B - BD")
-            else:
-                unfolded = getattr(result, "unfolded_length", 0.0)
-                details = getattr(result, "details", {})
-                aux = dict(details) if isinstance(details, dict) else {}
-                formula = "L = A + B - BD"
-
-            return {
-                "main_result": round(float(unfolded), 2),
-                "main_unit": "mm",
-                "main_label": "展开长度",
-                "auxiliary": aux,
-                "formula": formula,
-                "detail": "",
-                "safety_status": "",
-            }
-        except Exception:
-            logger.exception("展开计算失败")
-            return {"error": "展开计算失败，请稍后重试"}
-
-    # ------------------------------------------------------------------
-    # 回弹预测
-    # ------------------------------------------------------------------
-    def predict_springback(self, params: dict) -> dict:
-        """回弹预测 —— 调用 SpringbackModel.predict_springback()"""
-        try:
-            if self.springback_model is None:
-                return {"error": "回弹模型未初始化"}
-            material_type = _get_material_type_cn(params.get("material", "SPCC"))
-            thickness = float(params.get("thickness", 1.0))
-            inner_radius = float(params.get("bend_radius", params.get("inner_radius", 2.0)))
-            bend_angle = float(params.get("bend_angle", 90))
-            tensile_strength = _get_material_tensile(params.get("material", "SPCC"))
-
-            angle = self.springback_model.predict_springback(
-                material_type, thickness, inner_radius, bend_angle, tensile_strength
-            )
-            return {
-                "main_result": float(angle) if angle is not None else 0.0,
-                "main_unit": "°",
-                "main_label": "回弹角度",
-                "auxiliary": {
-                    "材料类型": material_type,
-                    "板厚": f"{thickness} mm",
-                    "弯曲半径": f"{inner_radius} mm",
-                    "弯曲角度": f"{bend_angle}°",
-                    "实际角度": round(bend_angle - float(angle or 0), 3),
-                },
-                "formula": "Δα = 0.4×理论 + 0.6×经验",
-                "detail": "",
-                "safety_status": "",
-            }
-        except Exception:
-            logger.exception("回弹预测失败")
-            return {"error": "回弹预测失败，请稍后重试"}
 
     # ------------------------------------------------------------------
     # 历史记录

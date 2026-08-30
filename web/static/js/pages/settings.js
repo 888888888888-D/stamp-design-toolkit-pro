@@ -85,7 +85,7 @@ function settingsPage() {
         await API.put('/api/system/params', this.config);
         Toast.success('设置已保存', '部分设置可能需要重启生效');
         // 保存后标记为向导完成步骤
-        this.activeWizardStep = 5;
+        this.activeWizardStep = 4;
         this.$nextTick(function() { lucide.createIcons(); });
       } catch (e) {
         console.error('保存失败:', e);
@@ -206,12 +206,6 @@ function settingsPage() {
           Toast.info('跳转到 AI 配置', '请在 AI 设置页面配置 LLM 提供商');
           break;
         case 4:
-          // 集成配置跳转到业务集成页面
-          if (window.App && typeof App.navigate === 'function') App.navigate('business_integration');
-          else location.hash = '#/business_integration';
-          Toast.info('跳转到集成配置', '请在业务集成页面配置 ERP/MES');
-          break;
-        case 5:
           this.save();
           break;
       }
@@ -331,8 +325,8 @@ function settingsPage() {
     },
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('settings', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'settings', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

@@ -6,7 +6,6 @@
 
 import json
 import math
-from typing import Any, Optional
 
 from backend.database import get_db
 

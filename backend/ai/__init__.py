@@ -8,6 +8,6 @@ AI 领域包。
 保留在 backend/ 根目录。后续可逐步迁移。
 """
 
-from .llm_adapter import LLMProvider, LLMAdapter, get_llm_adapter
+from .llm_adapter import LLMAdapter, LLMProvider, get_llm_adapter
 
 __all__ = ["LLMProvider", "LLMAdapter", "get_llm_adapter"]

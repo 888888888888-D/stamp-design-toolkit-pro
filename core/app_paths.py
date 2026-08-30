@@ -161,7 +161,7 @@ def ensure_within_dir(target_path: str, base_dir: str) -> str:
 
     if os.path.normcase(common) != os.path.normcase(str(base)):
         raise ValueError(
-            f"路径越界: 目标路径不在允许目录内"
+            "路径越界: 目标路径不在允许目录内"
         )
 
     return str(target)

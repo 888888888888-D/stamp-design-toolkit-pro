@@ -36,6 +36,7 @@ function aiSettingsPage() {
     sessions: [],
     saving: false,
     testing: false,
+    apiKeySet: false,          // 后端已存有 API Key（明文不回传）
 
     /* ===== 智能化扩展字段 ===== */
     llmRecommendations: [],     // LLM 模型推荐卡片(来自 SMART_LLM_RECOMMENDATIONS)
@@ -113,6 +114,8 @@ function aiSettingsPage() {
         if (params) {
           const ai = params.ai_config || params.llm_config || params;
           if (ai.provider) this.config.provider = ai.provider;
+          // API Key 明文不回传：api_key_set 标记是否已配置
+          this.apiKeySet = !!ai.api_key_set;
           if (ai.api_key) this.config.api_key = ai.api_key;
           if (ai.base_url) this.config.base_url = ai.base_url;
           if (ai.model) this.config.model = ai.model;
@@ -180,12 +183,15 @@ function aiSettingsPage() {
 
     async save() {
       if (!this.config.provider) { Toast.warning('请选择模型提供商'); return; }
-      if (!this.config.api_key && this.config.provider !== 'ollama') {
+      // 已配置过 Key（apiKeySet）时可不重新输入；换新 Key 以输入框为准
+      if (!this.config.api_key && !this.apiKeySet && this.config.provider !== 'ollama') {
         Toast.warning('请填写 API Key'); return;
       }
       this.saving = true;
       try {
         await API.put('/api/system/params', { ai_config: this.config });
+        // 输入了新 Key 才更新已配置标记
+        if (this.config.api_key) this.apiKeySet = true;
         Toast.success('设置已保存');
         this.recordField('saved', new Date().toLocaleString());
       } catch (e) { console.error('保存失败:', e); }
@@ -451,8 +457,8 @@ function aiSettingsPage() {
     },
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('ai_settings', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'ai_settings', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

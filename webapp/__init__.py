@@ -18,7 +18,7 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, render_template, request
 
 from core.app_paths import get_app_root
-from core.logger import logger, set_request_id, get_request_id, clear_request_id, apply_log_config
+from core.logger import apply_log_config, clear_request_id, get_request_id, logger, set_request_id
 
 
 def _load_build_manifest() -> dict:

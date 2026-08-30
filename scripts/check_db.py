@@ -1,5 +1,5 @@
 """检查数据库表是否存在"""
-from backend.database import init_database, get_db
+from backend.database import get_db, init_database
 
 init_database()
 db = get_db()

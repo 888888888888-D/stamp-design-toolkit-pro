@@ -12,7 +12,6 @@ import sqlite3
 
 from backend.database.migrations.base import Migration
 
-
 _INDEXES = [
     # ===== 原有索引（保留）=====
     "CREATE INDEX IF NOT EXISTS idx_calc_history_type_time ON calculation_history(calc_type, created_at)",

@@ -294,8 +294,8 @@ function systemAdminPage() {
     /* ===== 最近配置用户历史 ===== */
 
     _refreshRecent() {
-      if (!window.SmartHistory) { this.recentList = []; return; }
-      this.recentList = SmartHistory.recent('system_admin', '', 5);
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'system_admin', '', 5);
+      else this.recentList = [];
       this.$nextTick(() => lucide.createIcons());
     },
 

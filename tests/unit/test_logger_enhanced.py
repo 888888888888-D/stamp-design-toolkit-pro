@@ -26,29 +26,25 @@ if str(_PROJECT_ROOT) not in __import__('sys').path:
     __import__('sys').path.insert(0, str(_PROJECT_ROOT))
 
 from core.logger import (
-    logger,
-    slow_logger,
-    console_handler,
-    log_info,
-    log_warning,
-    log_error,
-    log_debug,
-    log_calculation,
-    log_swallow,
-    log_execution_time,
-    get_logger,
-    cleanup_old_logs,
-    set_request_id,
-    get_request_id,
-    clear_request_id,
-    RequestIdFormatter,
     LOG_FORMAT,
-    SLOW_THRESHOLD_MS,
-    set_log_level,
-    set_console_level,
     apply_log_config,
+    cleanup_old_logs,
+    clear_request_id,
+    console_handler,
+    get_logger,
+    get_request_id,
+    log_calculation,
+    log_debug,
+    log_error,
+    log_execution_time,
+    log_info,
+    log_swallow,
+    log_warning,
+    logger,
+    set_console_level,
+    set_log_level,
+    set_request_id,
 )
-
 
 # ==================== 请求 ID 上下文测试 ====================
 
@@ -255,7 +251,6 @@ class TestFlaskRequestIdMiddleware:
 
     def test_request_id_in_request_context(self, app):
         """在请求处理过程中 get_request_id() 返回当前请求的 ID"""
-        from flask import request as flask_request
 
         captured = {}
 

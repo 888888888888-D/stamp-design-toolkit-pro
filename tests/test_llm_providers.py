@@ -133,7 +133,7 @@ class TestLLMProvidersAccessFunctions(unittest.TestCase):
 
     def test_get_llm_provider_base_url(self):
         """测试 get_llm_provider_base_url 返回 base_url"""
-        from core.config_manager import get_llm_provider_base_url, LLM_PROVIDERS
+        from core.config_manager import LLM_PROVIDERS, get_llm_provider_base_url
         for provider in EXPECTED_PROVIDERS:
             url = get_llm_provider_base_url(provider)
             self.assertEqual(url, LLM_PROVIDERS[provider]["base_url"])
@@ -145,7 +145,7 @@ class TestLLMProvidersAccessFunctions(unittest.TestCase):
 
     def test_get_llm_provider_default_model(self):
         """测试 get_llm_provider_default_model 返回默认模型"""
-        from core.config_manager import get_llm_provider_default_model, LLM_PROVIDERS
+        from core.config_manager import LLM_PROVIDERS, get_llm_provider_default_model
         for provider in EXPECTED_PROVIDERS:
             model = get_llm_provider_default_model(provider)
             self.assertEqual(model, LLM_PROVIDERS[provider]["default_model"])
@@ -161,7 +161,7 @@ class TestDeepCopyIsolation(unittest.TestCase):
 
     def test_get_llm_providers_isolated(self):
         """测试 get_llm_providers 返回深拷贝，修改不影响原数据"""
-        from core.config_manager import get_llm_providers, LLM_PROVIDERS
+        from core.config_manager import LLM_PROVIDERS, get_llm_providers
         original = LLM_PROVIDERS["deepseek"]["base_url"]
         providers_copy = get_llm_providers()
         # 修改副本
@@ -171,7 +171,7 @@ class TestDeepCopyIsolation(unittest.TestCase):
 
     def test_get_llm_provider_config_isolated(self):
         """测试 get_llm_provider_config 返回深拷贝"""
-        from core.config_manager import get_llm_provider_config, LLM_PROVIDERS
+        from core.config_manager import LLM_PROVIDERS, get_llm_provider_config
         original = LLM_PROVIDERS["glm"]["default_model"]
         cfg_copy = get_llm_provider_config("glm")
         # 修改副本

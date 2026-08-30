@@ -138,8 +138,10 @@ class TerminalRepoMixin:
 
         try:
             from core.terminal_data import (
-                TERMINAL_CATEGORIES, TERMINAL_MATERIAL_LIBRARY,
-                ELECTROPLATING_PROCESSES, TERMINAL_DEFECT_KNOWLEDGE
+                ELECTROPLATING_PROCESSES,
+                TERMINAL_CATEGORIES,
+                TERMINAL_DEFECT_KNOWLEDGE,
+                TERMINAL_MATERIAL_LIBRARY,
             )
 
             for cat in TERMINAL_CATEGORIES:
@@ -241,7 +243,8 @@ class TerminalRepoMixin:
 
         try:
             from core.terminal_data import (
-                TERMINAL_CATEGORIES, TERMINAL_PROCESS_ROUTES,
+                TERMINAL_CATEGORIES,
+                TERMINAL_PROCESS_ROUTES,
             )
         except ImportError as e:
             stats["skipped"] = f"无法导入 core.terminal_data: {e}"

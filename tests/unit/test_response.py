@@ -11,10 +11,9 @@
 from __future__ import annotations
 
 import pytest
-
 from flask import Flask
 
-from webapp.response import ok, fail, normalize, parse_int_arg, require_fields
+from webapp.response import fail, normalize, ok, parse_int_arg, require_fields
 
 
 @pytest.fixture

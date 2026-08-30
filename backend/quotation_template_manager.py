@@ -4,7 +4,6 @@
 """
 
 import json
-from typing import Optional
 
 from core.logger import logger
 from core.sql_security import build_set_clause

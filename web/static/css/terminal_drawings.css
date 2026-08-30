@@ -150,11 +150,13 @@
 .terminal-series-bar {
   display: flex;
   gap: 10px;
-  padding: 4px 4px 20px;
+  padding: 4px 4px 10px;
   overflow-x: auto;
   margin-bottom: 0;
   scrollbar-width: thin;
   scrollbar-color: var(--scrollbar-handle) transparent;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
 }
 
 .terminal-series-bar::-webkit-scrollbar { height: 4px; }
@@ -284,7 +286,7 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .td-kpi {
@@ -401,7 +403,7 @@
    ============================================================ */
 .terminal-library-layout {
   display: flex;
-  gap: 22px;
+  gap: 16px;
   align-items: stretch;
 }
 

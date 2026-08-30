@@ -62,3 +62,7 @@ tools/_smoke_*.txt
 tools/_verify_*.txt
 *.tmp
 _probe*.py
+
+# 根目录临时产物（导出残留与工具截图）
+/output.dxf
+/trae_*.png

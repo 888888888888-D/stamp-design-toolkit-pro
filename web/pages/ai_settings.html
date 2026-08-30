@@ -150,7 +150,7 @@
       <div class="form-row">
         <label class="form-label">API Key<span class="required">*</span></label>
         <div class="form-control">
-          <input type="password" class="form-input" x-model="config.api_key" placeholder="sk-..." @change="recordField('api_key', config.api_key ? '***' : '')">
+          <input type="password" class="form-input" x-model="config.api_key" :placeholder="apiKeySet ? '已配置（输入新值可更换）' : 'sk-...'" @change="recordField('api_key', config.api_key ? '***' : '')">
         </div>
       </div>
       <div class="form-row">

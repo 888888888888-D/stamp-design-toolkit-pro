@@ -6,7 +6,7 @@
 
 import math
 from dataclasses import dataclass, field
-from typing import List, Dict, Optional
+from typing import List
 
 from core.logger import logger
 
@@ -666,7 +666,7 @@ class TerminalDieDesign:
         item_id = 1
 
         mold_base = self.select_mold_base(die_config)
-        
+
         bom.append({
             "序号": item_id,
             "名称": "上模座",
@@ -795,7 +795,7 @@ class TerminalDieDesign:
             "材质": "65Mn",
             "数量": 8,
             "类型": "弹性件",
-            "备注": f"根据卸料力选择"
+            "备注": "根据卸料力选择"
         })
         item_id += 1
 
@@ -1016,8 +1016,8 @@ class TerminalDieDesign:
         heat_treatment_cost = 2000
         trial_cost = 3000
 
-        total_cost = (base_cost + template_cost + work_parts_cost + 
-                     standard_parts_cost + machining_cost + design_cost + 
+        total_cost = (base_cost + template_cost + work_parts_cost +
+                     standard_parts_cost + machining_cost + design_cost +
                      heat_treatment_cost + trial_cost)
 
         profit_margin = 0.3

@@ -3,7 +3,6 @@
 提供系统参数管理、操作日志管理功能
 """
 
-from typing import Optional
 
 
 class SystemManager:

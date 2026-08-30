@@ -358,7 +358,7 @@ def write_manifest(used: dict[str, list[str]], fetched: dict[str, str],
 
 
 def _now_iso() -> str:
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timedelta, timezone
     return datetime.now(timezone(timedelta(hours=8))).isoformat(timespec="seconds")
 
 
@@ -418,7 +418,7 @@ def build(dry_run: bool = False, no_fetch: bool = False) -> int:
 
     print(f"      成功获取 {len(icons_map)} 个图标")
 
-    print(f"[3/4] 写入图标清单 manifest...")
+    print("[3/4] 写入图标清单 manifest...")
     write_manifest(used, icons_map, missing, MANIFEST_PATH)
     print(f"      {MANIFEST_PATH.relative_to(ROOT)}")
 
@@ -429,11 +429,11 @@ def build(dry_run: bool = False, no_fetch: bool = False) -> int:
     print(f"[3.5/4] 备份原全量包到 {BACKUP_PATH.name}...")
     if not BACKUP_PATH.exists() and LUCIDE_PATH.exists():
         shutil.copy2(LUCIDE_PATH, BACKUP_PATH)
-        print(f"      已备份")
+        print("      已备份")
     else:
-        print(f"      备份已存在或源文件不存在，跳过")
+        print("      备份已存在或源文件不存在，跳过")
 
-    print(f"[4/4] 生成精简版 lucide.min.js...")
+    print("[4/4] 生成精简版 lucide.min.js...")
     icons_json = json.dumps(icons_map, ensure_ascii=False, separators=(",", ":"))
     content = LUCIDE_MIN_TEMPLATE.format(count=len(icons_map), icons_json=icons_json)
     LUCIDE_PATH.write_text(content, encoding="utf-8")

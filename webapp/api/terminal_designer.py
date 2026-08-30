@@ -5,10 +5,10 @@
 from __future__ import annotations
 
 import logging
-from flask import Blueprint, request, jsonify, send_file, Response
-from io import StringIO
 
-from webapp.response import ok, fail
+from flask import Blueprint, request
+
+from webapp.response import fail, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("terminal_designer", __name__)
@@ -91,41 +91,6 @@ SERIES_BASE_PARAMS = {
 }
 
 
-@bp.route("/series", methods=["GET"])
-def get_series_list():
-    """获取所有端子系列列表"""
-    try:
-        series_list = []
-        for sid, params in SERIES_BASE_PARAMS.items():
-            series_list.append({
-                "id": sid,
-                "name": params["name"],
-                "subtitle": params["subtitle"],
-                "insert_width": params["insert_width"],
-                "insert_thickness": params["insert_thickness"],
-                "rated_current": params["rated_current"],
-                "wire_range": params["wire_range"],
-                "temperature_range": params["temperature_range"],
-                "mating_cycles": params["mating_cycles"],
-            })
-        return ok({"series": series_list})
-    except Exception as e:
-        logger.exception("获取系列列表失败")
-        return fail(str(e), 500)
-
-
-@bp.route("/series/<series_id>", methods=["GET"])
-def get_series_params(series_id: str):
-    """获取指定系列的详细参数"""
-    try:
-        if series_id not in SERIES_BASE_PARAMS:
-            return fail("系列不存在", 404)
-        return ok(SERIES_BASE_PARAMS[series_id])
-    except Exception as e:
-        logger.exception("获取系列参数失败")
-        return fail(str(e), 500)
-
-
 def generate_male_svg(params: dict, scale: float = 25.0) -> str:
     """生成公端 SVG"""
     W, H = 800, 500
@@ -139,7 +104,7 @@ def generate_male_svg(params: dict, scale: float = 25.0) -> str:
     x0, y0 = 100, H / 2
     crimp_w = iw * 1.6
 
-    svg = f'<?xml version="1.0" encoding="UTF-8"?>\n'
+    svg = '<?xml version="1.0" encoding="UTF-8"?>\n'
     svg += f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">\n'
     svg += f'<rect width="{W}" height="{H}" fill="white"/>\n'
     svg += '<defs>\n'
@@ -246,7 +211,7 @@ def generate_female_svg(params: dict, scale: float = 25.0) -> str:
     x0, y0 = 100, H / 2
     crimp_w = body_od * 1.3
 
-    svg = f'<?xml version="1.0" encoding="UTF-8"?>\n'
+    svg = '<?xml version="1.0" encoding="UTF-8"?>\n'
     svg += f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">\n'
     svg += f'<rect width="{W}" height="{H}" fill="white"/>\n'
     svg += '<defs>\n'
@@ -350,7 +315,7 @@ def generate_assembly_svg(params: dict, scale: float = 25.0) -> str:
     y0 = H / 2
     female_od = iw + 18
 
-    svg = f'<?xml version="1.0" encoding="UTF-8"?>\n'
+    svg = '<?xml version="1.0" encoding="UTF-8"?>\n'
     svg += f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}">\n'
     svg += f'<rect width="{W}" height="{H}" fill="white"/>\n'
 
@@ -474,61 +439,4 @@ def generate_drawing():
         })
     except Exception as e:
         logger.exception("生成图纸失败")
-        return fail(str(e), 500)
-
-
-@bp.route("/download", methods=["POST"])
-def download_drawing():
-    """下载生成的图纸"""
-    try:
-        data = request.get_json() or {}
-        drawing_type = data.get("type", "male")
-        series = data.get("series", "250")
-
-        base_params = SERIES_BASE_PARAMS.get(series, SERIES_BASE_PARAMS["250"]).copy()
-        params = {
-            "series": series,
-            "insert_width": float(data.get("insert_width", base_params["insert_width"])),
-            "insert_thickness": float(data.get("insert_thickness", base_params["insert_thickness"])),
-            "total_length": float(data.get("total_length", base_params["total_length_male"])),
-            "lock_bump_height": float(data.get("lock_bump_height", base_params["lock_bump_height"])),
-            "material": data.get("material", base_params["material_male"]),
-            "rated_current": base_params["rated_current"],
-            "wire_range": base_params["wire_range"],
-            "temperature_range": base_params["temperature_range"],
-            "mating_cycles": base_params["mating_cycles"],
-            "contact_resistance": base_params["contact_resistance"],
-            "insulation_resistance": base_params["insulation_resistance"],
-            "withstand_voltage": base_params["withstand_voltage"],
-            "voltage": base_params["voltage"],
-            "插拔力": base_params["插拔力"],
-            "male_length": base_params["total_length_male"],
-            "female_length": base_params["total_length_female"],
-            "male_material": base_params["material_male"],
-            "female_material": base_params["material_female"],
-        }
-
-        scale = float(data.get("scale", 25.0))
-
-        if drawing_type == "male":
-            svg = generate_male_svg(params, scale)
-            filename = f"{series}-公端-参数化设计.svg"
-        elif drawing_type == "female":
-            params["total_length"] = float(data.get("total_length", base_params["total_length_female"]))
-            params["material"] = data.get("material", base_params["material_female"])
-            svg = generate_female_svg(params, scale)
-            filename = f"{series}-母端-参数化设计.svg"
-        elif drawing_type == "assembly":
-            svg = generate_assembly_svg(params, scale)
-            filename = f"{series}-装配图-参数化设计.svg"
-        else:
-            return fail("不支持的图纸类型", 400)
-
-        return Response(
-            svg,
-            mimetype="image/svg+xml",
-            headers={"Content-Disposition": f"attachment; filename={filename}"}
-        )
-    except Exception as e:
-        logger.exception("下载图纸失败")
         return fail(str(e), 500)

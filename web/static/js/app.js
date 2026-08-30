@@ -14,7 +14,7 @@ const App = {
 
   /** 任务四：页面 → 第三方库依赖映射
    *  仅在 _loadPage(key) 时按需预加载，避免全局加载 200KB+ 的 chart.min.js
-   *  - chart: dashboard / statistics / history / die_life / business_integration
+   *  - chart: dashboard / statistics / history / die_life
    *  - marked + purify: ai_chat / stamping_expert / terminal_design
    */
   PAGE_LIB_DEPS: {
@@ -22,7 +22,6 @@ const App = {
     statistics: ['chart'],
     history: ['chart'],
     die_life: ['chart'],
-    business_integration: ['chart'],
     ai_chat: ['marked', 'purify'],
     stamping_expert: ['purify'],
     terminal_design: ['purify'],
@@ -108,6 +107,23 @@ const App = {
     if (num === null || num === undefined || isNaN(num)) return '-';
     const n = parseFloat(num);
     return n.toLocaleString('zh-CN', { maximumFractionDigits: decimals });
+  },
+
+  /**
+   * 面向用户的对象值格式化：对象 →「键: 值」可读文本（不显示原始 JSON）
+   * 供各计算页 formatResult 兜底使用
+   */
+  formatDisplayValue(value) {
+    if (value === null || value === undefined) return '-';
+    if (typeof value === 'number') return this.formatNumber(value, 4);
+    if (Array.isArray(value)) return value.map(v => this.formatDisplayValue(v)).join('，');
+    if (typeof value === 'object') {
+      return Object.entries(value)
+        .filter(([, v]) => v !== null && v !== undefined && v !== '')
+        .map(([k, v]) => `${k}: ${typeof v === 'number' ? this.formatNumber(v, 4) : String(v)}`)
+        .join('；');
+    }
+    return String(value);
   },
 
   /**
@@ -442,6 +458,13 @@ window.addEventListener('error', (e) => {
   if (msg.includes('ERR_ABORTED') || msg.includes('aborted')) return;
   // 过滤页面切换时 Chart.js 残留回调的 getContext 错误
   if (msg.includes('getContext')) return;
+  // 过滤跨域脚本的脱敏错误（"Script error." 无堆栈）：
+  // 浏览器扩展（如 Vite 检测工具注入的 /@vite/client）产生的跨域错误，
+  // 因无堆栈无法定位也无从修复，与本应用无关，降噪为 debug 不再报 error
+  if (msg.trim() === 'Script error.' && !e.error) {
+    console.debug('[全局错误] 已忽略跨域脚本脱敏错误（Script error.，通常来自浏览器扩展）');
+    return;
+  }
   console.error('[全局错误]', e.error || e.message);
 });
 

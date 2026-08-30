@@ -232,7 +232,7 @@
             <template x-for="(issue, idx) in issues" :key="idx">
               <div class="issue-item">
                 <span class="tag" :class="'tag-' + (issue.severity || 'warning')" x-text="issue.severity || '警告'"></span>
-                <div class="issue-text" x-text="typeof issue === 'string' ? issue : (issue.message || issue.description || JSON.stringify(issue))"></div>
+                <div class="issue-text" x-text="typeof issue === 'string' ? issue : (issue.message || issue.description || App.formatDisplayValue(issue))"></div>
               </div>
             </template>
           </div>
@@ -251,7 +251,7 @@
             <template x-for="(r, idx) in recommendations" :key="idx">
               <div class="recommendation-item">
                 <i data-lucide="check-circle"></i>
-                <span x-text="typeof r === 'string' ? r : (r.message || r.advice || JSON.stringify(r))"></span>
+                <span x-text="typeof r === 'string' ? r : (r.message || r.advice || App.formatDisplayValue(r))"></span>
               </div>
             </template>
           </div>

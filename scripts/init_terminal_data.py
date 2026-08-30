@@ -29,13 +29,10 @@ def init_terminal_data(force: bool = False) -> dict:
     """
     from backend.database import get_db
     from core.terminal_data import (
-        TERMINAL_CATEGORIES,
-        TERMINAL_MATERIAL_LIBRARY,
         ELECTROPLATING_PROCESSES,
+        TERMINAL_CATEGORIES,
         TERMINAL_DEFECT_KNOWLEDGE,
-        TERMINAL_CLEARANCE_TABLE,
-        TERMINAL_SPRINGBACK_TABLE,
-        APPLIANCE_SAFETY_PARAMETERS,
+        TERMINAL_MATERIAL_LIBRARY,
     )
 
     db = get_db()

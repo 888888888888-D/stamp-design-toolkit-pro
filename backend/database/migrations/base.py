@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from dataclasses import dataclass, field
-from typing import Callable, Optional
+from dataclasses import dataclass
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
@@ -131,6 +131,7 @@ def discover_migrations() -> list[type[Migration]]:
     """
     import importlib
     import pkgutil
+
     from . import versions  # noqa: F401  触发 versions/__init__.py
 
     # 显式 import versions 下所有 v* 模块

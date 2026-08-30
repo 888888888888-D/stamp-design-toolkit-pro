@@ -10,23 +10,21 @@ v2.0：提示词统一由 config.ai_prompts 提供，本模块仅负责会话/�
 import json
 import time
 from datetime import datetime
-from typing import Optional, Callable
 
 try:
     import httpx
 except ImportError:  # pragma: no cover
     httpx = None
 
-from core.logger import logger
-
 # 统一提示词来源（文档 §4.2 推荐）
 from config.ai_prompts import (
-    SYSTEM_PROMPT,
     SCENARIOS,
+    SYSTEM_PROMPT,
     build_messages,
     get_scenario,
     list_scenarios,
 )
+from core.logger import logger
 
 # 主流 LLM 提供商默认 API 地址（OpenAI 兼容接口）
 # Sprint 4 任务 2：改为从 core.config_manager 统一数据源派生，消除硬编码重复

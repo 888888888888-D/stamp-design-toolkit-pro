@@ -3,7 +3,6 @@
 基于 GB/T 2851-2008 标准进行模架选型
 """
 
-from typing import Optional
 
 
 class MoldBaseSelector:

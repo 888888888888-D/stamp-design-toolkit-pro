@@ -18,7 +18,6 @@ import sqlite3
 
 from backend.database.migrations.base import Migration
 
-
 # 初始 Schema SQL（与 schema.py 的 _SCHEMA_SQL 保持一致）
 _INITIAL_SCHEMA_SQL = """
     CREATE TABLE IF NOT EXISTS calculation_history (

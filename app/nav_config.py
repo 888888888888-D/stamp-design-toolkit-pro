@@ -44,7 +44,6 @@ PRO_NAV_CONFIG: list[dict] = [
             {"key": "project", "label": "项目管理"},
             {"key": "material", "label": "材料管理"},
             {"key": "statistics", "label": "统计分析"},
-            {"key": "business_integration", "label": "业务集成"},
         ],
     },
     {

@@ -14,15 +14,13 @@ from __future__ import annotations
 import pytest
 from flask import Flask, request
 
-from webapp import auth_decorator
+from app.mvvm.services import ServiceLocator
 from webapp.auth_decorator import (
     _extract_token,
     _get_auth_manager,
     get_current_user_from_request,
     require_permission,
 )
-from app.mvvm.services import ServiceLocator
-
 
 # ==================== fixtures ====================
 
@@ -41,7 +39,6 @@ def fake_system_service():
     class FakeAuthManager:
         def __init__(self):
             self._tokens = {}  # token -> user dict
-            self._current_user = None
 
         def add_user(self, token: str, user: dict):
             self._tokens[token] = user

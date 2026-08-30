@@ -7,9 +7,7 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
-from typing import Any
-
+from dataclasses import dataclass
 
 # 材料抗剪强度 (MPa)
 SHEAR_STRENGTH: dict[str, float] = {

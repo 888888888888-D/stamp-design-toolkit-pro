@@ -23,7 +23,6 @@ const PAGE_ICONS = {
   project: 'folder-kanban',
   material: 'package',
   statistics: 'bar-chart-3',
-  business_integration: 'network',
   ai_chat: 'sparkles',
   ai_settings: 'settings-2',
   history: 'history',
@@ -103,9 +102,11 @@ function appShell() {
       // 获取桌面信息
       this._loadDesktopInfo();
 
-      // 启动时钟
+      // 启动时钟（幂等防护：避免重复 init 叠加定时器）
       this._updateTime();
-      this._timeTimer = setInterval(() => this._updateTime(), 1000);
+      if (!this._timeTimer) {
+        this._timeTimer = setInterval(() => this._updateTime(), 1000);
+      }
 
       // 路由初始化
       this._initRouter();

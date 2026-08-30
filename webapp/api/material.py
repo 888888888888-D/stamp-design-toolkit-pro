@@ -5,15 +5,15 @@
 
 from __future__ import annotations
 
+import logging
 import os
 import uuid
-import logging
 
 from flask import Blueprint, request, send_file
 
-from webapp.response import ok, fail
-from webapp.api_doc import api_doc
 from core.app_paths import get_user_data_dir
+from webapp.api_doc import api_doc
+from webapp.response import fail, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("material", __name__)
@@ -41,7 +41,7 @@ def list_materials():
     try:
         category = request.args.get("category", "")
         return ok(_service().get_materials(category=category))
-    except Exception as e:
+    except Exception:
         logger.exception("获取材料列表失败")
         return fail("获取材料列表失败", 500)
 
@@ -55,7 +55,7 @@ def list_materials():
 def unified():
     try:
         return ok(_service().get_unified_materials())
-    except Exception as e:
+    except Exception:
         logger.exception("获取统一材料库失败")
         return fail("获取统一材料库失败", 500)
 
@@ -69,7 +69,7 @@ def unified():
 def builtin():
     try:
         return ok(_service().get_builtin_materials())
-    except Exception as e:
+    except Exception:
         logger.exception("获取内置材料失败")
         return fail("获取内置材料失败", 500)
 
@@ -83,7 +83,7 @@ def builtin():
 def spring_table():
     try:
         return ok(_service().get_spring_table())
-    except Exception as e:
+    except Exception:
         logger.exception("获取弹簧表失败")
         return fail("获取弹簧表失败", 500)
 
@@ -104,7 +104,7 @@ def search():
     keyword = request.args.get("keyword", "")
     try:
         return ok(_service().search_materials(keyword))
-    except Exception as e:
+    except Exception:
         logger.exception("搜索失败")
         return fail("搜索失败", 500)
 
@@ -131,7 +131,7 @@ def get_one(material_id: int):
         if data is None:
             return fail("材料不存在", 404)
         return ok(data)
-    except Exception as e:
+    except Exception:
         logger.exception("获取材料失败")
         return fail("获取材料失败", 500)
 
@@ -154,7 +154,7 @@ def add():
         if new_id is None:
             return fail("添加材料失败")
         return ok({"id": new_id})
-    except Exception as e:
+    except Exception:
         logger.exception("添加材料失败")
         return fail("添加材料失败", 500)
 
@@ -176,7 +176,7 @@ def update(material_id: int):
     try:
         success = _service().update_material(material_id, data)
         return ok({"ok": success})
-    except Exception as e:
+    except Exception:
         logger.exception("更新材料失败")
         return fail("更新材料失败", 500)
 
@@ -197,7 +197,7 @@ def delete(material_id: int):
     try:
         success = _service().delete_material(material_id)
         return ok({"ok": success})
-    except Exception as e:
+    except Exception:
         logger.exception("删除材料失败")
         return fail("删除材料失败", 500)
 
@@ -228,7 +228,7 @@ def import_file():
     try:
         count = _service().import_materials(temp_path)
         return ok({"count": count})
-    except Exception as e:
+    except Exception:
         logger.exception("导入失败")
         return fail("导入失败", 500)
     finally:
@@ -275,6 +275,6 @@ def export():
         if not success:
             return fail("导出失败")
         return send_file(out_path, as_attachment=True, download_name=os.path.basename(out_path))
-    except Exception as e:
+    except Exception:
         logger.exception("导出失败")
         return fail("导出失败", 500)

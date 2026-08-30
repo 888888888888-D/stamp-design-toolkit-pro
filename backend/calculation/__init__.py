@@ -6,10 +6,10 @@
 """
 
 from .engine import (
-    UnfoldResult,
-    SpringbackResult,
     ContactForceResult,
+    SpringbackResult,
     TerminalCalculationEngine,
+    UnfoldResult,
     get_terminal_engine,
 )
 

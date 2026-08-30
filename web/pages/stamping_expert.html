@@ -11,8 +11,19 @@
     .repair-tree-card { margin-bottom: 16px; }
     .repair-tree-card .card-body { padding: 16px; }
 
-    /* 顶层决策入口：5 大缺陷路径分流 */
-    .decision-entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-8); margin-bottom: var(--sp-16); }
+    /* 搜索行：全宽搜索框 + 结果计数 */
+    .defect-search-row { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+    .defect-search-count {
+      display: inline-flex; align-items: center;
+      padding: 5px 12px; border-radius: 999px;
+      font-size: 12px; color: var(--text-secondary, #8c8c8c);
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      white-space: nowrap;
+    }
+
+    /* 顶层决策入口：6 大缺陷路径分流 */
+    .decision-entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; margin-bottom: var(--sp-16); }
     @media (max-width: 768px) {
       .decision-entry { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
     }
@@ -21,12 +32,12 @@
     }
     .decision-entry-item {
       display: flex; align-items: center; gap: 10px;
-      padding: 10px 12px; border-radius: 8px;
+      padding: 11px 14px; border-radius: var(--r-md, 8px);
       background: rgba(255,255,255,0.03);
       border: 1px solid rgba(255,255,255,0.08);
       cursor: pointer; transition: all 0.2s;
     }
-    .decision-entry-item:hover { background: rgba(24,144,255,0.08); border-color: rgba(24,144,255,0.35); transform: translateY(-1px); }
+    .decision-entry-item:hover { background: rgba(24,144,255,0.08); border-color: rgba(24,144,255,0.35); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
     .decision-entry-item.active {
       background: rgba(24,144,255,0.18);
       border-color: var(--brand, #1890FF);
@@ -73,31 +84,33 @@
     .decision-flow-step-value { font-size: 13px; color: var(--text-primary, #e6e6e6); font-weight: 500; }
 
     /* 缺陷卡片网格 */
-    .defect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--sp-8); margin-top: var(--sp-12); }
+    .defect-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: var(--sp-12); }
     @media (max-width: 600px) {
       .defect-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
     }
     .defect-card {
-      padding: 12px; border-radius: 8px;
+      padding: 12px; border-radius: var(--r-md, 8px);
       background: rgba(255,255,255,0.03);
       border: 1px solid rgba(255,255,255,0.08);
       cursor: pointer; transition: all 0.2s;
       display: flex; flex-direction: column; gap: 6px;
     }
-    .defect-card:hover { background: rgba(24,144,255,0.08); border-color: rgba(24,144,255,0.35); }
+    .defect-card:hover { background: rgba(24,144,255,0.08); border-color: rgba(24,144,255,0.35); transform: translateY(-1px); }
     .defect-card.active {
       background: rgba(24,144,255,0.15);
       border-color: var(--brand, #1890FF);
     }
     .defect-card-header { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .defect-card-name { font-size: 13px; font-weight: 600; color: var(--text-primary, #e6e6e6); }
+    .defect-card-name { font-size: 13px; font-weight: 600; color: var(--text-primary, #e6e6e6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .defect-card-meta { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-tertiary, #5c5c5c); }
     .defect-card-stats { display: flex; gap: 8px; }
     .defect-stat { font-size: 11px; color: var(--text-secondary, #8c8c8c); display: flex; align-items: center; gap: 3px; }
 
     /* 严重度徽章 */
     .severity-badge {
-      font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 600; text-transform: uppercase;
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 40px; flex-shrink: 0;
+      font-size: 10px; padding: 2px 7px; border-radius: 4px; font-weight: 600; text-transform: uppercase;
     }
     .severity-critical { background: rgba(245,34,45,0.18); color: #ff7875; }
     .severity-high { background: rgba(250,140,22,0.18); color: #ffa940; }
@@ -173,6 +186,78 @@
       background: rgba(255,255,255,0.06); color: var(--text-tertiary, #5c5c5c);
       border-radius: 3px;
     }
+
+    /* ===== 快速开始卡片：紧凑布局 ===== */
+    .quick-start-card .card-body { padding: var(--sp-12) var(--sp-16); }
+    .quick-start-card .card-header-title [data-lucide] { color: #ffa940; }
+    .quick-start-card .scene-bar {
+      padding: 2px 2px 6px; margin-bottom: var(--sp-10);
+      mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+      -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 20px), transparent 100%);
+    }
+    .quick-start-card .smart-history-bar { padding: 8px 12px; margin-bottom: 0; }
+
+    /* ===== 中栏空态：三步引导 ===== */
+    .expert-empty-guide {
+      padding: var(--sp-24) var(--sp-16);
+      display: flex; flex-direction: column; align-items: center; gap: var(--sp-20);
+      text-align: center;
+    }
+    .expert-empty-hero { display: flex; flex-direction: column; align-items: center; gap: var(--sp-8); }
+    .expert-empty-hero-icon {
+      width: 56px; height: 56px; border-radius: 16px;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(24,144,255,0.1);
+      border: 1px solid rgba(24,144,255,0.25);
+      color: var(--brand, #40A9FF);
+    }
+    .expert-empty-hero-icon [data-lucide] { width: 26px; height: 26px; }
+    .expert-empty-title { font-size: 15px; font-weight: 600; color: var(--text-primary, #e6e6e6); }
+    .expert-empty-desc { font-size: 12px; color: var(--text-tertiary, #5c5c5c); }
+    .expert-guide-steps {
+      display: flex; flex-direction: column; gap: var(--sp-12);
+      width: 100%; max-width: 320px; text-align: left;
+    }
+    .expert-guide-step {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--r-md, 8px);
+    }
+    .expert-guide-num {
+      flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%;
+      background: var(--brand, #1890FF); color: #fff;
+      font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 1px;
+    }
+    .expert-guide-label { font-size: 13px; font-weight: 600; color: var(--text-primary, #e6e6e6); line-height: 1.3; }
+    .expert-guide-hint { font-size: 11px; color: var(--text-tertiary, #5c5c5c); margin-top: 2px; line-height: 1.4; }
+
+    /* ===== 右栏相似历史列表 ===== */
+    .similar-history-list { display: flex; flex-direction: column; gap: 8px; }
+    .similar-history-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: var(--r-md, 8px);
+      background: var(--bg-surface, rgba(255,255,255,0.03));
+      border: 1px solid var(--border-light, rgba(255,255,255,0.08));
+      cursor: pointer; transition: all 0.18s ease;
+    }
+    .similar-history-item:hover {
+      border-color: var(--brand, #1890FF);
+      background: rgba(24,144,255,0.06);
+      transform: translateY(-1px);
+    }
+    .similar-history-item > [data-lucide] { width: 16px; height: 16px; color: var(--brand, #40A9FF); flex-shrink: 0; }
+    .similar-history-item-body { flex: 1; min-width: 0; }
+    .similar-history-item-label {
+      font-size: 13px; color: var(--text-primary, #e6e6e6);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .similar-history-item-time { font-size: 11px; color: var(--text-tertiary, #5c5c5c); margin-top: 1px; }
+    .similar-history-item-action { width: 14px !important; height: 14px !important; color: var(--text-tertiary, #5c5c5c) !important; opacity: 0; transition: opacity 0.18s; }
+    .similar-history-item:hover .similar-history-item-action { opacity: 1; color: var(--brand, #40A9FF) !important; }
   </style>
   <div class="page-header">
     <div class="page-header-title">
@@ -203,11 +288,6 @@
         <span class="badge badge-info" x-text="defectList.length + ' 类缺陷'"></span>
       </div>
       <div class="card-header-actions">
-        <div class="search-input-wrap" style="width:200px;">
-          <i data-lucide="search" class="search-input-icon"></i>
-          <input type="text" class="form-input search-input" x-model="defectKeyword"
-                 @input="filterDefects()" placeholder="搜索缺陷名...">
-        </div>
         <button class="btn btn-secondary btn-sm" @click="loadDefects()">
           <i data-lucide="refresh-cw"></i>刷新
         </button>
@@ -219,6 +299,17 @@
       </div>
     </div>
     <div class="card-body" x-show="!repairTreeCollapsed" x-collapse>
+      <!-- 搜索行：全宽搜索框 + 结果计数 -->
+      <div class="defect-search-row">
+        <div class="search-input-wrap" style="flex:1;">
+          <i data-lucide="search" class="search-input-icon"></i>
+          <input type="text" class="form-input search-input" x-model="defectKeyword"
+                 @input="filterDefects()" placeholder="搜索缺陷名称，如：毛刺、开裂、回弹...">
+        </div>
+        <span class="defect-search-count" x-show="filteredDefects.length > 0" x-cloak
+              x-text="filteredDefects.length + ' 个结果'"></span>
+      </div>
+
       <!-- 顶层决策入口：6 大缺陷分类 -->
       <div class="decision-entry">
         <template x-for="cat in defectCategories" :key="cat.name">
@@ -365,7 +456,51 @@
   </div>
 
   <div class="expert-layout">
-    <!-- 左栏：计算类型 + 材料选择 + 参数表单 -->
+    <!-- 左栏：快速开始 + 设计参数 -->
+    <div class="expert-left">
+      <!-- 快速开始：最近使用 + 场景模板，一键填参 -->
+      <div class="card quick-start-card">
+        <div class="card-header">
+          <div class="card-header-title">
+            <i data-lucide="zap"></i>
+            <div class="card-title">快速开始</div>
+            <span class="badge badge-brand" x-show="recentList.length > 0" x-cloak
+                  x-text="recentList.length + ' 条历史'"></span>
+          </div>
+        </div>
+        <div class="card-body">
+          <!-- 场景模板栏：一键填入典型参数组合 -->
+          <template x-if="scenes.length > 0">
+            <div class="scene-bar">
+              <template x-for="sc in scenes" :key="sc.key">
+                <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
+                  <div class="scene-card-header">
+                    <i :data-lucide="sc.icon"></i>
+                    <div class="scene-card-name" x-text="sc.label"></div>
+                  </div>
+                  <div class="scene-card-desc" x-text="sc.desc"></div>
+                </div>
+              </template>
+            </div>
+          </template>
+
+          <!-- 最近使用芯片条：点击一键回填历史参数（SmartHistory 按 calcType 分桶） -->
+          <div class="smart-history-bar">
+            <div class="smart-history-label">
+              <i data-lucide="history"></i>最近使用:
+            </div>
+            <template x-for="(h, idx) in recentList" :key="h.ts + '_' + idx">
+              <div class="smart-history-chip" @click="applyRecent(h)" :title="summarizeHistory(h.params)">
+                <span x-text="summarizeHistory(h.params)"></span>
+                <span class="smart-history-chip-time" x-text="formatHistoryTime(h.ts)"></span>
+              </div>
+            </template>
+            <div class="smart-history-empty" x-show="recentList.length === 0">暂无历史，计算后将自动记录</div>
+          </div>
+        </div>
+      </div>
+
+    <!-- 设计参数：计算类型 + 材料选择 + 参数表单 -->
     <div class="card">
       <div class="card-header">
         <div class="card-header-title">
@@ -432,35 +567,6 @@
             </div>
           </div>
         </div>
-
-        <!-- 最近使用芯片条：点击一键回填历史参数（SmartHistory 按 calcType 分桶） -->
-        <div class="smart-history-bar">
-          <div class="smart-history-label">
-            <i data-lucide="history"></i>最近使用:
-          </div>
-          <template x-for="(h, idx) in recentList" :key="h.ts + '_' + idx">
-            <div class="smart-history-chip" @click="applyRecent(h)" :title="summarizeHistory(h.params)">
-              <span x-text="summarizeHistory(h.params)"></span>
-              <span class="smart-history-chip-time" x-text="formatHistoryTime(h.ts)"></span>
-            </div>
-          </template>
-          <div class="smart-history-empty" x-show="recentList.length === 0">暂无历史，计算后将自动记录</div>
-        </div>
-
-        <!-- 场景模板栏：一键填入典型参数组合 -->
-        <template x-if="scenes.length > 0">
-          <div class="scene-bar">
-            <template x-for="sc in scenes" :key="sc.key">
-              <div class="scene-card" :class="{ active: activeScene === sc.key }" @click="applyScene(sc)">
-                <div class="scene-card-header">
-                  <i :data-lucide="sc.icon"></i>
-                  <div class="scene-card-name" x-text="sc.label"></div>
-                </div>
-                <div class="scene-card-desc" x-text="sc.desc"></div>
-              </div>
-            </template>
-          </div>
-        </template>
 
         <!-- 参数表单：可折叠分组 -->
         <template x-if="currentFields.length > 0">
@@ -555,6 +661,8 @@
       </div>
     </div>
 
+    </div><!-- /expert-left -->
+
     <!-- 中栏：计算结果 + AI 建议 -->
     <div class="expert-center">
       <div class="card" x-show="result">
@@ -604,32 +712,6 @@
         </div>
       </div>
 
-      <!-- 相似历史：计算完成后展示相似参数组合，点击一键回填 -->
-      <div class="card" x-show="similarHistory.length > 0" x-cloak>
-        <div class="card-header">
-          <div class="card-header-title">
-            <i data-lucide="copy"></i>
-            <div class="card-title">相似历史</div>
-          </div>
-          <div class="card-header-actions">
-            <span class="badge badge-brand" x-text="similarHistory.length + ' 条'"></span>
-          </div>
-        </div>
-        <div class="card-body">
-          <div class="option-cards">
-            <template x-for="(h, idx) in similarHistory" :key="(h.id || h.ts) + '_' + idx">
-              <div class="option-card" @click="applySimilar(h)" style="cursor:pointer;">
-                <i data-lucide="history"></i>
-                <div class="option-card-body">
-                  <div class="option-card-label" x-text="summarizeHistory(h.params)"></div>
-                  <div class="option-card-desc" x-text="formatHistoryTime(h.ts || h.created_at)"></div>
-                </div>
-              </div>
-            </template>
-          </div>
-        </div>
-      </div>
-
       <div class="card" x-show="aiSuggestion">
         <div class="card-header">
           <div class="card-header-title">
@@ -647,14 +729,40 @@
         </div>
       </div>
 
-      <div class="empty-state" x-show="!result && !aiSuggestion">
-        <i data-lucide="award" class="empty-state-icon"></i>
-        <div class="empty-state-title">等待分析</div>
-        <div class="empty-state-desc">填写参数后点击"专家分析"</div>
+      <div class="expert-empty-guide" x-show="!result && !aiSuggestion">
+        <div class="expert-empty-hero">
+          <div class="expert-empty-hero-icon"><i data-lucide="award"></i></div>
+          <div class="expert-empty-title">等待分析</div>
+          <div class="expert-empty-desc">按以下三步，完成一次专家分析</div>
+        </div>
+        <div class="expert-guide-steps">
+          <div class="expert-guide-step">
+            <span class="expert-guide-num">1</span>
+            <div class="expert-guide-text">
+              <div class="expert-guide-label">选择计算类型</div>
+              <div class="expert-guide-hint">冲裁力 · 弯曲力 · 折弯展开 · 模具寿命</div>
+            </div>
+          </div>
+          <div class="expert-guide-step">
+            <span class="expert-guide-num">2</span>
+            <div class="expert-guide-text">
+              <div class="expert-guide-label">选择材料并填写参数</div>
+              <div class="expert-guide-hint">可用场景模板或智能推荐一键填参</div>
+            </div>
+          </div>
+          <div class="expert-guide-step">
+            <span class="expert-guide-num">3</span>
+            <div class="expert-guide-text">
+              <div class="expert-guide-label">点击「专家分析」</div>
+              <div class="expert-guide-hint">获取计算结果与 AI 设计建议</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- 右栏：方案对比 -->
+    <!-- 右栏：方案对比 + 相似历史 -->
+    <div class="expert-right">
     <div class="card">
       <div class="card-header">
         <div class="card-header-title">
@@ -674,15 +782,44 @@
                 <i data-lucide="check"></i>采用
               </button>
             </div>
-            <div class="suggestion-body" x-text="typeof s === 'string' ? s : JSON.stringify(s)"></div>
+            <div class="suggestion-body" x-text="typeof s === 'string' ? s : App.formatDisplayValue(s)"></div>
           </div>
         </template>
         <div class="empty-state" x-show="suggestions.length === 0">
-          <i data-lucide="inbox" class="empty-state-icon"></i>
-          <div class="empty-state-desc">暂无对比方案</div>
+          <i data-lucide="git-compare" class="empty-state-icon"></i>
+          <div class="empty-state-title">暂无对比方案</div>
+          <div class="empty-state-desc">完成分析后可在此查看推荐方案并一键采用</div>
         </div>
       </div>
     </div>
+
+    <!-- 相似历史：计算完成后展示相似参数组合，点击一键回填 -->
+    <div class="card" x-show="similarHistory.length > 0" x-cloak>
+      <div class="card-header">
+        <div class="card-header-title">
+          <i data-lucide="copy"></i>
+          <div class="card-title">相似历史</div>
+        </div>
+        <div class="card-header-actions">
+          <span class="badge badge-brand" x-text="similarHistory.length + ' 条'"></span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="similar-history-list">
+          <template x-for="(h, idx) in similarHistory" :key="(h.id || h.ts) + '_' + idx">
+            <div class="similar-history-item" @click="applySimilar(h)">
+              <i data-lucide="history"></i>
+              <div class="similar-history-item-body">
+                <div class="similar-history-item-label" x-text="summarizeHistory(h.params)"></div>
+                <div class="similar-history-item-time" x-text="formatHistoryTime(h.ts || h.created_at)"></div>
+              </div>
+              <i data-lucide="corner-down-left" class="similar-history-item-action"></i>
+            </div>
+          </template>
+        </div>
+      </div>
+    </div>
+    </div><!-- /expert-right -->
   </div>
 
   <!-- 底部固定操作栏 -->

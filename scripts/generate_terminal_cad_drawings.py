@@ -5,8 +5,8 @@
 为每个系列生成完整的一整套设计图纸
 """
 
-import os
 import json
+import os
 
 TERMINAL_SERIES = {
     "110": {

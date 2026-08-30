@@ -18,7 +18,6 @@ import urllib.request
 from core.app_paths import get_app_root, get_user_data_dir
 from core.logger import logger
 
-
 # ==============================================================================
 # 单实例锁
 # ==============================================================================
@@ -188,6 +187,7 @@ def _wait_for_server(url: str, timeout: float = 5.0) -> bool:
 def start_desktop(app, host: str = "127.0.0.1") -> int:
     """启动 Flask + PyWebView 桌面应用，返回退出码"""
     import webview
+
     from webapp.server import FlaskServer
 
     # 1. 单实例锁
@@ -218,7 +218,7 @@ def start_desktop(app, host: str = "127.0.0.1") -> int:
         #      - 图标通过 webview.start(icon=...) 设置
         #      - expose() 只接受函数列表，不接受对象实例
         icon_path = os.path.join(get_app_root(), "app", "resources", "app.ico")
-        window = webview.create_window(
+        webview.create_window(
             title="冲压设计辅助工具箱 Pro v2.0",
             url=url,
             js_api=DesktopAPI(base_url=url.rstrip("/")),

@@ -12,7 +12,6 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
 
 
 class DieType(str, Enum):
@@ -208,7 +207,7 @@ class Stamping3DBuilder:
         y = 0.0
 
         # 上模座
-        upper_base = self._make_plate(
+        self._make_plate(
             "upper_base", "上模座", L, W, upper_base_thick, y,
             base_mat, "", "upper",
             holes=self._guide_holes(L, W, gp_d, gp_count, "upper"),
@@ -216,14 +215,14 @@ class Stamping3DBuilder:
         y += upper_base_thick
 
         # 上垫板
-        upper_pad = self._make_plate(
+        self._make_plate(
             "upper_pad", "上垫板", L * 0.8, W * 0.8, pad_thick, y,
             "45#淬火", "HRC40-45", "upper",
         )
         y += pad_thick
 
         # 凸模固定板
-        punch_plate = self._make_plate(
+        self._make_plate(
             "punch_plate", "凸模固定板", L * 0.8, W * 0.8, punch_plate_thick, y,
             "45#淬火", "HRC38-42", "upper",
             holes=[{"type": "hole", "x": 0, "z": 0, "diameter": pd + 0.02, "through": True, "name": "凸模安装孔"}],
@@ -232,14 +231,14 @@ class Stamping3DBuilder:
 
         # 卸料板垫板（高批量时增加）
         if is_high:
-            stripper_pad = self._make_plate(
+            self._make_plate(
                 "stripper_pad", "卸料板垫板", L * 0.8, W * 0.8, pad_thick, y,
                 "45#淬火", "HRC40-45", "upper",
             )
             y += pad_thick
 
         # 卸料板
-        stripper = self._make_plate(
+        self._make_plate(
             "stripper", "卸料板", L * 0.8, W * 0.8, stripper_thick, y,
             "Cr12", "HRC52-56", "upper",
             holes=[{"type": "hole", "x": 0, "z": 0, "diameter": pd + 0.5, "through": True, "name": "卸料过孔"}],
@@ -265,7 +264,7 @@ class Stamping3DBuilder:
 
         # ---- 下模部分 ----
         # 凹模
-        die = self._make_plate(
+        self._make_plate(
             "die", "凹模", L * 0.8, W * 0.8, die_thick, y,
             die_mat, "HRC58-62", "lower",
             holes=[{"type": "hole", "x": 0, "z": 0, "diameter": pd + 2 * t * 0.05, "through": True, "name": "凹模刃口"}],
@@ -273,14 +272,14 @@ class Stamping3DBuilder:
         y += die_thick
 
         # 凹模垫板
-        lower_pad = self._make_plate(
+        self._make_plate(
             "lower_pad", "凹模垫板", L * 0.8, W * 0.8, pad_thick, y,
             "45#淬火", "HRC40-45", "lower",
         )
         y += pad_thick
 
         # 下模座
-        lower_base = self._make_plate(
+        self._make_plate(
             "lower_base", "下模座", L, W, lower_base_thick, y,
             base_mat, "", "lower",
             holes=self._guide_holes(L, W, gp_d, gp_count, "lower"),
@@ -385,7 +384,7 @@ class Stamping3DBuilder:
 
         # 压料板
         pressure_thick = max(15, t * 6)
-        pressure = self._make_plate(
+        self._make_plate(
             "pressure_plate", "压料板", L * 0.7, W * 0.7, pressure_thick, y,
             "45#淬火", "HRC40-45", "upper",
             holes=[{"type": "slot", "x": 0, "z": 0, "width": bend_punch_w + 2, "depth": W * 0.6 + 2, "through": True}],
@@ -393,7 +392,7 @@ class Stamping3DBuilder:
         y += pressure_thick + 3
 
         # 弯曲凹模（V形槽）
-        bend_die = self._make_plate(
+        self._make_plate(
             "bend_die", "弯曲凹模", L * 0.8, W * 0.8, die_thick, y,
             die_mat, "HRC56-60", "lower",
             features=[{"type": "v_groove", "angle": bend_angle, "width": bend_punch_w + 2 * t + 2, "depth": die_thick * 0.6, "radius": bend_r + t}],
@@ -426,7 +425,6 @@ class Stamping3DBuilder:
 
         die_mat = "SKD11"
         punch_mat = "SKD11"
-        plate_thick = max(25, 30 + t * 4)
         die_thick = max(35, 40 + draw_depth * 0.5)
         pad_thick = 12
         upper_base_thick = max(35, die_thick * 0.9)
@@ -471,7 +469,7 @@ class Stamping3DBuilder:
         y += 30
 
         # 拉深凹模（带拉深圆角）
-        draw_die = self._make_plate(
+        self._make_plate(
             "draw_die", "拉深凹模", L * 0.8, W * 0.8, die_thick, y,
             die_mat, "HRC58-62", "lower",
             holes=[{"type": "hole", "x": 0, "z": 0, "diameter": draw_d + 2 * t + 0.02, "through": True, "name": "拉深凹模孔"}],
@@ -597,7 +595,6 @@ class Stamping3DBuilder:
 
         die_mat = "SKD11"
         punch_mat = "SKH51"
-        plate_thick = max(22, 28 + t * 3)
         die_thick = max(30, 35 + t * 4)
         pad_thick = 10
         upper_base_thick = max(32, die_thick * 0.9)
@@ -703,7 +700,6 @@ class Stamping3DBuilder:
         ]
 
     def _spring_positions(self, L: float, W: float, count: int) -> list:
-        margin = 50
         if count <= 2:
             return [{"x": -L / 4, "z": 0}, {"x": L / 4, "z": 0}][:count]
         if count == 3:

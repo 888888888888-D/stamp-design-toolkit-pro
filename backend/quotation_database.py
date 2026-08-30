@@ -3,7 +3,6 @@
 提供客户管理、供应商管理、材料价格和加工费管理功能
 """
 
-from typing import Optional
 
 from core.logger import logger
 from core.sql_security import build_set_clause

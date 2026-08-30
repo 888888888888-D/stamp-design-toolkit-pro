@@ -28,17 +28,16 @@
 from __future__ import annotations
 
 import contextvars
+import glob
 import logging
 import os
 import sys
 import time
 import uuid
-import glob
-from datetime import datetime, timedelta
 from functools import wraps
 from logging.handlers import (
-    TimedRotatingFileHandler,
     RotatingFileHandler,
+    TimedRotatingFileHandler,
 )
 
 from core.app_paths import get_log_dir
@@ -373,7 +372,7 @@ def log_swallow(scope: str, exc: BaseException, *, level: str = "warning") -> No
         else:
             logger.warning(msg)
     except Exception:
-        sys.stderr.write(f"[Logger] log_swallow 写入失败\n")
+        sys.stderr.write("[Logger] log_swallow 写入失败\n")
 
 
 # ===== 运行时配置应用（任务五）=====

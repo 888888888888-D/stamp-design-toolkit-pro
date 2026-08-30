@@ -10,7 +10,7 @@ import logging
 
 from flask import Blueprint
 
-from webapp.response import ok, fail
+from webapp.response import fail, ok
 
 logger = logging.getLogger(__name__)
 bp = Blueprint("nav", __name__)
@@ -20,7 +20,10 @@ bp = Blueprint("nav", __name__)
 def get_nav():
     try:
         from app.nav_config import (
-            PRO_NAV_CONFIG, _STANDALONE_NAV_ITEMS, NAV_ITEMS, PAGE_NAMES,
+            _STANDALONE_NAV_ITEMS,
+            NAV_ITEMS,
+            PAGE_NAMES,
+            PRO_NAV_CONFIG,
         )
         return ok({
             "groups": PRO_NAV_CONFIG,

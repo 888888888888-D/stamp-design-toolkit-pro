@@ -8,7 +8,8 @@
   - 每次登录生成 ``secrets.token_urlsafe(32)`` token，有效期 8 小时。
   - 路由层通过 ``Authorization: Bearer <token>`` 携带 token。
   - 惰性清理过期 session（每次访问时检查）。
-  - 保留 ``_current_user`` 用于非 HTTP 场景（如 Service 直接调用）的向后兼容。
+
+Sprint 2：``_current_user`` 共享内存回退已移除，认证一律走 token。
 """
 
 import hashlib
@@ -17,10 +18,8 @@ import secrets
 import sqlite3
 import time
 from datetime import datetime
-from typing import Optional
 
-from core.logger import logger, log_warning, log_error
-
+from core.logger import log_error, log_warning, logger
 
 # 登录失败锁定策略
 _MAX_LOGIN_ATTEMPTS = 5  # 最大尝试次数
@@ -43,8 +42,6 @@ class AuthManager:
     def __init__(self):
         from backend.database import get_db
         self._db = get_db()
-        # 兼容性：保留 _current_user 用于非 HTTP 场景（如 Service 直接调用）
-        self._current_user = None
         # token 化 session 存储：token -> {"user": dict, "expires_at": float}
         self._sessions: dict = {}
         # 登录失败计数器：username -> {"count": int, "locked_until": float}
@@ -270,8 +267,6 @@ class AuthManager:
             "user": user_info,
             "expires_at": time.time() + _TOKEN_TTL_SEC
         }
-        # 兼容性：保留 _current_user（用于非 HTTP 场景的向后兼容）
-        self._current_user = user_info
 
         return {
             "success": True,
@@ -291,10 +286,10 @@ class AuthManager:
             token: 可选。如果提供，从 ``_sessions`` 中删除对应 token，
                 使该 token 立即失效。
         """
+        username = None
         if token and token in self._sessions:
+            username = self._sessions[token]["user"].get("username")
             del self._sessions[token]
-        username = self._current_user["username"] if self._current_user else None
-        self._current_user = None
         return {
             "success": True,
             "username": username,
@@ -311,8 +306,7 @@ class AuthManager:
             用户信息 dict（含 ``permissions``），或 ``None``（token 无效/过期）。
 
         Side effect:
-            - 惰性清理过期 session。
-            - 更新 ``_current_user`` 以保持向后兼容（Service 层直接调用时仍可读取）。
+            惰性清理过期 session。
         """
         if not token:
             return None
@@ -328,10 +322,7 @@ class AuthManager:
             del self._sessions[token]
             return None
 
-        # 更新 _current_user（保持向后兼容）
-        user = session.get("user")
-        self._current_user = user
-        return user
+        return session.get("user")
 
     def _cleanup_expired_sessions(self) -> None:
         """清理过期 session（惰性清理）"""
@@ -339,12 +330,6 @@ class AuthManager:
         expired = [t for t, s in self._sessions.items() if now > s.get("expires_at", 0)]
         for t in expired:
             del self._sessions[t]
-
-    def get_current_user(self) -> dict:
-        """获取当前用户（兼容性接口，优先使用 token 化方式）"""
-        if self._current_user:
-            return self._current_user
-        return {"error": "未登录"}
 
     def check_permission(self, user: dict, permission: str) -> bool:
         """检查权限
@@ -362,10 +347,6 @@ class AuthManager:
         permissions = self.ROLES.get(role, [])
         return permission in permissions
 
-    def check_current_user_permission(self, permission: str) -> bool:
-        """检查当前用户权限（兼容性接口，基于 _current_user）"""
-        return self.check_permission(self._current_user, permission)
-
     def get_all_users(self) -> list:
         """获取所有用户（管理员功能）"""
         conn = self._db.get_connection()
@@ -373,11 +354,12 @@ class AuthManager:
         cursor.execute("SELECT id, username, role, created_at FROM users")
         return [dict(row) for row in cursor.fetchall()]
 
-    def delete_user(self, user_id: int) -> dict:
-        """删除用户（需要管理员权限）"""
-        if not self.check_current_user_permission("manage_users"):
+    def delete_user(self, user_id: int, token: str = None) -> dict:
+        """删除用户（需要管理员权限，基于请求 token 鉴权）"""
+        user = self.get_user_by_token(token) if token else None
+        if not self.check_permission(user, "manage_users"):
             return {"error": "权限不足：需要管理员权限才能删除用户"}
-        if self._current_user and self._current_user.get("id") == user_id:
+        if user and user.get("id") == user_id:
             return {"error": "不能删除自己"}
         conn = self._db.get_connection()
         cursor = conn.cursor()

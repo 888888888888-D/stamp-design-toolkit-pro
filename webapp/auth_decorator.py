@@ -27,10 +27,10 @@ Sprint 1 安全加固：
 from functools import wraps
 from typing import Optional
 
-from flask import request, g
+from flask import g, request
 
-from webapp.response import fail
 from core.logger import logger
+from webapp.response import fail
 
 
 def _get_auth_manager():
@@ -71,11 +71,7 @@ def get_current_user_from_request() -> Optional[dict]:
     if not token:
         return None
 
-    if hasattr(auth, "get_user_by_token"):
-        return auth.get_user_by_token(token)
-
-    # 兼容回退：未实现 token 化时使用 _current_user
-    return getattr(auth, "_current_user", None)
+    return auth.get_user_by_token(token)
 
 
 def require_permission(permission: str = None):
@@ -105,11 +101,7 @@ def require_permission(permission: str = None):
             if not token:
                 return fail("未登录", 401)
 
-            # 优先使用 token 化 session；兼容回退到 _current_user
-            if hasattr(auth, "get_user_by_token"):
-                user = auth.get_user_by_token(token)
-            else:
-                user = getattr(auth, "_current_user", None)
+            user = auth.get_user_by_token(token)
 
             if not user:
                 return fail("登录已过期或无效，请重新登录", 401)

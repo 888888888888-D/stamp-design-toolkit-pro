@@ -29,10 +29,9 @@ import os
 import re
 import sys
 from collections import OrderedDict
-from typing import Any, Callable, Optional
+from typing import Callable, Optional
 
-from flask import Blueprint, Flask, current_app, jsonify, render_template_string
-
+from flask import Flask, current_app, jsonify, render_template_string
 
 # ------------------------------------------------------------------
 # 元数据收集

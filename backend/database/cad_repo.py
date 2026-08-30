@@ -13,7 +13,6 @@ from __future__ import annotations
 import json
 
 from core.sql_security import build_set_clause
-from .base import logger
 
 
 class CadRepoMixin:

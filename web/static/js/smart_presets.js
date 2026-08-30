@@ -316,6 +316,11 @@ const SmartHistory = {
     return (data[bk] || []).slice(0, limit);
   },
 
+  /** 把某桶最近历史写入组件的 recentList（各页面 _refreshRecent 的公共实现） */
+  refreshInto(component, pageKey, calcType = '', limit = 5) {
+    component.recentList = this.recent(pageKey, calcType, limit);
+  },
+
   /** 清空某桶 */
   clear(pageKey, calcType = '') {
     const data = this._load();
@@ -338,7 +343,10 @@ const SmartHistory = {
   /** 历史项的简短摘要文本(取前 3 个数值字段,使用中文标签) */
   summarize(params) {
     if (!params) return '';
-    const entries = Object.entries(params).filter(([, v]) => v !== '' && v !== null && v !== undefined);
+    const entries = Object.entries(params)
+      .filter(([, v]) => v !== '' && v !== null && v !== undefined)
+      // 嵌套对象/数组不是有效摘要条目，避免显示 [object Object] 或 JSON
+      .filter(([, v]) => typeof v !== 'object');
     return entries.slice(0, 3).map(([k, v]) => `${this._labelOf(k)}=${v}`).join(' · ');
   },
 
@@ -529,22 +537,6 @@ const SMART_PROJECT_STATUS = [
   { value: 'on_hold',    label: '暂停',   icon: 'pause-circle', desc: '暂停等待资源' }
 ];
 
-// ---- 业务集成场景模板 ----
-SMART_SCENES.business_integration = [
-  { key: 'kingdee',  label: '金蝶 ERP',  icon: 'database',   desc: '金蝶 K3 Cloud · 物料/订单同步', params: { integration_type: 'erp', vendor: 'kingdee',  api_version: 'K3_Cloud' } },
-  { key: 'sap',      label: 'SAP ERP',   icon: 'server',     desc: 'SAP S/4HANA · 工单/库存同步',   params: { integration_type: 'erp', vendor: 'sap',       api_version: 'S4HANA' } },
-  { key: 'mes_local',label: '本地 MES',  icon: 'factory',    desc: '车间制造执行 · 工序/质检',     params: { integration_type: 'mes', vendor: 'local',     api_version: '1.0' } },
-  { key: 'wms',      label: 'WMS 仓储',  icon: 'warehouse',  desc: '仓储管理 · 入库/出库/盘点',     params: { integration_type: 'wms', vendor: 'local',     api_version: '1.0' } }
-];
-
-// ---- 业务集成类型卡片 ----
-const SMART_INTEGRATION_TYPES = [
-  { value: 'erp', label: 'ERP 系统', icon: 'database',  desc: '企业资源计划 · 订单/物料/工单' },
-  { value: 'mes', label: 'MES 系统', icon: 'factory',   desc: '制造执行 · 工序/质检/设备' },
-  { value: 'wms', label: 'WMS 系统', icon: 'warehouse', desc: '仓储管理 · 出入库/盘点' },
-  { value: 'crm', label: 'CRM 系统', icon: 'users',     desc: '客户关系 · 客户/商机/合同' }
-];
-
 // ---- 导出中心场景模板 ----
 SMART_SCENES.export_center = [
   { key: 'calc_history',  label: '计算历史导出', icon: 'file-text',   desc: '近 30 天计算记录 · Excel', params: { export_type: 'calc_history',  format: 'xlsx', date_range: 30 } },
@@ -725,8 +717,7 @@ const SMART_SETUP_WIZARD = [
   { step: 1, label: '基本配置',     icon: 'settings-2',  desc: '工作目录/语言/主题' },
   { step: 2, label: '数据库配置',   icon: 'database',    desc: '数据库位置/备份策略' },
   { step: 3, label: 'AI 配置',      icon: 'sparkles',    desc: 'LLM 提供商/API Key' },
-  { step: 4, label: '集成配置',     icon: 'plug',        desc: 'ERP/MES/CAD 集成' },
-  { step: 5, label: '完成',         icon: 'check-circle', desc: '保存并开始使用' }
+  { step: 4, label: '完成',         icon: 'check-circle', desc: '保存并开始使用' }
 ];
 
 // ---- AI 设置模型推荐 ----
@@ -754,7 +745,6 @@ window.SMART_TERMINAL_TYPES = SMART_TERMINAL_TYPES;
 window.SMART_PROCESS_ROUTES = SMART_PROCESS_ROUTES;
 window.SMART_QUOTE_COMPLEXITY = SMART_QUOTE_COMPLEXITY;
 window.SMART_PROJECT_STATUS = SMART_PROJECT_STATUS;
-window.SMART_INTEGRATION_TYPES = SMART_INTEGRATION_TYPES;
 window.SMART_NOTIFICATION_LEVELS = SMART_NOTIFICATION_LEVELS;
 window.SMART_ROLE_TEMPLATES = SMART_ROLE_TEMPLATES;
 window.SMART_3D_VIEWS = SMART_3D_VIEWS;

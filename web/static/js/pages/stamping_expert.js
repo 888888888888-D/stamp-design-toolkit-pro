@@ -79,7 +79,7 @@ function stampingExpertPage() {
     filteredDefects: [],      // 当前过滤后的缺陷列表
     selectedDefect: null,     // 当前选中的缺陷详情（来自 /api/smart/mold-defect-detail）
     activeCategory: '',       // 当前选中的分类（空表示全部）
-    repairTreeCollapsed: false,  // 决策树卡片折叠状态
+    repairTreeCollapsed: true,   // 决策树卡片折叠状态（默认收起，聚焦主分析流程）
     _defectDetailCache: {},   // 缺陷详情缓存 {name: detail}
 
     /** 按关键字过滤材料列表（响应式计算 getter，Alpine 3.x 会按 key diff，不会触发 anchor 丢失） */
@@ -420,7 +420,7 @@ function stampingExpertPage() {
       if (res.advice) return res.advice;
       if (res.recommendation) return res.recommendation;
       if (res.content) return res.content;
-      return JSON.stringify(res, null, 2);
+      return App.formatDisplayValue(res);
     },
 
     renderSuggestion() {
@@ -442,7 +442,7 @@ function stampingExpertPage() {
     },
 
     applySuggestion(s) {
-      const text = typeof s === 'string' ? s : JSON.stringify(s);
+      const text = typeof s === 'string' ? s : App.formatDisplayValue(s);
       this.aiSuggestion = text;
       Toast.success('已采用该方案');
     },
@@ -452,14 +452,20 @@ function stampingExpertPage() {
         bend_unfold: '展开长度', unfolded_length: '展开长度', die_life: '模具寿命',
         utilization: '材料利用率', springback: '回弹量', thickness: '料厚',
         perimeter: '周长', weight: '重量', area: '面积', cost: '成本',
+        draw_ratio: '拉伸比', k_factor: '系数 K',
         main_result: '主结果', auxiliary: '辅助结果' };
       const k = String(key);
-      return map[k] || k.replace(/_/g, ' ');
+      return map[k] || (window.PARAM_LABELS && PARAM_LABELS[k]) || k;
     },
     formatResult(value) {
       if (typeof value === 'number') return App.formatNumber(value, 4);
       if (Array.isArray(value)) return value.length + ' 项';
-      if (typeof value === 'object' && value !== null) return JSON.stringify(value);
+      if (typeof value === 'object' && value !== null) {
+        // 对象值展开为「键: 值」列表，避免显示原始 JSON
+        return Object.entries(value).map(([k, v]) =>
+          `${k}: ${typeof v === 'number' ? App.formatNumber(v, 4) : String(v ?? '')}`
+        ).join('，');
+      }
       return String(value ?? '');
     },
 
@@ -469,11 +475,9 @@ function stampingExpertPage() {
 
     /** 刷新最近使用列表（从本地 SmartHistory 读取，按 calcType 分桶） */
     _refreshRecent() {
-      if (window.SmartHistory) {
-        this.recentList = SmartHistory.recent('stamping_expert', this.calcType, 5);
-      } else {
-        this.recentList = [];
-      }
+      if (window.SmartHistory) SmartHistory.refreshInto(this, 'stamping_expert', this.calcType, 5);
+      else this.recentList = [];
+      this.$nextTick(() => lucide.createIcons());
     },
 
     /** 点击最近使用芯片：回填历史参数 */
