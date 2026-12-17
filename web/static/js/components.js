@@ -17,6 +17,7 @@ const PAGE_ICONS = {
   furniture_terminal_handbook: 'book-open',
   die_life: 'activity',
   stamping_3d_center: 'box',
+  die_3d_center: 'box',
   mold_3d: 'box',
   mold_3d_visualization: 'cube',
   quotation: 'receipt',
@@ -39,6 +40,7 @@ const PAGE_ICONS = {
 const GROUP_ICONS = {
   '设计核心': 'pen-tool',
   '高级设计': 'award',
+  '0.3散粒插片项目': 'factory',
   '业务管理': 'briefcase',
   'AI 助手': 'sparkles',
   '系统管理': 'settings'
@@ -423,7 +425,7 @@ function appShell() {
           <div class="empty-state">
             <i data-lucide="file-question" class="empty-state-icon"></i>
             <div class="empty-state-title">页面加载失败</div>
-            <div class="empty-state-desc">${err.message}</div>
+            <div class="empty-state-desc">${App.escapeHtml(err.message)}</div>
           </div>`;
         lucide.createIcons();
       }

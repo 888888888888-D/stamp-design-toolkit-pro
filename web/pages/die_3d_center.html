@@ -1,0 +1,98 @@
+<section class="page-container die3d-center" x-data="die3dCenterPage()" x-cloak>
+  <div class="page-header">
+    <div class="page-header-title">
+      <i data-lucide="box"></i>
+      <div>
+        <h1>3D 仿真中心</h1>
+        <div class="page-header-subtitle">
+          0.3散粒插片 · 5 类 3D 视图统一查看
+          <span class="die3d-shortcut-hint">快捷键：1–5 切换 · R 刷新 · F 全屏</span>
+        </div>
+      </div>
+    </div>
+    <div class="page-header-actions">
+      <button type="button" class="btn btn-secondary btn-sm" @click="reloadActive()" title="重新加载当前视图（R）">
+        <i data-lucide="refresh-cw"></i>刷新视图
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" @click="toggleFullscreen()"
+              :title="isFullscreen ? '退出全屏（F）' : '全屏显示（F）'">
+        <i data-lucide="maximize"></i><span x-text="isFullscreen ? '退出全屏' : '全屏显示'"></span>
+      </button>
+      <a class="btn btn-primary btn-sm" :href="activeTab().url" target="_blank" rel="noopener" title="在新窗口打开当前视图">
+        <i data-lucide="external-link"></i>新窗口打开
+      </a>
+    </div>
+  </div>
+
+  <!-- 3D 视图标签栏 -->
+  <div class="die3d-tabs" role="tablist" aria-label="3D 视图切换">
+    <template x-for="(tab, index) in tabs" :key="tab.key">
+      <button type="button" class="die3d-tab" :class="{ active: activeKey === tab.key }"
+              @click="activate(tab.key)" @keydown="onTabKeydown($event, index)"
+              role="tab" :aria-selected="activeKey === tab.key"
+              :tabindex="activeKey === tab.key ? 0 : -1"
+              :title="tab.desc + '（快捷键 ' + (index + 1) + '）'">
+        <i :data-lucide="tab.icon" class="die3d-tab-icon"></i>
+        <span class="die3d-tab-label" x-text="tab.label"></span>
+        <span class="die3d-tab-shortcut" x-text="index + 1" aria-hidden="true"></span>
+        <a class="die3d-tab-ext" :href="tab.url" target="_blank" rel="noopener" title="新窗口打开" @click.stop>
+          <i data-lucide="external-link"></i>
+        </a>
+      </button>
+    </template>
+  </div>
+
+  <!-- 3D 视图舞台（懒加载，仅激活视图渲染，切换后非激活视图自动暂停） -->
+  <div class="die3d-stage" x-ref="stage" :class="{ 'is-fullscreen': isFullscreen }">
+    <template x-for="tab in tabs" :key="tab.key">
+      <div class="die3d-frame" x-show="activeKey === tab.key" role="tabpanel" :aria-label="tab.label">
+        <iframe :src="frameSrc(tab.key)" :data-view="tab.key" frameborder="0" allowfullscreen
+                @load="onFrameLoad(tab.key)"></iframe>
+        <div class="die3d-loading" x-show="loading[tab.key]" x-transition.opacity.duration.200ms>
+          <span class="die3d-spinner" aria-hidden="true"></span>
+          <span>正在加载「<span x-text="tab.label"></span>」…</span>
+        </div>
+      </div>
+    </template>
+  </div>
+
+  <style>
+    .die3d-center{height:calc(100vh - var(--h-topbar) - var(--h-statusbar) - 52px);gap:var(--sp-12)}
+    .die3d-shortcut-hint{margin-left:8px;padding:1px 7px;border:1px solid var(--border-light,#2c333e);border-radius:999px;
+      font-size:10px;color:var(--text-tertiary,#6b7c8d);white-space:nowrap}
+    .die3d-tabs{display:flex;gap:8px;flex-wrap:wrap;flex:none}
+    .die3d-tab{display:flex;align-items:center;gap:6px;padding:7px 10px 7px 12px;font-size:12px;
+      color:var(--text-secondary,#8b95a3);background:var(--bg-card,rgba(23,27,33,.9));
+      border:1px solid var(--border-light,#2c333e);border-radius:8px;cursor:pointer;font-family:inherit;
+      transition:border-color .15s,background .15s,color .15s;white-space:nowrap;position:relative;outline:none}
+    .die3d-tab:hover{border-color:var(--accent,#4aa8ff);color:#fff}
+    .die3d-tab:focus-visible{border-color:var(--accent,#4aa8ff);box-shadow:0 0 0 2px rgba(74,168,255,.28)}
+    .die3d-tab.active{background:rgba(74,168,255,.14);border-color:var(--accent,#4aa8ff);color:#bfe0ff}
+    .die3d-tab.active::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;
+      background:linear-gradient(90deg,var(--accent,#4aa8ff),var(--accent2,#35d0a8))}
+    .die3d-tab-icon{width:14px;height:14px;flex:none}
+    .die3d-tab-shortcut{display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;
+      padding:0 3px;border:1px solid var(--border-light,#2c333e);border-radius:3px;font-size:10px;line-height:1;
+      color:var(--text-tertiary,#6b7c8d);background:rgba(255,255,255,.03)}
+    .die3d-tab.active .die3d-tab-shortcut{color:#bfe0ff;border-color:rgba(74,168,255,.45)}
+    .die3d-tab-ext{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:4px;
+      color:var(--text-tertiary,#6b7c8d);text-decoration:none;transition:color .15s,background .15s;flex:none}
+    .die3d-tab-ext:hover{color:#fff;background:rgba(74,168,255,.25)}
+    .die3d-tab-ext svg{width:12px;height:12px}
+    .die3d-stage{flex:1;min-height:0;position:relative;background:#0f1216;border:1px solid var(--border-light,#2c333e);
+      border-radius:10px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+    .die3d-stage.is-fullscreen,.die3d-stage:fullscreen{width:100vw;height:100vh;border:none;border-radius:0;background:#0f1216}
+    .die3d-frame{position:absolute;inset:0}
+    .die3d-frame iframe{width:100%;height:100%;border:0;display:block;background:#0f1216}
+    .die3d-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;
+      background:rgba(15,18,22,.92);color:var(--text-secondary,#8b95a3);font-size:13px;z-index:2;pointer-events:none}
+    .die3d-spinner{width:18px;height:18px;border:2px solid rgba(74,168,255,.25);border-top-color:var(--accent,#4aa8ff);
+      border-radius:50%;animation:die3d-spin .8s linear infinite}
+    @keyframes die3d-spin{to{transform:rotate(360deg)}}
+    @media (max-width:768px){
+      .die3d-shortcut-hint{display:none}
+      .die3d-tab{padding:6px 9px}
+      .die3d-tab-shortcut{display:none}
+    }
+  </style>
+</section>

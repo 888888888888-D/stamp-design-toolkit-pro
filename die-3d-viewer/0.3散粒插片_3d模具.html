@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>0.3散粒插片 · 级进模3D仿真（基于真实图纸）</title>
+<style>
+:root{--bg:#0f1216;--panel:#171b21;--panel2:#1f242c;--line:#2c333e;--text:#dfe5ec;--dim:#8b95a3;--accent:#4aa8ff;--accent2:#35d0a8;--warn:#e8b04a;}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+#viewport{position:fixed;inset:0;display:block;cursor:grab}
+#viewport:active{cursor:grabbing}
+#titlebar{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(23,27,33,.92);border:1px solid var(--line);border-radius:10px;padding:8px 20px;z-index:20;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
+#titlebar h1{font-size:14px;font-weight:600;letter-spacing:1px}
+#titlebar p{font-size:11px;color:var(--dim);margin-top:2px}
+#leftPanel{position:fixed;left:12px;top:12px;bottom:12px;width:300px;z-index:15;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-right:3px}
+.card{background:rgba(23,27,33,.93);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(6px)}
+.card h2{font-size:11px;font-weight:600;color:var(--dim);letter-spacing:2px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.card h2::before{content:"";width:3px;height:11px;background:var(--accent);border-radius:2px}
+.compItem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:12px;transition:background .15s}
+.compItem:hover{background:rgba(74,168,255,.1)}
+.compItem.active{background:rgba(74,168,255,.2);border:1px solid var(--accent)}
+.compSwatch{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(255,255,255,.2)}
+.compName{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.btn{flex:1;min-width:56px;padding:6px 8px;font-size:12px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:#fff}
+.btn.active{background:rgba(74,168,255,.18);border-color:var(--accent);color:#bfe0ff}
+.btn.primary{background:rgba(53,208,168,.16);border-color:var(--accent2);color:#bff3e2}
+.btn.warn.active{background:rgba(232,176,74,.18);border-color:var(--warn);color:#ffe2ae}
+.seg{display:flex;gap:6px;align-items:center;margin-top:6px}
+.seg label{font-size:11px;color:var(--dim);flex:none;min-width:42px}
+.seg input[type=range]{flex:1;accent-color:var(--accent);height:4px}
+.seg .val{font-size:11px;color:var(--accent);min-width:36px;text-align:right;font-variant-numeric:tabular-nums}
+#rightPanel{position:fixed;right:12px;top:12px;bottom:12px;width:280px;z-index:15;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-left:3px}
+.dTitle{font-size:15px;font-weight:600;color:#fff;margin-bottom:2px}
+.dType{font-size:11px;color:var(--accent2);margin-bottom:10px}
+.dRow{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.05)}
+.dRow span:first-child{color:var(--dim)}
+.dRow span:last-child{color:var(--text);font-weight:500;text-align:right}
+.dFunc{margin-top:10px;padding:8px 10px;background:rgba(74,168,255,.08);border-left:3px solid var(--accent);border-radius:4px;font-size:12px;line-height:1.7;color:#cfe0f5}
+.dEmpty{text-align:center;color:var(--dim);font-size:12px;padding:20px 10px}
+.hudRow{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;color:var(--dim)}
+.hudRow b{color:var(--text);font-size:13px;font-variant-numeric:tabular-nums}
+.leds{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.led{width:8px;height:8px;border-radius:50%;background:#3a4350}
+.led.on{background:var(--accent2);box-shadow:0 0 5px rgba(53,208,168,.7)}
+#bottomBar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(23,27,33,.94);border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:18;display:flex;gap:8px;align-items:center;backdrop-filter:blur(6px)}
+#hoverTip{position:fixed;pointer-events:none;background:rgba(15,18,22,.95);border:1px solid var(--accent);border-radius:6px;padding:6px 10px;font-size:12px;color:#fff;z-index:30;display:none;max-width:220px}
+#hoverTip b{color:var(--accent2)}
+.stationTag{position:absolute;font-size:10px;color:#fff;background:rgba(0,0,0,.6);padding:2px 6px;border-radius:3px;pointer-events:none;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+<div id="titlebar">
+  <h1>0.3散粒插片 · 高速级进模3D仿真</h1>
+  <p>基于真实DXF图纸 · 零件15.8×46.0mm · 料厚0.3mm · 左键旋转/滚轮缩放/右键平移</p>
+</div>
+
+<div id="leftPanel">
+  <div class="card">
+    <h2>模具配件清单</h2>
+    <div id="compTree"></div>
+  </div>
+  <div class="card">
+    <h2>视图与剖面</h2>
+    <div class="btnrow">
+      <button class="btn viewBtn" data-view="iso">等轴测</button>
+      <button class="btn viewBtn" data-view="top">俯视</button>
+      <button class="btn viewBtn" data-view="front">正视</button>
+      <button class="btn viewBtn" data-view="side">侧视</button>
+    </div>
+    <div class="btnrow" style="margin-top:6px">
+      <button class="btn" id="btnSX">剖面X</button>
+      <button class="btn" id="btnSY">剖面Y</button>
+      <button class="btn" id="btnSOff">关</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>显示控制</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnShowAll">全部显示</button>
+      <button class="btn" id="btnHideUpper">隐藏上模</button>
+      <button class="btn" id="btnHideLower">隐藏下模</button>
+      <button class="btn" id="btnOnlyPunch">仅看冲头</button>
+    </div>
+  </div>
+</div>
+
+<div id="rightPanel">
+  <div class="card" id="detailPanel">
+    <h2>配件详情</h2>
+    <div class="dEmpty" id="detailEmpty">点击配件查看详细参数与功能</div>
+    <div id="detailContent" style="display:none">
+      <div class="dTitle" id="dName"></div>
+      <div class="dType" id="dType"></div>
+      <div id="dRows"></div>
+      <div class="dFunc" id="dFunc"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>实时数据</h2>
+    <div class="hudRow"><span>零件尺寸</span><b>15.8×46.0mm</b></div>
+    <div class="hudRow"><span>料厚</span><b>0.3mm</b></div>
+    <div class="hudRow"><span>模具尺寸</span><b>210×250mm</b></div>
+    <div class="hudRow"><span>冲压速度</span><b id="hudSpm">1200 次/分</b></div>
+    <div class="hudRow"><span>冲压力</span><b id="hudForce">265 kN</b></div>
+    <div class="hudRow"><span>模具温度</span><b id="hudTemp">25 ℃</b></div>
+    <div class="hudRow"><span>累计冲压</span><b id="hudCycles">0</b></div>
+    <div class="leds" id="leds"></div>
+  </div>
+  <div class="card">
+    <h2>仿真控制</h2>
+    <div class="btnrow">
+      <button class="btn primary active" id="btnRun">暂停</button>
+      <button class="btn" id="btnStep">单步</button>
+      <button class="btn warn" id="btnExplode">拆解</button>
+    </div>
+    <div class="seg" style="margin-top:6px">
+      <label>速度</label>
+      <input type="range" id="spmSlider" min="10" max="1200" value="1200">
+      <span class="val" id="spmVal">1200</span>
+    </div>
+    <div style="font-size:11px;color:var(--dim);margin-top:8px;line-height:1.6">
+      6工位：冲导正孔→冲工艺孔→切边→弯曲→冲孔→落料
+    </div>
+  </div>
+</div>
+
+<div id="bottomBar">
+  <button class="btn" id="btnReset">重置视图</button>
+</div>
+<div id="hoverTip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+
+/* ===== 真实图纸数据 ===== */
+var PART_PTS = [[5.679,-23],[-6.907,-23],[-6.973,-22.998],[-7.038,-22.991],[-7.102,-22.981],[-7.166,-22.966],[-7.229,-22.947],[-7.29,-22.924],[-7.349,-22.897],[-7.407,-22.866],[-7.463,-22.831],[-7.516,-22.793],[-7.566,-22.752],[-7.614,-22.707],[-7.659,-22.659],[-7.7,-22.609],[-7.739,-22.556],[-7.773,-22.5],[-7.804,-22.442],[-7.831,-22.383],[-7.854,-22.321],[-7.873,-22.259],[-7.888,-22.195],[-7.899,-22.131],[-7.905,-22.065],[-7.907,-22],[-7.907,22],[-7.905,22.065],[-7.899,22.131],[-7.888,22.195],[-7.873,22.259],[-7.854,22.321],[-7.831,22.383],[-7.804,22.442],[-7.773,22.5],[-7.739,22.556],[-7.7,22.609],[-7.659,22.659],[-7.614,22.707],[-7.566,22.752],[-7.516,22.793],[-7.463,22.831],[-7.407,22.866],[-7.349,22.897],[-7.29,22.924],[-7.229,22.947],[-7.166,22.966],[-7.102,22.981],[-7.038,22.991],[-6.973,22.998],[-6.907,23],[6.593,23],[6.658,22.998],[6.723,22.991],[6.788,22.981],[6.852,22.966],[6.914,22.947],[6.976,22.924],[7.035,22.897],[7.093,22.866],[7.148,22.831],[7.202,22.793],[7.252,22.752],[7.3,22.707],[7.345,22.659],[7.386,22.609],[7.424,22.556],[7.459,22.5],[7.49,22.442],[7.517,22.383],[7.54,22.321],[7.559,22.259],[7.574,22.195],[7.584,22.131],[7.591,22.065],[7.593,22],[7.593,17.149],[7.83,16.927],[7.759,16.863],[7.692,16.793],[7.632,16.718],[7.577,16.639],[7.529,16.555],[7.488,16.468],[7.454,16.378],[7.427,16.286],[7.408,16.192],[7.397,16.096],[7.393,16],[7.397,15.904],[7.408,15.808],[7.427,15.714],[7.454,15.622],[7.488,15.532],[7.529,15.445],[7.577,15.361],[7.632,15.282],[7.692,15.207],[7.759,15.137],[7.83,15.073],[7.907,15.015],[7.593,-14.851],[7.83,-15.073],[7.759,-15.137],[7.692,-15.207],[7.632,-15.282],[7.577,-15.361],[7.529,-15.445],[7.488,-15.532],[7.454,-15.622],[7.427,-15.714],[7.408,-15.808],[7.397,-15.904],[7.393,-16],[7.397,-16.096],[7.408,-16.192],[7.427,-16.286],[7.454,-16.378],[7.488,-16.468],[7.529,-16.555],[7.577,-16.639],[7.632,-16.718],[7.692,-16.793],[7.759,-16.863],[7.83,-16.927],[7.907,-16.985],[7.593,-21.086],[7.567,-20.859],[7.49,-20.643],[7.366,-20.451],[7.202,-20.292],[7.006,-20.175],[6.788,-20.105],[6.56,-20.086],[6.334,-20.12],[6.121,-20.204],[5.934,-20.334],[5.78,-20.503],[5.669,-20.703],[5.606,-20.923],[5.595,-21.151],[5.636,-21.376],[5.727,-21.586],[5.863,-21.769],[6.037,-21.917],[6.241,-22.022],[6.462,-22.077],[6.691,-22.081],[6.914,-22.033],[7.121,-21.935],[7.3,-21.793],[6.386,-22.707],[6.362,-22.73],[6.338,-22.752],[6.313,-22.773],[6.287,-22.793],[6.261,-22.813],[6.234,-22.831],[6.207,-22.849],[6.179,-22.866],[6.15,-22.882],[6.121,-22.897],[6.091,-22.911],[6.061,-22.924],[6.031,-22.936],[6,-22.947],[5.969,-22.957],[5.937,-22.966],[5.906,-22.974],[5.874,-22.981],[5.842,-22.987],[5.809,-22.991],[5.777,-22.995],[5.744,-22.998],[5.711,-22.999]];
+var PART_W = 15.81;
+var PART_H = 46;
+
+/* ===== 配件库（基于真实图纸尺寸） ===== */
+var COMPS = [
+  {id:"upper_base",name:"上模座",type:"模座",shape:"box",dims:{w:210,d:250,h:35},material:"HT250",hardness:"",color:0x3a7bd5,qty:1,group:"upper",
+   func:"模具基础承载件，连接冲床滑块，承受并传递冲压载荷。210×250mm，铸铁HT250。"},
+  {id:"upper_pad",name:"上垫板",type:"垫板",shape:"box",dims:{w:200,d:130,h:10},material:"45钢",hardness:"HRC40-45",color:0x5a9cf5,qty:1,group:"upper",
+   func:"垫在上模座与凸模固定板之间，承受凸模反作用力，防止压陷模座。"},
+  {id:"punch_plate",name:"凸模固定板",type:"固定板",shape:"box",dims:{w:200,d:130,h:22},material:"45钢",hardness:"HRC38-42",color:0x4a8ce5,qty:1,group:"upper",
+   func:"固定各凸模位置，保证凸模间相对位置精度。型孔位置精度±0.005mm。"},
+  {id:"stripper",name:"卸料板",type:"卸料板",shape:"box",dims:{w:200,d:130,h:18},material:"Cr12MoV",hardness:"HRC56-60",color:0x6aacff,qty:1,group:"upper",
+   func:"回程时卸下箍在凸模上的条料，冲压时压平条料。与凸模间隙0.005-0.01mm。"},
+  {id:"punch",name:"成形冲头",type:"凸模",shape:"custom",dims:{w:PART_W,d:PART_H,h:50},material:"SKH51",hardness:"HRC60-63",color:0xff6b6b,qty:1,group:"upper",
+   func:"按零件真实形状(15.8×46.0mm)对0.3mm料带进行冲切成形。高速钢SKH51，表面TiN涂层。"},
+  {id:"pilot_punch",name:"导正孔冲头",type:"凸模",shape:"cylinder",dims:{d:3,h:45},material:"SKH51",hardness:"HRC60-63",color:0x55efc4,qty:2,group:"upper",
+   func:"冲出Ø3mm导正孔，供后续工位导正销精确定位。"},
+  {id:"hole_punch",name:"小孔冲头",type:"凸模",shape:"cylinder",dims:{d:1.5,h:45},material:"SKH51",hardness:"HRC60-63",color:0xffa94d,qty:2,group:"upper",
+   func:"在零件上冲出Ø1.5mm小孔。"},
+  {id:"die_plate",name:"凹模",type:"凹模",shape:"box",dims:{w:200,d:130,h:30},material:"SKD11",hardness:"HRC58-62",color:0x845ef7,qty:1,group:"lower",
+   func:"与凸模配合完成冲切。型孔形状与凸模对应，间隙均匀。SKD11合金工具钢。"},
+  {id:"die_pad",name:"凹模垫板",type:"垫板",shape:"box",dims:{w:200,d:130,h:10},material:"45钢",hardness:"HRC40-45",color:0x7a6af7,qty:1,group:"lower",
+   func:"垫在凹模下方，承受凹模传递的压力，防止压陷下模座。"},
+  {id:"lower_base",name:"下模座",type:"模座",shape:"box",dims:{w:210,d:250,h:40},material:"HT250",hardness:"",color:0x2a6bc5,qty:1,group:"lower",
+   func:"模具基础承载件，固定在冲床工作台上，承受全部冲压载荷。210×250mm。"},
+  {id:"guide_pillar",name:"导柱",type:"导向件",shape:"cylinder",dims:{d:25,h:150},material:"GCr15",hardness:"HRC58-62",color:0x95a5a6,qty:4,group:"guide",
+   func:"与导套配合保证上下模精确导向。Ø25×150mm，GCr15轴承钢，表面Ra≤0.1。"},
+  {id:"guide_bush",name:"导套",type:"导向件",shape:"tube",dims:{d:38,id:25,h:80},material:"GCr15",hardness:"HRC58-62",color:0xbdc3c7,qty:4,group:"guide",
+   func:"固定在上模座中，与导柱精密配合。可选用滚珠导套实现高速无间隙导向。"},
+  {id:"spring",name:"矩形弹簧",type:"弹性元件",shape:"cylinder",dims:{d:22,h:80},material:"60Si2Mn",hardness:"HRC45-50",color:0xf39c12,qty:6,group:"elastic",
+   func:"提供卸料力。Ø22×80mm，60Si2Mn弹簧钢，中载蓝色。"},
+  {id:"dowel_pin",name:"圆柱销",type:"定位件",shape:"cylinder",dims:{d:8,h:40},material:"45钢",hardness:"HRC50-55",color:0x74b9ff,qty:4,group:"fastener",
+   func:"板件间精确定位，Ø8×40mm，H7/m6配合。"},
+  {id:"socket_screw",name:"内六角螺钉",type:"紧固件",shape:"cylinder",dims:{d:8,h:45},material:"12.9级",hardness:"",color:0x7f8c8d,qty:8,group:"fastener",
+   func:"紧固连接各板件，M8×45mm，12.9级高强度。"},
+  {id:"strip",name:"料带",type:"坯料",shape:"box",dims:{w:100,d:0.3,h:200},material:"SPCC",hardness:"",color:0xb6bcc2,qty:1,group:"lower",
+   func:"0.3mm厚冷轧钢带，宽度100mm，经6工位逐步成形为散粒插片端子。"}
+];
+
+/* ===== 全局状态 ===== */
+var S = {running:true,spm:1200,singleMode:false,exploded:false,sxOn:false,syOn:false,t:0,bottomFired:false,cycles:0,temp:25,force:265,selected:null};
+
+/* ===== 渲染器/场景/相机 ===== */
+var renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+document.getElementById('viewport').appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd8dce1);
+var camera = new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.1,2000);
+camera.position.set(300,250,350);
+var controls = new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(0,90,0);
+controls.enableDamping = true; controls.dampingFactor = 0.09;
+controls.minDistance = 80; controls.maxDistance = 1200;
+var camAnim = {pos:new THREE.Vector3(300,250,350),tgt:new THREE.Vector3(0,90,0),active:false};
+
+/* ===== 材质 ===== */
+var matReg = [];
+function mkMat(c,metal,rough,extra){var m=new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:metal,roughness:rough},extra||{}));matReg.push(m);return m;}
+var M = {
+  strip:mkMat(0xb6bcc2,0.9,0.28),
+  dark:mkMat(0x1d2126,0.4,0.7),
+  press:mkMat(0x7c828a,0.5,0.35,{transparent:true,opacity:0.12,depthWrite:false}),
+  floor:mkMat(0xb9bec5,0.1,0.92),
+  punch:mkMat(0xff6b6b,0.8,0.25),
+  dieHole:mkMat(0x1a1a1a,0.3,0.8)
+};
+
+/* ===== 灯光 ===== */
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0a8,0.9));
+var dl = new THREE.DirectionalLight(0xffffff,1.1);
+dl.position.set(300,400,250); dl.castShadow = true;
+dl.shadow.mapSize.set(2048,2048);
+dl.shadow.camera.left=-300;dl.shadow.camera.right=300;dl.shadow.camera.top=300;dl.shadow.camera.bottom=-300;
+scene.add(dl);
+scene.add(new THREE.DirectionalLight(0xdfe6ee,0.35).position.set(-250,100,-200));
+
+/* ===== 地面 ===== */
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(1500,1500),M.floor);
+ground.rotation.x=-Math.PI/2; ground.position.y=-5; ground.receiveShadow=true; scene.add(ground);
+var grid = new THREE.GridHelper(600,30,0x98a0aa,0xb6bdc6); grid.position.y=-4; scene.add(grid);
+
+/* ===== 剖面 ===== */
+var clipX = new THREE.Plane(new THREE.Vector3(1,0,0),0);
+var clipY = new THREE.Plane(new THREE.Vector3(0,0,1),0);
+function applyClip(){var a=[];if(S.sxOn)a.push(clipX);if(S.syOn)a.push(clipY);matReg.forEach(function(m){m.clippingPlanes=a;m.needsUpdate=true;});}
+
+/* ===== 零件形状生成（基于真实轮廓） ===== */
+function makePartShape(scale){
+  scale = scale || 1;
+  var pts = PART_PTS.map(function(p){return new THREE.Vector2(p[0]*scale, p[1]*scale);});
+  return new THREE.Shape(pts);
+}
+
+function makePartPunch(scale, height){
+  var shape = makePartShape(scale);
+  var geo = new THREE.ExtrudeGeometry(shape,{depth:height,bevelEnabled:false,steps:1});
+  geo.rotateX(-Math.PI/2); // XY平面 -> XZ平面
+  geo.translate(0,0,0);
+  var mesh = new THREE.Mesh(geo, M.punch);
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+
+function makeDieWithHole(plateW, plateD, plateH, holeScale, holeX, holeZ){
+  // 用Shape+hole创建带零件形孔的凹模
+  var outerShape = new THREE.Shape();
+  outerShape.moveTo(-plateW/2, -plateD/2);
+  outerShape.lineTo(plateW/2, -plateD/2);
+  outerShape.lineTo(plateW/2, plateD/2);
+  outerShape.lineTo(-plateW/2, plateD/2);
+  outerShape.lineTo(-plateW/2, -plateD/2);
+
+  var holePts = PART_PTS.map(function(p){return new THREE.Vector2(p[0]*holeScale + holeX, p[1]*holeScale + holeZ);});
+  holePts.reverse();
+  outerShape.holes.push(new THREE.Path(holePts));
+
+  var geo = new THREE.ExtrudeGeometry(outerShape,{depth:plateH,bevelEnabled:false,steps:1});
+  geo.rotateX(-Math.PI/2);
+  var mesh = new THREE.Mesh(geo, mkMat(0x845ef7,0.6,0.35));
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  return mesh;
+}
+
+/* ===== 模具组装 ===== */
+var compMeshes = {};
+var groups = {upper:new THREE.Group(),lower:new THREE.Group(),guide:new THREE.Group(),elastic:new THREE.Group(),fastener:new THREE.Group()};
+scene.add(groups.upper,groups.lower,groups.guide,groups.elastic,groups.fastener);
+
+function buildDie(){
+  var y = 0;
+  // 下模座
+  var lb = new THREE.Mesh(new THREE.BoxGeometry(210,40,250), mkMat(0x2a6bc5,0.5,0.5));
+  lb.position.set(0,y+20,0); lb.castShadow=true; lb.receiveShadow=true; lb.userData.compId="lower_base";
+  groups.lower.add(lb); compMeshes.lower_base=lb; y+=40;
+  // 凹模垫板
+  var dp = new THREE.Mesh(new THREE.BoxGeometry(200,10,130), mkMat(0x7a6af7,0.5,0.45));
+  dp.position.set(0,y+5,0); dp.castShadow=true; dp.receiveShadow=true; dp.userData.compId="die_pad";
+  groups.lower.add(dp); compMeshes.die_pad=dp; y+=10;
+  // 凹模（带零件形孔）
+  var die = makeDieWithHole(200,130,30,1.0,0,0);
+  die.position.set(0,y,0); die.userData.compId="die_plate";
+  groups.lower.add(die); compMeshes.die_plate=die; y+=30;
+  // 料带
+  var strip = new THREE.Mesh(new THREE.BoxGeometry(100,0.6,220), M.strip);
+  strip.position.set(0,y+3,0); strip.castShadow=true; strip.userData.compId="strip";
+  groups.lower.add(strip); compMeshes.strip=strip;
+  var stripY = y + 6;
+
+  y = stripY;
+  // 卸料板
+  var st = new THREE.Mesh(new THREE.BoxGeometry(200,18,130), mkMat(0x6aacff,0.5,0.45));
+  st.position.set(0,y+9,0); st.castShadow=true; st.receiveShadow=true; st.userData.compId="stripper";
+  groups.upper.add(st); compMeshes.stripper=st; y+=18;
+  // 凸模固定板
+  var pp = new THREE.Mesh(new THREE.BoxGeometry(200,22,130), mkMat(0x4a8ce5,0.5,0.45));
+  pp.position.set(0,y+11,0); pp.castShadow=true; pp.receiveShadow=true; pp.userData.compId="punch_plate";
+  groups.upper.add(pp); compMeshes.punch_plate=pp;
+  // 成形冲头（真实零件形状）
+  var punch = makePartPunch(1.0,45);
+  punch.position.set(0,y-5,0); punch.userData.compId="punch";
+  groups.upper.add(punch); compMeshes.punch=punch;
+  // 导正孔冲头（2个）
+  for(var i=0;i<2;i++){
+    var pp2 = new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,40,16), mkMat(0x55efc4,0.8,0.25));
+    pp2.position.set(-35+i*70, y-3, -40); pp2.castShadow=true; pp2.userData.compId="pilot_punch";
+    groups.upper.add(pp2); if(!compMeshes.pilot_punch)compMeshes.pilot_punch=[]; compMeshes.pilot_punch.push(pp2);
+  }
+  // 小孔冲头（2个）
+  for(var i=0;i<2;i++){
+    var hp = new THREE.Mesh(new THREE.CylinderGeometry(0.75,0.75,40,12), mkMat(0xffa94d,0.8,0.25));
+    hp.position.set(-15+i*30, y-3, 20); hp.castShadow=true; hp.userData.compId="hole_punch";
+    groups.upper.add(hp); if(!compMeshes.hole_punch)compMeshes.hole_punch=[]; compMeshes.hole_punch.push(hp);
+  }
+  y+=22;
+  // 上垫板
+  var up = new THREE.Mesh(new THREE.BoxGeometry(200,10,130), mkMat(0x5a9cf5,0.5,0.45));
+  up.position.set(0,y+5,0); up.castShadow=true; up.receiveShadow=true; up.userData.compId="upper_pad";
+  groups.upper.add(up); compMeshes.upper_pad=up; y+=10;
+  // 上模座
+  var ub = new THREE.Mesh(new THREE.BoxGeometry(210,35,250), mkMat(0x3a7bd5,0.5,0.5));
+  ub.position.set(0,y+17.5,0); ub.castShadow=true; ub.receiveShadow=true; ub.userData.compId="upper_base";
+  groups.upper.add(ub); compMeshes.upper_base=ub;
+
+  // 导柱（4角）
+  var gpPos = [[-90,-105],[90,-105],[-90,105],[90,105]];
+  for(var i=0;i<4;i++){
+    var gp = new THREE.Mesh(new THREE.CylinderGeometry(12.5,12.5,150,24), mkMat(0x95a5a6,0.9,0.2));
+    gp.position.set(gpPos[i][0],75,gpPos[i][1]); gp.castShadow=true; gp.userData.compId="guide_pillar";
+    groups.guide.add(gp); if(!compMeshes.guide_pillar)compMeshes.guide_pillar=[]; compMeshes.guide_pillar.push(gp);
+    var gb = new THREE.Mesh(new THREE.CylinderGeometry(19,19,80,24), mkMat(0xbdc3c7,0.9,0.2));
+    gb.position.set(gpPos[i][0],170,gpPos[i][1]); gb.castShadow=true; gb.userData.compId="guide_bush";
+    groups.guide.add(gb); if(!compMeshes.guide_bush)compMeshes.guide_bush=[]; compMeshes.guide_bush.push(gb);
+  }
+  // 弹簧（6个）
+  for(var i=0;i<6;i++){
+    var spr = new THREE.Mesh(new THREE.CylinderGeometry(11,11,80,16), mkMat(0xf39c12,0.6,0.4));
+    var sx = -60 + (i%3)*60; var sz = (i<3)?-55:55;
+    spr.position.set(sx,145,sz); spr.castShadow=true; spr.userData.compId="spring";
+    groups.elastic.add(spr); if(!compMeshes.spring)compMeshes.spring=[]; compMeshes.spring.push(spr);
+  }
+  // 螺钉（8个）
+  for(var i=0;i<8;i++){
+    var sk = new THREE.Mesh(new THREE.CylinderGeometry(4,4,45,12), mkMat(0x7f8c8d,0.7,0.35));
+    var sx = -75 + (i%4)*50; var sz = (i<4)?-90:90;
+    sk.position.set(sx,200,sz); sk.castShadow=true; sk.userData.compId="socket_screw";
+    groups.fastener.add(sk); if(!compMeshes.socket_screw)compMeshes.socket_screw=[]; compMeshes.socket_screw.push(sk);
+  }
+  // 销钉（4个）
+  for(var i=0;i<4;i++){
+    var dw = new THREE.Mesh(new THREE.CylinderGeometry(4,4,40,12), mkMat(0x74b9ff,0.7,0.35));
+    dw.position.set(-60+i*40,100,-90); dw.castShadow=true; dw.userData.compId="dowel_pin";
+    groups.fastener.add(dw); if(!compMeshes.dowel_pin)compMeshes.dowel_pin=[]; compMeshes.dowel_pin.push(dw);
+  }
+  // 冲床（半透明）
+  var press = new THREE.Group();
+  var bed = new THREE.Mesh(new THREE.BoxGeometry(350,25,320),M.press); bed.position.y=-12; press.add(bed);
+  var crown = new THREE.Mesh(new THREE.BoxGeometry(350,35,320),M.press); crown.position.y=270; press.add(crown);
+  [[-155,-130],[155,-130],[-155,130],[155,130]].forEach(function(p){
+    var col = new THREE.Mesh(new THREE.BoxGeometry(35,240,35),M.press); col.position.set(p[0],120,p[1]); press.add(col);
+  });
+  var ram = new THREE.Mesh(new THREE.BoxGeometry(180,40,180),M.press); ram.position.y=235; ram.name="pressRam"; press.add(ram);
+  scene.add(press); compMeshes.pressRam=ram;
+}
+buildDie();
+
+/* ===== 配件树UI ===== */
+function buildCompTree(){
+  var tree = document.getElementById("compTree");
+  var groups_map = {upper:"上模部分",lower:"下模部分",guide:"导向部分",elastic:"弹性元件",fastener:"紧固件"};
+  var html = "";
+  Object.keys(groups_map).forEach(function(gk){
+    var comps = COMPS.filter(function(c){return c.group===gk;});
+    html += '<div style="font-size:11px;color:var(--accent2);font-weight:600;padding:4px 0">'+groups_map[gk]+' ('+comps.length+')</div>';
+    comps.forEach(function(c){
+      html += '<div class="compItem" data-id="'+c.id+'">'+
+        '<span class="compSwatch" style="background:#'+c.color.toString(16).padStart(6,'0')+'"></span>'+
+        '<span class="compName">'+c.name+'</span>'+
+        '<span style="font-size:10px;color:var(--dim)">×'+c.qty+'</span></div>';
+    });
+  });
+  tree.innerHTML = html;
+  tree.querySelectorAll(".compItem").forEach(function(el){
+    el.addEventListener("click", function(){ selectComp(el.getAttribute("data-id")); });
+  });
+}
+function selectComp(id){
+  S.selected = id;
+  document.querySelectorAll(".compItem").forEach(function(el){el.classList.toggle("active",el.getAttribute("data-id")===id);});
+  var c = COMPS.find(function(x){return x.id===id;});
+  if(!c) return;
+  document.getElementById("detailEmpty").style.display="none";
+  document.getElementById("detailContent").style.display="block";
+  document.getElementById("dName").textContent=c.name;
+  document.getElementById("dType").textContent=c.type+" · "+c.material+(c.hardness?" · "+c.hardness:"");
+  var d=c.dims;
+  var dimStr = c.shape==="cylinder"?"Ø"+d.d+"×"+d.h+"mm":c.shape==="tube"?"Ø"+d.d+"/Ø"+d.id+"×"+d.h+"mm":d.w+"×"+d.h+"×"+d.d+"mm";
+  var rows = [["规格",dimStr],["材料",c.material],["硬度",c.hardness||"—"],["数量",c.qty+"件"]];
+  document.getElementById("dRows").innerHTML = rows.map(function(r){return '<div class="dRow"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>';}).join("");
+  document.getElementById("dFunc").textContent = c.func;
+  // 高亮
+  Object.keys(compMeshes).forEach(function(k){
+    var m = compMeshes[k];
+    if(Array.isArray(m))m.forEach(function(x){if(x.material&&x.material.emissive)x.material.emissive.setHex(0);});
+    else if(m&&m.material&&m.material.emissive)m.material.emissive.setHex(0);
+  });
+  var t = compMeshes[id];
+  if(Array.isArray(t))t=t[0];
+  if(t&&t.material&&t.material.emissive)t.material.emissive.setHex(0x333300);
+}
+buildCompTree();
+
+// 工位状态灯
+var ledsEl = document.getElementById("leds");
+for(var i=0;i<6;i++){var l=document.createElement("div");l.className="led on";ledsEl.appendChild(l);}
+
+/* ===== 射线拾取 ===== */
+var raycaster = new THREE.Raycaster();
+var pointer = new THREE.Vector2();
+var md = {x:0,y:0,moved:false};
+renderer.domElement.addEventListener("mousedown",function(e){md.x=e.clientX;md.y=e.clientY;md.moved=false;});
+renderer.domElement.addEventListener("mousemove",function(e){
+  if(Math.abs(e.clientX-md.x)>5||Math.abs(e.clientY-md.y)>5)md.moved=true;
+  pointer.x=(e.clientX/window.innerWidth)*2-1; pointer.y=-(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  var all=[];
+  Object.keys(compMeshes).forEach(function(k){var m=compMeshes[k];if(Array.isArray(m))all=all.concat(m);else if(m)all.push(m);});
+  var hits=raycaster.intersectObjects(all,false);
+  var tip=document.getElementById("hoverTip");
+  if(hits.length>0&&hits[0].object.userData.compId){
+    var c=COMPS.find(function(x){return x.id===hits[0].object.userData.compId;});
+    if(c){tip.style.display="block";tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px";tip.innerHTML="<b>"+c.name+"</b><br>"+c.type+" · "+c.material;return;}
+  }
+  tip.style.display="none";
+});
+renderer.domElement.addEventListener("click",function(e){
+  if(md.moved)return;
+  pointer.x=(e.clientX/window.innerWidth)*2-1; pointer.y=-(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  var all=[];
+  Object.keys(compMeshes).forEach(function(k){var m=compMeshes[k];if(Array.isArray(m))all=all.concat(m);else if(m)all.push(m);});
+  var hits=raycaster.intersectObjects(all,false);
+  if(hits.length>0&&hits[0].object.userData.compId)selectComp(hits[0].object.userData.compId);
+});
+
+/* ===== 视图控制 ===== */
+document.querySelectorAll(".viewBtn").forEach(function(b){
+  b.addEventListener("click",function(){
+    var v=b.getAttribute("data-view");
+    if(v==="iso"){camAnim.pos.set(300,250,350);camAnim.tgt.set(0,90,0);}
+    else if(v==="top"){camAnim.pos.set(0,450,1);camAnim.tgt.set(0,90,0);}
+    else if(v==="front"){camAnim.pos.set(0,150,400);camAnim.tgt.set(0,90,0);}
+    else if(v==="side"){camAnim.pos.set(400,150,0);camAnim.tgt.set(0,90,0);}
+    camAnim.active=true;
+  });
+});
+document.getElementById("btnSX").addEventListener("click",function(){S.sxOn=!S.sxOn;this.classList.toggle("active",S.sxOn);applyClip();});
+document.getElementById("btnSY").addEventListener("click",function(){S.syOn=!S.syOn;this.classList.toggle("active",S.syOn);applyClip();});
+document.getElementById("btnSOff").addEventListener("click",function(){S.sxOn=false;S.syOn=false;document.getElementById("btnSX").classList.remove("active");document.getElementById("btnSY").classList.remove("active");applyClip();});
+document.getElementById("btnShowAll").addEventListener("click",function(){Object.values(groups).forEach(function(g){g.visible=true;});});
+document.getElementById("btnHideUpper").addEventListener("click",function(){groups.upper.visible=!groups.upper.visible;this.textContent=groups.upper.visible?"隐藏上模":"显示上模";});
+document.getElementById("btnHideLower").addEventListener("click",function(){groups.lower.visible=!groups.lower.visible;this.textContent=groups.lower.visible?"隐藏下模":"显示下模";});
+document.getElementById("btnOnlyPunch").addEventListener("click",function(){
+  var only=!this.classList.contains("active");this.classList.toggle("active",only);
+  Object.keys(compMeshes).forEach(function(k){
+    if(k==="punch"||k==="pilot_punch"||k==="hole_punch")return;
+    var m=compMeshes[k];if(Array.isArray(m))m.forEach(function(x){x.visible=!only;});else if(m)m.visible=!only;
+  });
+});
+document.getElementById("btnReset").addEventListener("click",function(){camAnim.pos.set(300,250,350);camAnim.tgt.set(0,90,0);camAnim.active=true;S.exploded=false;document.getElementById("btnExplode").classList.remove("active");document.getElementById("btnExplode").textContent="拆解";S.sxOn=false;S.syOn=false;applyClip();});
+
+/* ===== 仿真控制 ===== */
+document.getElementById("btnRun").addEventListener("click",function(){S.running=!S.running;this.textContent=S.running?"暂停":"运行";this.classList.toggle("active",S.running);});
+document.getElementById("btnStep").addEventListener("click",function(){if(S.singleMode)return;S.running=true;S.singleMode=true;S.t=0;document.getElementById("btnRun").textContent="单步中";});
+document.getElementById("btnExplode").addEventListener("click",function(){S.exploded=!S.exploded;this.classList.toggle("active",S.exploded);this.textContent=S.exploded?"合并":"拆解";});
+document.getElementById("spmSlider").addEventListener("input",function(){S.spm=+this.value;document.getElementById("spmVal").textContent=this.value;document.getElementById("hudSpm").textContent=this.value+" 次/分";});
+
+/* ===== 动画循环 ===== */
+var clock = new THREE.Clock();
+var STROKE = 35, HOLD_BOTTOM = 0.42, HOLD_TOP = 0.90;
+
+function update(dt){
+  var T = 60/S.spm;
+  if(S.running){
+    S.t += dt;
+    if(S.t >= T){
+      if(S.singleMode){S.running=false;S.singleMode=false;document.getElementById("btnRun").textContent="运行";document.getElementById("btnRun").classList.remove("active");}
+      S.t -= T;
+    }
+  }
+  var p = S.t/T;
+  var upperY;
+  if(p<HOLD_BOTTOM)upperY=STROKE*(1-Math.sin((p/HOLD_BOTTOM)*Math.PI/2));
+  else if(p<0.5)upperY=0;
+  else if(p<HOLD_TOP)upperY=STROKE*Math.sin(((p-0.5)/(HOLD_TOP-0.5))*Math.PI/2);
+  else upperY=STROKE;
+
+  var off = (S.exploded?120:0)+upperY;
+  groups.upper.position.y = off;
+  if(compMeshes.guide_bush)compMeshes.guide_bush.forEach(function(b){b.position.y=170+off;});
+  if(compMeshes.pressRam)compMeshes.pressRam.position.y=235+off;
+
+  // 料带步进抖动
+  if(compMeshes.strip){
+    var feedPhase = (p>HOLD_TOP)?(p-HOLD_TOP)/(1-HOLD_TOP):0;
+    compMeshes.strip.position.z = -feedPhase*30 + (p>HOLD_TOP?Math.sin(feedPhase*Math.PI*8)*0.3:0);
+  }
+
+  // 数据
+  S.force = 265+13*Math.sin(S.cycles*7.3+performance.now()*0.012)+4*Math.sin(performance.now()*0.05);
+  S.force = Math.min(280,Math.max(250,S.force));
+  S.temp = Math.min(55,25+S.cycles*0.008);
+  document.getElementById("hudForce").textContent=S.force.toFixed(0)+" kN";
+  document.getElementById("hudTemp").textContent=S.temp.toFixed(1)+" ℃";
+  if(p>=HOLD_BOTTOM&&p<HOLD_BOTTOM+0.02&&!S.bottomFired){S.bottomFired=true;S.cycles++;document.getElementById("hudCycles").textContent=S.cycles;}
+  if(p<HOLD_BOTTOM)S.bottomFired=false;
+
+  if(camAnim.active){
+    camera.position.lerp(camAnim.pos,0.08);controls.target.lerp(camAnim.tgt,0.08);
+    if(camera.position.distanceTo(camAnim.pos)<2)camAnim.active=false;
+  }
+  controls.update();
+  renderer.render(scene,camera);
+}
+function loop(){requestAnimationFrame(loop);var dt=Math.min(clock.getDelta(),0.05);update(dt);}
+loop();
+
+window.addEventListener("resize",function(){camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+</script>
+</body>
+</html>

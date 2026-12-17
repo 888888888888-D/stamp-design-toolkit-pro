@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>0.3散粒插片 · 线割加工清单</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","SimSun",sans-serif;background:#f5f5f5;color:#222;padding:20px}
+.page{max-width:1000px;margin:0 auto;background:#fff;padding:30px;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+h1{text-align:center;font-size:22px;margin-bottom:5px;letter-spacing:2px}
+.subtitle{text-align:center;color:#666;font-size:13px;margin-bottom:20px}
+.meta{display:flex;justify-content:space-between;font-size:12px;color:#555;margin-bottom:15px;padding:8px 12px;background:#f8f8f8;border-radius:4px}
+.meta span{font-weight:600}
+h2{font-size:16px;margin:20px 0 10px;padding:8px 12px;background:#2c3e50;color:#fff;border-radius:4px}
+h2 .plate-info{font-size:12px;font-weight:normal;margin-left:10px;color:#bdc3c7}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px}
+th{background:#34495e;color:#fff;padding:8px 6px;text-align:center;border:1px solid #2c3e50;font-weight:600}
+td{padding:7px 6px;text-align:center;border:1px solid #ddd}
+tr:nth-child(even){background:#f9f9f9}
+tr:hover{background:#e8f4f8}
+.feature-name{text-align:left;font-weight:600}
+.cut-method{font-weight:700;color:#c0392b}
+.allowance{color:#2980b9;font-weight:600}
+.note{font-size:11px;color:#666;text-align:left;padding:6px 10px;background:#fff9e6;border-left:3px solid #f39c12;margin-bottom:15px}
+.summary{background:#ecf0f1;padding:15px;border-radius:6px;margin-top:20px}
+.summary h3{font-size:14px;margin-bottom:10px;color:#2c3e50}
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.summary-item{background:#fff;padding:10px;border-radius:4px;text-align:center;border:1px solid #ddd}
+.summary-item .num{font-size:24px;font-weight:700;color:#2c3e50}
+.summary-item .label{font-size:11px;color:#7f8c8d;margin-top:3px}
+.cut-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.cut-tag{background:#fff;padding:5px 10px;border-radius:15px;font-size:11px;border:1px solid #ddd}
+.cut-tag b{color:#c0392b}
+.footer{text-align:center;margin-top:25px;font-size:11px;color:#999;padding-top:15px;border-top:1px solid #eee}
+@media print{body{background:#fff;padding:0}.page{box-shadow:none;padding:15px}h2{page-break-after:avoid}table{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>0.3散粒插片 · 线割加工清单</h1>
+  <div class="subtitle">按图纸1:1提取 · 共9块板 + 5种镶件 · 8块板需线割 · 67个线割孔</div>
+  <div class="meta">
+    <span>模具名称：0.3散粒插片级进模</span>
+    <span>料厚：0.3mm</span>
+    <span>模板尺寸：280×130mm</span>
+    <span>日期：2026-09-06</span>
+  </div>
+
+  <!-- 上模座 -->
+  <h2>1. 上模座 <span class="plate-info">T=30mm · 45#钢 · 2个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">销钉孔 (D)</td><td>Ø8mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.01mm</td><td>—</td></tr>
+    <tr><td>2</td><td class="feature-name">导套孔 (F)</td><td>Ø44mm</td><td>2个</td><td>Ø3.0钻通</td><td class="cut-method">割一刀</td><td class="allowance">+0.2mm</td><td>—</td></tr>
+  </table>
+  <div class="note">图纸要求：销钉孔"割一修二，单边+0.01，穿线孔钻3.0"；导套孔"Ø3钻通，Ø44线割单边+0.2割一刀"</div>
+
+  <!-- 上垫板 -->
+  <h2>2. 上垫板 <span class="plate-info">T=15mm · SKD11 · HRC58-60° · 1个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">销钉孔 (C)</td><td>Ø8mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.005mm</td><td>—</td></tr>
+  </table>
+  <div class="note">图纸要求："Ø3钻通，Ø8单边+0.005割一修二"。等高套孔Ø28为钻孔，不需线割。</div>
+
+  <!-- 上模板 -->
+  <h2>3. 上模板(凸模固定板) <span class="plate-info">T=18mm · SLD · HRC58-60° · 2个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">销钉孔 (F)</td><td>Ø8mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.005mm</td><td>—</td></tr>
+    <tr><td>2</td><td class="feature-name">导套孔 (H)</td><td>Ø16mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修一</td><td class="allowance">0(紧配)</td><td>正面Ø20铣深5.5mm</td></tr>
+  </table>
+  <div class="note">图纸要求：销钉孔"Ø3钻通，Ø8单边+0.005割一修二"；导套孔"Ø3钻通，Ø16割一修一紧配，正面Ø20铣深5.5mm"。等高套孔Ø16为钻孔。</div>
+
+  <!-- 脱垫板 -->
+  <h2>4. 脱垫板 <span class="plate-info">T=10mm · SKD11 · HRC58-60° · 1个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">销钉孔 (B)</td><td>Ø8mm</td><td>4个</td><td>Ø3.2钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.01mm</td><td>—</td></tr>
+  </table>
+  <div class="note">图纸要求："Ø3.2钻通，Ø8单边+0.01割一修二"。薄板注意变形。</div>
+
+  <!-- 脱料板 -->
+  <h2>5. 脱料板 <span class="plate-info">T=20.8mm · SLD · HRC58-60° · 3个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">引导针孔 (D)</td><td>Ø2mm</td><td>12个</td><td>细孔放电</td><td class="cut-method">细孔放电+割一修二</td><td class="allowance">+0.005mm</td><td>—</td></tr>
+    <tr><td>2</td><td class="feature-name">销钉孔 (E)</td><td>Ø8mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.005mm</td><td>—</td></tr>
+    <tr><td>3</td><td class="feature-name">导套孔 (F)</td><td>Ø22mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一刀</td><td class="allowance">+0.1mm</td><td>正面Ø26铣深4.5mm</td></tr>
+  </table>
+  <div class="note">图纸要求：引导针孔"细孔放电，Ø2单边+0.005割一修二"；销钉孔"Ø3钻通，Ø8单边+0.005割一修二"；导套孔"Ø3钻通，Ø22割一单边+0.1，正面Ø26铣深4.5mm"。厚度按图纸T=20.0+0.80mm。</div>
+
+  <!-- 下模板 -->
+  <h2>6. 下模板(凹模) <span class="plate-info">T=22mm · SLD · HRC60° · 3个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">销钉孔 (E)</td><td>Ø8mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.005mm</td><td>—</td></tr>
+    <tr><td>2</td><td class="feature-name">定位针让位 (I)</td><td>Ø2.5mm</td><td>8个</td><td>细孔放电</td><td class="cut-method">细孔放电+割一刀</td><td class="allowance">—</td><td>—</td></tr>
+    <tr><td>3</td><td class="feature-name">凹模刀口(异形)</td><td>异形</td><td>1组</td><td>—</td><td class="cut-method">割一修二</td><td class="allowance">+0.005mm</td><td>所有未标识异形孔</td></tr>
+  </table>
+  <div class="note">图纸要求：销钉孔"Ø3钻通，Ø8单边+0.005割一修二"；定位针让位"细孔放电Ø2.5割一刀"；凹模刀口"所有未标识之异形孔均单边+0.005mm割一修二"。红色线铣钻加工！</div>
+
+  <!-- 下垫板 -->
+  <h2>7. 下垫板 <span class="plate-info">T=15mm · SKD11 · HRC60° · 1个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">销钉孔 (E)</td><td>Ø8mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.005mm</td><td>—</td></tr>
+  </table>
+  <div class="note">图纸要求："Ø3钻通，Ø8单边+0.005割一修二"。导柱让位孔Ø20为钻孔，不需线割。</div>
+
+  <!-- 下模座 -->
+  <h2>8. 下模座 <span class="plate-info">T=40mm · 45#钢 · 2个线割特征</span></h2>
+  <table>
+    <tr><th>序号</th><th>特征名称</th><th>孔径</th><th>数量</th><th>预钻孔</th><th>线割方式</th><th>单边余量</th><th>附加要求</th></tr>
+    <tr><td>1</td><td class="feature-name">销钉孔 (E)</td><td>Ø8mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">割一修二</td><td class="allowance">+0.01mm</td><td>—</td></tr>
+    <tr><td>2</td><td class="feature-name">导柱孔 (F)</td><td>Ø25mm</td><td>4个</td><td>Ø3.0钻通</td><td class="cut-method">实配割</td><td class="allowance">0(实配)</td><td>与Ø25导柱实配</td></tr>
+  </table>
+  <div class="note">图纸要求：销钉孔"Ø3钻通，Ø8单边+0.01割一修二"；导柱孔"Ø3钻通，与Ø25导柱实配割"。厚板注意穿线孔位置。</div>
+
+  <!-- 上模座盖板（不需线割） -->
+  <h2>9. 上模座盖板 <span class="plate-info">T=18mm · 45#钢 · 无需线割</span></h2>
+  <div class="note">该板所有孔均为钻孔（Ø9钻通、M12攻牙、Ø20钻通、M8杯头螺丝孔），无需线割加工。</div>
+
+  <!-- 冲头/凹模镶件 -->
+  <h2>10. 冲头/凹模镶件 <span class="plate-info">A板图 · 5种 · 全部需线割</span></h2>
+  <table>
+    <tr><th>序号</th><th>零件名称</th><th>厚度</th><th>材料/硬度</th><th>数量</th><th>线割方式</th><th>单边余量</th><th>关键要求</th></tr>
+    <tr><td>1</td><td class="feature-name">凹模镶件A</td><td>T=22mm</td><td>SKD-11 / HRC62°</td><td>1件</td><td class="cut-method">割一修三</td><td class="allowance">+0.01mm</td><td>刀口留2.5mm直壁，1.5°漏料锥度</td></tr>
+    <tr><td>2</td><td class="feature-name">凹模镶件B</td><td>T=20mm</td><td>SKD11 / HRC60°</td><td>2件</td><td class="cut-method">滑配割</td><td class="allowance">0(滑配)</td><td>内框与冲头滑配，间隙0.01-0.02mm</td></tr>
+    <tr><td>3</td><td class="feature-name">冲头C(切边)</td><td>T=50mm</td><td>SKD11 / HRC60°</td><td>2件</td><td class="cut-method">割一刀</td><td class="allowance">—</td><td>外形线割，刃口磨90°</td></tr>
+    <tr><td>4</td><td class="feature-name">冲头D(冲孔)</td><td>T=50mm</td><td>SKD11 / HRC60°</td><td>1件</td><td class="cut-method">割一刀</td><td class="allowance">—</td><td>外形线割，与固定板H7/m6</td></tr>
+    <tr><td>5</td><td class="feature-name">冲头E(落料)</td><td>T=22.5mm</td><td>SKD-11 / HRC62°</td><td>1件</td><td class="cut-method">割一修三</td><td class="allowance">+0.01mm</td><td>刀口留2.5mm直壁，1.5°漏料锥度</td></tr>
+  </table>
+  <div class="note">凹模镶件A/E："内框单边+0.01mm割一修三，刀口留2.5，漏料1.5°锥度"；凹模镶件B："内框滑配冲子"；冲头C/D："外形线割"。所有镶件热处理后线割。</div>
+
+  <!-- 汇总 -->
+  <div class="summary">
+    <h3>加工汇总</h3>
+    <div class="summary-grid">
+      <div class="summary-item"><div class="num">8</div><div class="label">需线割板件</div></div>
+      <div class="summary-item"><div class="num">67</div><div class="label">线割孔总数</div></div>
+      <div class="summary-item"><div class="num">5</div><div class="label">镶件种类</div></div>
+      <div class="summary-item"><div class="num">7</div><div class="label">线割方式</div></div>
+    </div>
+    <div class="cut-stats">
+      <div class="cut-tag">割一修二 <b>33个</b></div>
+      <div class="cut-tag">细孔放电+割一修二 <b>12个</b></div>
+      <div class="cut-tag">割一刀 <b>9个</b></div>
+      <div class="cut-tag">实配割 <b>4个</b></div>
+      <div class="cut-tag">细孔放电+割一刀 <b>8个</b></div>
+      <div class="cut-tag">割一修一 <b>4个</b></div>
+      <div class="cut-tag">割一修三 <b>2件</b></div>
+      <div class="cut-tag">滑配割 <b>2件</b></div>
+    </div>
+  </div>
+
+  <div class="footer">
+    本清单按图纸《0.3散粒插片.dxf》1:1提取 · 所有线割要求均来自图纸TEXT层文字标注 · 如有疑问请对照原图核实
+  </div>
+</div>
+</body>
+</html>

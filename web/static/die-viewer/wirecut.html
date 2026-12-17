@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>0.3散粒插片 · 线割加工单（带精确坐标）</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:"Microsoft YaHei","SimSun",sans-serif;background:#f0f0f0;color:#222;padding:15px}
+.page{max-width:1100px;margin:0 auto;background:#fff;padding:25px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+h1{text-align:center;font-size:20px;margin-bottom:4px;letter-spacing:2px}
+.subtitle{text-align:center;color:#666;font-size:12px;margin-bottom:15px}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:11px;color:#555;margin-bottom:15px;padding:8px 12px;background:#f8f8f8;border-radius:4px}
+.meta span b{color:#c0392b}
+h2{font-size:15px;margin:18px 0 8px;padding:7px 12px;background:#2c3e50;color:#fff;border-radius:4px}
+h2 .info{font-size:11px;font-weight:normal;margin-left:8px;color:#bdc3c7}
+h3{font-size:13px;margin:10px 0 5px;color:#2c3e50;padding-left:8px;border-left:3px solid #3498db}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}
+th{background:#34495e;color:#fff;padding:6px 4px;text-align:center;border:1px solid #2c3e50;font-weight:600}
+td{padding:5px 4px;text-align:center;border:1px solid #ddd}
+tr:nth-child(even){background:#f9f9f9}
+.cut{font-weight:700;color:#c0392b}
+.allow{color:#2980b9;font-weight:600}
+.comp{color:#27ae60;font-size:10px}
+.note{font-size:10px;color:#666;text-align:left;padding:6px 10px;background:#fff9e6;border-left:3px solid #f39c12;margin-bottom:10px}
+.summary{background:#ecf0f1;padding:12px;border-radius:6px;margin-top:15px}
+.summary h3{border:none;padding:0;margin-bottom:8px}
+.sum-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.sum-item{background:#fff;padding:8px;border-radius:4px;text-align:center;border:1px solid #ddd}
+.sum-item .num{font-size:20px;font-weight:700;color:#2c3e50}
+.sum-item .label{font-size:10px;color:#7f8c8d;margin-top:2px}
+.wire-info{background:#e8f4f8;padding:10px;border-radius:6px;margin-bottom:15px;font-size:11px;line-height:1.8}
+.wire-info b{color:#2980b9}
+.footer{text-align:center;margin-top:20px;font-size:10px;color:#999;padding-top:10px;border-top:1px solid #eee}
+@media print{body{background:#fff;padding:0}.page{box-shadow:none;padding:15px}h2{page-break-after:avoid}table{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>0.3散粒插片 · 线割加工单</h1>
+  <div class="subtitle">按图纸1:1提取 · 每孔精确坐标 · 线割补偿量已标注 · 可直接输入线割机</div>
+  <div class="meta">
+    <span>模具：<b>0.3散粒插片级进模</b></span>
+    <span>料厚：0.3mm</span>
+    <span>模板：280×130mm</span>
+    <span>板件：9块</span>
+    <span>总孔数：<b>224</b></span>
+    <span>日期：2026-09-06</span>
+  </div>
+  <div class="wire-info">
+    <b>线割参数说明：</b>钼丝Ø0.18mm（半径0.09mm）+ 放电间隙0.01mm = 基础补偿0.10mm。
+    <b>割一刀</b>：补偿0.10mm；<b>割一修一</b>：粗0.14→精0.10；<b>割一修二</b>：粗0.15→半精0.12→精0.11→光0.10；<b>割一修三</b>：粗0.16→0.13→0.12→0.11→0.10。
+    坐标原点为每块板孔位中心，X向右为正，Y向上为正，单位mm。穿丝孔按"预钻孔"列加工。
+  </div>
+<h2>1. 上模座盖板 <span class="info">T=18mm · 45#钢 · 16个孔 · 中心(37772.09,319.38)</span></h2>
+<div class="note">全为钻孔/攻牙，无需线割</div>
+<h3>Ø9mm — 8个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>-35</td><td>50</td><td>11</td><td>35</td><td>-50</td></tr>
+<tr><td>03</td><td>35</td><td>50</td><td>13</td><td>-35</td><td>-50</td></tr>
+<tr><td>05</td><td>-60</td><td>37</td><td>15</td><td>60</td><td>-37</td></tr>
+<tr><td>06</td><td>60</td><td>37</td><td>16</td><td>-60</td><td>-37</td></tr>
+</table>
+<h3>Ø12mm — 2个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>07</td><td>-115</td><td>0</td><td>08</td><td>115</td><td>0</td></tr>
+</table>
+<h3>Ø14mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>02</td><td>-35</td><td>50</td><td>10</td><td>97</td><td>0</td></tr>
+<tr><td>04</td><td>35</td><td>50</td><td>12</td><td>35</td><td>-50</td></tr>
+<tr><td>09</td><td>-77</td><td>0</td><td>14</td><td>-35</td><td>-50</td></tr>
+</table>
+<h2>2. 上模座 <span class="info">T=30mm · 45#钢 · 24个孔 · 中心(37747.47,-133.53)</span></h2>
+<h3>Ø3mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>02</td><td>75</td><td>104</td><td>22</td><td>-75</td><td>-86</td></tr>
+<tr><td>04</td><td>-70</td><td>104</td><td>24</td><td>75</td><td>-86</td></tr>
+</table>
+<h3>Ø8mm — 4个孔 （销钉孔(D)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.01</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>05</td><td>-82</td><td>28</td><td>13</td><td>85</td><td>-46</td></tr>
+<tr><td>06</td><td>85</td><td>28</td><td>15</td><td>-82</td><td>-46</td></tr>
+</table>
+<h3>Ø9mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>07</td><td>-85</td><td>41</td><td>16</td><td>85</td><td>-59</td></tr>
+<tr><td>09</td><td>0</td><td>41</td><td>18</td><td>0</td><td>-59</td></tr>
+<tr><td>11</td><td>85</td><td>41</td><td>20</td><td>-85</td><td>-59</td></tr>
+</table>
+<h3>Ø14mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>08</td><td>-85</td><td>41</td><td>17</td><td>85</td><td>-59</td></tr>
+<tr><td>10</td><td>0</td><td>41</td><td>19</td><td>0</td><td>-59</td></tr>
+<tr><td>12</td><td>85</td><td>41</td><td>21</td><td>-85</td><td>-59</td></tr>
+</table>
+<h3>Ø44mm — 4个孔 （导套孔(F)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一刀</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.2</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.12mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>75</td><td>86</td><td>14</td><td>-75</td><td>-104</td></tr>
+<tr><td>03</td><td>-70</td><td>86</td><td>23</td><td>75</td><td>-104</td></tr>
+</table>
+<h2>3. 上垫板 <span class="info">T=15mm · SKD11 · 10个孔 · 中心(37728.8,-548.66)</span></h2>
+<h3>Ø8mm — 4个孔 （销钉孔(C)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.005</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>-82</td><td>37</td><td>06</td><td>-82</td><td>-37</td></tr>
+<tr><td>02</td><td>85</td><td>37</td><td>07</td><td>85</td><td>-37</td></tr>
+</table>
+<h3>Ø10mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>03</td><td>85</td><td>50</td><td>08</td><td>-85</td><td>-50</td></tr>
+<tr><td>04</td><td>0</td><td>50</td><td>09</td><td>0</td><td>-50</td></tr>
+<tr><td>05</td><td>-85</td><td>50</td><td>10</td><td>85</td><td>-50</td></tr>
+</table>
+<h2>4. 上模板 <span class="info">T=18mm · SLD · 24个孔 · 中心(37726.24,-862.75)</span></h2>
+<h3>Ø3.2mm — 1个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>24</td><td>78.5</td><td>20.6</td></tr>
+</table>
+<h3>Ø4mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>15</td><td>-65</td><td>-9.55</td><td>17</td><td>-61.5</td><td>16</td></tr>
+<tr><td>16</td><td>-65</td><td>9.55</td><td>18</td><td>-61.5</td><td>-16</td></tr>
+</table>
+<h3>Ø5mm — 5个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>19</td><td>69.4</td><td>20.6</td><td>22</td><td>-72.25</td><td>0</td></tr>
+<tr><td>20</td><td>69.4</td><td>-20.6</td><td>23</td><td>-68.98</td><td>15.76</td></tr>
+<tr><td>21</td><td>-68.98</td><td>-15.77</td><td colspan="3"></td></tr>
+</table>
+<h3>Ø8mm — 6个孔 （销钉孔(F)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.005</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>05</td><td>85</td><td>50</td><td>08</td><td>-85</td><td>-50</td></tr>
+<tr><td>06</td><td>0</td><td>50</td><td>09</td><td>0</td><td>-50</td></tr>
+<tr><td>07</td><td>-85</td><td>50</td><td>10</td><td>85</td><td>-50</td></tr>
+</table>
+<h3>Ø16mm — 4个孔 （导套孔(H)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修一</span> &nbsp;
+        <b>单边余量：</b><span class="allow">0(紧配)</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        <b>附加：</b>正面Ø20铣深5.5mm
+        <br><b>补偿量：</b><span class="comp">rough=0.14mm / s1=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>-60</td><td>-37</td><td>03</td><td>-60</td><td>37</td></tr>
+<tr><td>02</td><td>60</td><td>-37</td><td>04</td><td>60</td><td>37</td></tr>
+</table>
+<h3>Ø20mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>11</td><td>-35</td><td>45</td><td>13</td><td>35</td><td>-45</td></tr>
+<tr><td>12</td><td>35</td><td>45</td><td>14</td><td>-35</td><td>-45</td></tr>
+</table>
+<h2>5. 脱垫板 <span class="info">T=10mm · SKD11 · 14个孔 · 中心(37741.29,-1214.25)</span></h2>
+<h3>Ø8mm — 4个孔 （销钉孔(B)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.01</span> &nbsp;
+        <b>预钻孔：</b>Ø3.2 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>-83.5</td><td>-37</td><td>03</td><td>-83.5</td><td>37</td></tr>
+<tr><td>02</td><td>83.5</td><td>-37</td><td>04</td><td>83.5</td><td>37</td></tr>
+</table>
+<h3>Ø10mm — 5个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>05</td><td>-70.49</td><td>15.76</td><td>11</td><td>67.9</td><td>-20.6</td></tr>
+<tr><td>07</td><td>-73.75</td><td>0</td><td>13</td><td>67.9</td><td>20.6</td></tr>
+<tr><td>09</td><td>-70.49</td><td>-15.76</td><td colspan="3"></td></tr>
+</table>
+<h3>Ø16mm — 5个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>06</td><td>-70.49</td><td>15.76</td><td>12</td><td>67.9</td><td>-20.6</td></tr>
+<tr><td>08</td><td>-73.75</td><td>0</td><td>14</td><td>67.9</td><td>20.6</td></tr>
+<tr><td>10</td><td>-70.49</td><td>-15.76</td><td colspan="3"></td></tr>
+</table>
+<h2>6. 脱料板 <span class="info">T=20.8mm · SLD · 38个孔 · 中心(37718.13,-1560.42)</span></h2>
+<h3>Ø2mm — 2个孔 （引导针孔(D)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">细孔放电+割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.005</span> &nbsp;
+        <b>预钻孔：</b>细孔放电 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>18</td><td>-61.5</td><td>16</td><td>37</td><td>-61.5</td><td>-16</td></tr>
+</table>
+<h3>Ø3.2mm — 18个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>08</td><td>-90</td><td>20.35</td><td>27</td><td>-90</td><td>-20.35</td></tr>
+<tr><td>11</td><td>-76</td><td>20.35</td><td>30</td><td>-76</td><td>-20.35</td></tr>
+<tr><td>12</td><td>-50</td><td>20.35</td><td>31</td><td>-50</td><td>-20.35</td></tr>
+<tr><td>13</td><td>-30</td><td>20.35</td><td>32</td><td>-30</td><td>-20.35</td></tr>
+<tr><td>14</td><td>-6</td><td>20.35</td><td>33</td><td>-6</td><td>-20.35</td></tr>
+<tr><td>15</td><td>19</td><td>20.35</td><td>34</td><td>19</td><td>-20.35</td></tr>
+<tr><td>16</td><td>42</td><td>20.35</td><td>35</td><td>42</td><td>-20.35</td></tr>
+<tr><td>17</td><td>64</td><td>20.35</td><td>36</td><td>64</td><td>-20.35</td></tr>
+<tr><td>19</td><td>-61.5</td><td>16</td><td>38</td><td>-61.5</td><td>-16</td></tr>
+</table>
+<h3>Ø5mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>-92</td><td>30</td><td>20</td><td>92</td><td>-30</td></tr>
+<tr><td>02</td><td>92</td><td>30</td><td>21</td><td>-92</td><td>-30</td></tr>
+<tr><td>05</td><td>10</td><td>30</td><td>24</td><td>10</td><td>-30</td></tr>
+</table>
+<h3>Ø8mm — 4个孔 （销钉孔(E)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.005</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>03</td><td>-60</td><td>37</td><td>22</td><td>-60</td><td>-37</td></tr>
+<tr><td>04</td><td>60</td><td>37</td><td>23</td><td>60</td><td>-37</td></tr>
+</table>
+<h3>Ø10mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>09</td><td>-66.62</td><td>26.8</td><td>28</td><td>-66.62</td><td>-26.8</td></tr>
+<tr><td>10</td><td>78.04</td><td>29.3</td><td>29</td><td>78.04</td><td>-29.3</td></tr>
+</table>
+<h3>Ø26mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>06</td><td>-35</td><td>45</td><td>25</td><td>-35</td><td>-45</td></tr>
+<tr><td>07</td><td>35</td><td>45</td><td>26</td><td>35</td><td>-45</td></tr>
+</table>
+<h2>7. 下模板 <span class="info">T=22mm · SLD · 32个孔 · 中心(37726.71,-1914.7)</span></h2>
+<h3>Ø2mm — 2个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>31</td><td>-61.5</td><td>16</td><td>32</td><td>-61.5</td><td>-16</td></tr>
+</table>
+<h3>Ø2.4mm — 8个孔 （定位针让位(I)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">细孔放电+割一刀</span> &nbsp;
+        <b>单边余量：</b><span class="allow">—</span> &nbsp;
+        <b>预钻孔：</b>细孔放电 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.12mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>19</td><td>-47.5</td><td>-16</td><td>23</td><td>57.5</td><td>-16</td></tr>
+<tr><td>20</td><td>-47.5</td><td>16</td><td>24</td><td>64.5</td><td>-16</td></tr>
+<tr><td>21</td><td>-40.5</td><td>-16</td><td>25</td><td>57.5</td><td>16</td></tr>
+<tr><td>22</td><td>-40.5</td><td>16</td><td>26</td><td>64.5</td><td>16</td></tr>
+</table>
+<h3>Ø3.2mm — 2个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>17</td><td>-65</td><td>9.55</td><td>18</td><td>-65</td><td>-9.55</td></tr>
+</table>
+<h3>Ø5mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>27</td><td>78.05</td><td>-29.3</td><td>29</td><td>-66.62</td><td>26.8</td></tr>
+<tr><td>28</td><td>78.05</td><td>29.3</td><td>30</td><td>-66.62</td><td>-26.8</td></tr>
+</table>
+<h3>Ø9mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>04</td><td>-85</td><td>-50</td><td>08</td><td>0</td><td>50</td></tr>
+<tr><td>05</td><td>0</td><td>-50</td><td>11</td><td>-85</td><td>50</td></tr>
+<tr><td>06</td><td>85</td><td>-50</td><td>12</td><td>85</td><td>50</td></tr>
+</table>
+<h3>Ø16mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>-85</td><td>-50</td><td>07</td><td>0</td><td>50</td></tr>
+<tr><td>02</td><td>85</td><td>-50</td><td>09</td><td>-85</td><td>50</td></tr>
+<tr><td>03</td><td>0</td><td>-50</td><td>10</td><td>85</td><td>50</td></tr>
+</table>
+<h3>Ø26mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>13</td><td>-35</td><td>45</td><td>15</td><td>35</td><td>-45</td></tr>
+<tr><td>14</td><td>35</td><td>45</td><td>16</td><td>-35</td><td>-45</td></tr>
+</table>
+<h2>8. 下垫板 <span class="info">T=15mm · SKD11 · 34个孔 · 中心(37737.73,-2260.3)</span></h2>
+<h3>Ø3.2mm — 2个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>33</td><td>-60.75</td><td>16.1</td><td>34</td><td>81</td><td>19.44</td></tr>
+</table>
+<h3>Ø7mm — 2个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>31</td><td>67</td><td>10.55</td><td>32</td><td>67</td><td>-10.55</td></tr>
+</table>
+<h3>Ø8mm — 4个孔 （销钉孔(E)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.005</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>-79.5</td><td>-37</td><td>03</td><td>-79.5</td><td>37</td></tr>
+<tr><td>02</td><td>87.5</td><td>-37</td><td>04</td><td>87.5</td><td>37</td></tr>
+</table>
+<h3>Ø8.5mm — 16个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>15</td><td>-87.5</td><td>21.3</td><td>23</td><td>66.5</td><td>-21.3</td></tr>
+<tr><td>16</td><td>-73.5</td><td>21.3</td><td>24</td><td>44.5</td><td>-21.3</td></tr>
+<tr><td>17</td><td>-47.5</td><td>21.3</td><td>25</td><td>21.5</td><td>-21.3</td></tr>
+<tr><td>18</td><td>-27.5</td><td>21.3</td><td>26</td><td>-3.5</td><td>-21.3</td></tr>
+<tr><td>19</td><td>-3.5</td><td>21.3</td><td>27</td><td>-27.5</td><td>-21.3</td></tr>
+<tr><td>20</td><td>21.5</td><td>21.3</td><td>28</td><td>-47.5</td><td>-21.3</td></tr>
+<tr><td>21</td><td>44.5</td><td>21.3</td><td>29</td><td>-73.5</td><td>-21.3</td></tr>
+<tr><td>22</td><td>66.5</td><td>21.3</td><td>30</td><td>-87.5</td><td>-21.3</td></tr>
+</table>
+<h3>Ø10mm — 6个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>05</td><td>-82.5</td><td>-50</td><td>08</td><td>87.5</td><td>50</td></tr>
+<tr><td>06</td><td>2.5</td><td>-50</td><td>09</td><td>2.5</td><td>50</td></tr>
+<tr><td>07</td><td>87.5</td><td>-50</td><td>10</td><td>-82.5</td><td>50</td></tr>
+</table>
+<h3>Ø20mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>11</td><td>-32.5</td><td>-45</td><td>13</td><td>37.5</td><td>45</td></tr>
+<tr><td>12</td><td>37.5</td><td>-45</td><td>14</td><td>-32.5</td><td>45</td></tr>
+</table>
+<h2>9. 下模座 <span class="info">T=40mm · 45#钢 · 32个孔 · 中心(37783.67,-2703.26)</span></h2>
+<h3>Ø3mm — 4个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>02</td><td>77.5</td><td>99.5</td><td>30</td><td>-72.5</td><td>-90.5</td></tr>
+<tr><td>04</td><td>-67.5</td><td>99.5</td><td>32</td><td>77.5</td><td>-90.5</td></tr>
+</table>
+<h3>Ø3.2mm — 2个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>27</td><td>-60.75</td><td>11.6</td><td>28</td><td>81</td><td>14.94</td></tr>
+</table>
+<h3>Ø7mm — 2个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>25</td><td>67</td><td>6.05</td><td>26</td><td>67</td><td>-15.05</td></tr>
+</table>
+<h3>Ø8mm — 4个孔 （销钉孔(E)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">割一修二</span> &nbsp;
+        <b>单边余量：</b><span class="allow">+0.01</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        
+        <br><b>补偿量：</b><span class="comp">rough=0.15mm / s1=0.12mm / s2=0.11mm / finish=0.1mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>05</td><td>87.5</td><td>-41.5</td><td>07</td><td>-79.5</td><td>32.5</td></tr>
+<tr><td>06</td><td>-79.5</td><td>-41.5</td><td>08</td><td>87.5</td><td>32.5</td></tr>
+</table>
+<h3>Ø8.5mm — 16个孔 </h3>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>09</td><td>-87.5</td><td>16.8</td><td>17</td><td>66.5</td><td>-25.8</td></tr>
+<tr><td>10</td><td>-73.5</td><td>16.8</td><td>18</td><td>44.5</td><td>-25.8</td></tr>
+<tr><td>11</td><td>-47.5</td><td>16.8</td><td>19</td><td>21.5</td><td>-25.8</td></tr>
+<tr><td>12</td><td>-27.5</td><td>16.8</td><td>20</td><td>-3.5</td><td>-25.8</td></tr>
+<tr><td>13</td><td>-3.5</td><td>16.8</td><td>21</td><td>-27.5</td><td>-25.8</td></tr>
+<tr><td>14</td><td>21.5</td><td>16.8</td><td>22</td><td>-47.5</td><td>-25.8</td></tr>
+<tr><td>15</td><td>44.5</td><td>16.8</td><td>23</td><td>-73.5</td><td>-25.8</td></tr>
+<tr><td>16</td><td>66.5</td><td>16.8</td><td>24</td><td>-87.5</td><td>-25.8</td></tr>
+</table>
+<h3>Ø25mm — 4个孔 （导柱孔(F)）</h3>
+<div class="note" style="margin-bottom:5px">
+        <b>线割方式：</b><span class="cut">实配割</span> &nbsp;
+        <b>单边余量：</b><span class="allow">0(实配)</span> &nbsp;
+        <b>预钻孔：</b>Ø3.0 &nbsp;
+        <b>附加：</b>与Ø25导柱实配
+        <br><b>补偿量：</b><span class="comp">rough=0.12mm / finish=0.09mm</span>
+      </div>
+<table>
+<tr><th>编号</th><th>X(mm)</th><th>Y(mm)</th><th>编号</th><th>X(mm)</th><th>Y(mm)</th></tr>
+<tr><td>01</td><td>77.5</td><td>90.5</td><td>29</td><td>-72.5</td><td>-99.5</td></tr>
+<tr><td>03</td><td>-67.5</td><td>90.5</td><td>31</td><td>77.5</td><td>-99.5</td></tr>
+</table>
+
+<div class="summary">
+  <h3>加工汇总</h3>
+  <div class="sum-grid">
+    <div class="sum-item"><div class="num">9</div><div class="label">板件总数</div></div>
+    <div class="sum-item"><div class="num">224</div><div class="label">孔位总数</div></div>
+    <div class="sum-item"><div class="num">44</div><div class="label">需线割孔</div></div>
+    <div class="sum-item"><div class="num">7</div><div class="label">线割方式</div></div>
+    <div class="sum-item"><div class="num">0.10</div><div class="label">基础补偿(mm)</div></div>
+  </div>
+</div>
+<div class="footer">
+  本加工单按图纸《0.3散粒插片.dxf》B板图1:1提取 · 坐标为相对每块板孔位中心 · 线割补偿量基于钼丝Ø0.18mm · 如有疑问请对照原图核实
+</div>
+</div>
+</body>
+</html>

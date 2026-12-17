@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高速冲压级进模内部 3D 仿真</title>
+<style>
+  :root{
+    --panel-bg:#171b21; --panel-bg2:#1f242c; --line:#2c333e;
+    --text:#dfe5ec; --text-dim:#8b95a3;
+    --accent:#4aa8ff; --accent2:#35d0a8; --warn:#e8b04a; --danger:#e05d5d;
+    --ok:#35d0a8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    background:#c9cdd3;color:var(--text);}
+  #viewport{position:fixed;inset:0;display:block;cursor:grab}
+  #viewport:active{cursor:grabbing}
+
+  /* ===== 顶部标题 ===== */
+  #titlebar{position:fixed;top:14px;left:50%;transform:translateX(-50%);
+    background:rgba(23,27,33,.92);border:1px solid var(--line);border-radius:10px;
+    padding:8px 18px;text-align:center;z-index:20;backdrop-filter:blur(6px);
+    box-shadow:0 4px 18px rgba(0,0,0,.25);pointer-events:none;white-space:nowrap}
+  #titlebar h1{font-size:15px;font-weight:600;letter-spacing:1px}
+  #titlebar p{font-size:11px;color:var(--text-dim);margin-top:2px;letter-spacing:.5px}
+
+  /* ===== 左侧面板 ===== */
+  #panel{position:fixed;right:14px;top:14px;bottom:14px;width:318px;z-index:15;
+    display:flex;flex-direction:column;gap:10px;overflow-y:auto;
+    padding-right:4px;scrollbar-width:thin;scrollbar-color:#3a4350 transparent}
+  .card{background:rgba(23,27,33,.93);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;backdrop-filter:blur(6px);box-shadow:0 4px 16px rgba(0,0,0,.22)}
+  .card h2{font-size:12px;font-weight:600;color:var(--text-dim);letter-spacing:2px;
+    margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .card h2::before{content:"";width:3px;height:12px;background:var(--accent);border-radius:2px}
+
+  .btnrow{display:flex;gap:6px;flex-wrap:wrap}
+  .btn{flex:1;min-width:64px;padding:7px 8px;font-size:12px;color:var(--text);
+    background:var(--panel-bg2);border:1px solid var(--line);border-radius:7px;
+    cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:#fff}
+  .btn.active{background:rgba(74,168,255,.18);border-color:var(--accent);color:#bfe0ff}
+  .btn.primary{background:rgba(53,208,168,.16);border-color:var(--accent2);color:#bff3e2}
+  .btn.primary:hover{background:rgba(53,208,168,.28)}
+  .btn.warn.active{background:rgba(232,176,74,.18);border-color:var(--warn);color:#ffe2ae}
+  .btn.small{min-width:44px;flex:none;padding:6px 8px}
+
+  .seg{display:flex;gap:6px;align-items:center;margin-top:2px}
+  .seg label{font-size:12px;color:var(--text-dim);flex:none}
+  .seg input[type=range]{flex:1;accent-color:var(--accent);height:4px;cursor:pointer}
+  .seg .val{font-size:11px;color:var(--accent);min-width:52px;text-align:right;
+    font-variant-numeric:tabular-nums}
+
+  .chk{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--text)}
+  .chk label{display:flex;align-items:center;gap:6px;cursor:pointer;padding:2px 0}
+  .chk input{accent-color:var(--accent);width:14px;height:14px;cursor:pointer}
+
+  .station-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+  .stbtn{padding:6px 2px;font-size:11px;text-align:center;border:1px solid var(--line);
+    background:var(--panel-bg2);color:var(--text-dim);border-radius:6px;cursor:pointer;
+    transition:all .15s;font-family:inherit}
+  .stbtn:hover{border-color:var(--accent);color:#fff}
+  .stbtn.active{background:rgba(74,168,255,.18);border-color:var(--accent);color:#bfe0ff}
+
+  /* ===== 数据浮窗（左上角） ===== */
+  #hud{position:fixed;left:14px;top:14px;width:300px;z-index:14;pointer-events:none}
+  .hud-card{background:rgba(23,27,33,.93);border:1px solid var(--line);border-radius:10px;
+    padding:12px 14px;backdrop-filter:blur(6px);box-shadow:0 4px 16px rgba(0,0,0,.22)}
+  .hud-card h2{font-size:12px;font-weight:600;color:var(--text-dim);letter-spacing:2px;margin-bottom:10px}
+  .hud-row{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0;
+    font-size:12px;color:var(--text-dim)}
+  .hud-row b{color:var(--text);font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
+  .hud-row b.u{color:var(--accent)}
+  .spark-wrap{margin-top:4px}
+  #spark{width:100%;height:38px;display:block;background:#10141a;border:1px solid var(--line);
+    border-radius:6px}
+  .leds{display:flex;gap:5px;margin-top:8px;align-items:center}
+  .led{width:9px;height:9px;border-radius:50%;background:#3a4350}
+  .led.on{background:var(--ok);box-shadow:0 0 6px rgba(53,208,168,.8)}
+  .leds span{font-size:11px;color:var(--text-dim);margin-left:4px}
+
+  /* ===== 悬停信息 / 工位标签 ===== */
+  #hoverInfo{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+    background:rgba(23,27,33,.95);border:1px solid var(--accent);border-radius:10px;
+    padding:10px 16px;z-index:18;display:none;max-width:520px;text-align:center;
+    box-shadow:0 6px 24px rgba(0,0,0,.35);pointer-events:none}
+  #hoverInfo .t{font-size:14px;font-weight:600;color:#bfe0ff;margin-bottom:3px}
+  #hoverInfo .d{font-size:12px;color:var(--text-dim);line-height:1.6}
+
+  .slabel{position:fixed;z-index:12;font-size:10px;color:#cfd6de;
+    background:rgba(20,24,30,.78);border:1px solid #39424e;border-radius:5px;
+    padding:2px 6px;pointer-events:none;white-space:nowrap;
+    transform:translate(-50%,-130%);backdrop-filter:blur(2px)}
+  .slabel.hot{background:rgba(74,168,255,.25);border-color:var(--accent);color:#dceeff}
+
+  /* ===== 图例 ===== */
+  #legend{position:fixed;left:14px;bottom:14px;z-index:14;width:196px;
+    background:rgba(23,27,33,.9);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;font-size:11px;color:var(--text-dim);backdrop-filter:blur(6px)}
+  #legend .lg-row{display:flex;align-items:center;gap:8px;padding:2.5px 0}
+  #legend .sw{width:14px;height:8px;border-radius:2px;flex:none}
+  #legend b{color:var(--text);font-weight:500}
+
+  /* ===== 启动提示 ===== */
+  #hint{position:fixed;right:14px;bottom:14px;z-index:16;max-width:260px;
+    background:rgba(23,27,33,.94);border:1px solid var(--accent);border-radius:10px;
+    padding:10px 14px;font-size:12px;color:#cfe4f7;line-height:1.7;
+    box-shadow:0 4px 16px rgba(0,0,0,.28);transition:opacity 1s}
+  #hint b{color:#fff}
+
+  @media (max-width:1280px){
+    #hud{width:264px}
+    #panel{width:280px}
+  }
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+
+<!-- 顶部标题 -->
+<div id="titlebar">
+  <h1>高速冲压级进模内部 3D 仿真</h1>
+  <p>8 工位级进模 · 结构展示与工艺培训 · 左键旋转 / 滚轮缩放 / 右键平移</p>
+</div>
+
+<!-- 左侧控制面板 -->
+<div id="panel">
+  <div class="card">
+    <h2>运行控制</h2>
+    <div class="btnrow">
+      <button id="btnRun" class="btn primary active">暂停</button>
+      <button id="btnStep" class="btn">单步</button>
+      <button id="btnExplode" class="btn warn">拆解</button>
+    </div>
+    <div class="seg" style="margin-top:8px">
+      <label style="min-width:70px">速度(次/分)</label>
+      <input id="spm" type="range" min="10" max="1200" step="10" value="1200">
+      <span class="val" id="spmVal">1200</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>剖面视图</h2>
+    <div class="btnrow">
+      <button id="btnSX" class="btn">剖面 X</button>
+      <button id="btnSY" class="btn">剖面 Y</button>
+      <button id="btnSXOff" class="btn small" style="flex:none">关</button>
+    </div>
+    <div class="seg" style="margin-top:8px">
+      <label style="min-width:38px">X 位</label>
+      <input id="sxRange" type="range" min="-750" max="750" value="0" disabled>
+      <span class="val" id="sxVal">0mm</span>
+    </div>
+    <div class="seg" style="margin-top:6px">
+      <label style="min-width:38px">Y 位</label>
+      <input id="syRange" type="range" min="-300" max="300" value="0" disabled>
+      <span class="val" id="syVal">0mm</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>视图</h2>
+    <div class="btnrow">
+      <button class="btn viewBtn" data-view="overview">全景</button>
+      <button class="btn viewBtn" data-view="top">俯视</button>
+      <button class="btn viewBtn" data-view="front">正视</button>
+      <button class="btn viewBtn" data-view="side">侧视</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>部件显示</h2>
+    <div class="chk">
+      <label><input type="checkbox" id="cbUpper" checked>上模座组</label>
+      <label><input type="checkbox" id="cbLower" checked>下模座组</label>
+      <label><input type="checkbox" id="cbPunch" checked>冲头</label>
+      <label><input type="checkbox" id="cbDie" checked>凹模镶块</label>
+      <label><input type="checkbox" id="cbPillar" checked>导柱导套</label>
+      <label><input type="checkbox" id="cbStrip" checked>料带</label>
+      <label><input type="checkbox" id="cbPress" checked>冲床</label>
+      <label><input type="checkbox" id="cbScrap" checked>废料与成品</label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>工位聚焦（悬停高亮 · 点击聚焦）</h2>
+    <div class="station-grid" id="stGrid"></div>
+  </div>
+
+  <div class="card" style="font-size:11px;color:var(--text-dim);line-height:1.7">
+    料带在 8 个工位上依次完成：冲导正孔 → 冲工艺孔 → 切边 → 向上折弯 90° → 整形 → 圆筒浅拉深 → 杯底冲孔 → 落料。
+    每次冲压循环后料带向前步进一个步距（30mm）。提示：悬停任一工位可查看说明，开启剖面可观察内部结构，速度调低可观察细节。
+  </div>
+</div>
+
+<!-- 数据浮窗 -->
+<div id="hud">
+  <div class="hud-card">
+    <h2>实时数据</h2>
+    <div class="hud-row"><span>冲压速度</span><b id="hudSpm">1200 次/分</b></div>
+    <div class="hud-row"><span>当前冲压力</span><b class="u" id="hudForce">265 kN</b></div>
+    <div class="spark-wrap"><canvas id="spark" width="270" height="38"></canvas></div>
+    <div class="hud-row" style="margin-top:4px"><span>模具温度</span><b id="hudTemp">25 ℃</b></div>
+    <div class="hud-row"><span>料带步距</span><b>30.00 mm</b></div>
+    <div class="hud-row"><span>累计冲压次数</span><b id="hudCount">0</b></div>
+    <div class="leds" id="leds"><span>工位状态：</span></div>
+  </div>
+</div>
+
+<div id="hoverInfo">
+  <div class="t" id="hiTitle">工位</div>
+  <div class="d" id="hiDesc"></div>
+</div>
+
+<div id="legend">
+  <div class="lg-row"><span class="sw" style="background:#4a4f55"></span><b>上/下模座</b> 深灰铸铁</div>
+  <div class="lg-row"><span class="sw" style="background:#d7dade"></span><b>冲头/导柱</b> 亮银</div>
+  <div class="lg-row"><span class="sw" style="background:#c9a04a"></span><b>拉深/落料冲头</b> 金色涂层</div>
+  <div class="lg-row"><span class="sw" style="background:#ad6f3c"></span><b>凹模镶块</b> 铜色</div>
+  <div class="lg-row"><span class="sw" style="background:#b6bcc2"></span><b>料带</b> 银灰金属</div>
+  <div class="lg-row"><span class="sw" style="background:#8a5a2b"></span><b>导套</b> 青铜</div>
+</div>
+
+<div id="hint"><b>使用提示：</b>悬停任一工位可查看工艺说明；点击<b>「剖面 X / 剖面 Y」</b>可切开模具观察内部冲头与凹模；点击<b>「拆解」</b>可将上模座分离，逐工位观察冲头与凹模的对应关系。</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+/* =====================================================================
+ * 高速冲压级进模内部 3D 仿真
+ * 8 工位级进模：冲导正孔 / 冲工艺孔 / 切边 / 弯曲90° / 整形 / 浅拉深 / 冲孔 / 落料
+ * 单位：米（1 单位 = 1000 mm）
+ * ===================================================================== */
+(function(){
+"use strict";
+
+/* ---------- 常量 ---------- */
+var PITCH = 0.03;          // 步距 30mm
+var STRIP_W = 0.10;        // 料带宽 100mm
+var STRIP_T = 0.004;       // 料带厚（可视化放大，实际 0.3mm）
+var STROKE = 0.04;         // 行程 40mm
+var EXPLODE = 0.20;        // 拆解上升 200mm
+var ST_X0 = -0.12;         // 工位1 中心 x
+var STRIP_X0 = -0.27;      // 料带左端
+var NCELL = 18;            // 料带单元数
+var DIE_L = 1.5, DIE_W = 0.6, DIE_H = 0.5;
+var STRIP_Y = 0.194;       // 料带中心高度
+var DIE_FACE = 0.192;      // 凹模顶面（料带底面）
+var HOLD_BOTTOM = 0.42, HOLD_TOP = 0.90; // 下死点 / 回程完成 相位
+
+/* ---------- 全局状态 ---------- */
+var S = {
+  running:true, spm:1200, singleMode:false,
+  exploded:false, sxOn:false, syOn:false, sxPos:0, syPos:0,
+  t:0, bottomFired:false, feedFired:false, stepArmed:false,
+  cycles:0, temp:25, force:265, hover:-1, focus:0
+};
+
+/* ---------- 渲染器 / 场景 / 相机 ---------- */
+var renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+document.getElementById('viewport').appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd8dce1);
+
+var camera = new THREE.PerspectiveCamera(42, window.innerWidth/window.innerHeight, 0.02, 20);
+camera.position.set(1.55, 0.42, 2.2);
+
+var controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.28, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.minDistance = 0.35;
+controls.maxDistance = 6;
+
+/* 相机动画目标 */
+var camAnim = {pos:new THREE.Vector3(1.55,0.42,2.2), tgt:new THREE.Vector3(0,0.26,0), active:false};
+
+/* ---------- 材质注册（用于剖面裁剪） ---------- */
+var matRegistry = [];
+function mkMat(color, metal, rough, extra){
+  var m = new THREE.MeshStandardMaterial(Object.assign({
+    color:color, metalness:metal, roughness:rough
+  }, extra||{}));
+  matRegistry.push(m);
+  return m;
+}
+function mkLineMat(color){
+  var m = new THREE.LineBasicMaterial({color:color});
+  matRegistry.push(m);
+  return m;
+}
+
+var M = {
+  castIron:  mkMat(0x4a4f55, 0.55, 0.42),
+  castIron2: mkMat(0x3b4046, 0.55, 0.45),
+  punch:     mkMat(0xd7dade, 0.95, 0.16),
+  punchDark: mkMat(0x9aa0a6, 0.95, 0.2),
+  gold:      mkMat(0xc9a04a, 0.85, 0.24),
+  copper:    mkMat(0xad6f3c, 0.8, 0.3),
+  bronze:    mkMat(0x8a5a2b, 0.7, 0.35),
+  strip:     mkMat(0xb6bcc2, 0.9, 0.28),
+  dark:      mkMat(0x1d2126, 0.4, 0.7),
+  steel:     mkMat(0x8f959c, 0.6, 0.32),
+  rail:      mkMat(0x5d6167, 0.6, 0.4),
+  red:       mkMat(0x8c3b34, 0.5, 0.45),
+  blueRing:  mkMat(0x4a7dbd, 0.4, 0.5),
+  hiFill:    mkMat(0x35d0ff, 0.2, 0.3, {transparent:true, opacity:0.14, depthWrite:false}),
+  hiEdge:    new THREE.LineBasicMaterial({color:0x35d0ff, transparent:true, opacity:0.85}),
+  press:     mkMat(0x7c828a, 0.5, 0.35, {transparent:true, opacity:0.13, depthWrite:false}),
+  ram:       mkMat(0x8f959c, 0.6, 0.3, {transparent:true, opacity:0.32, depthWrite:false}),
+  tray:      mkMat(0x3a3f46, 0.55, 0.5),
+  trayInner: mkMat(0x23272d, 0.4, 0.7),
+  boxWall:   mkMat(0x5d93ad, 0.3, 0.4, {transparent:true, opacity:0.28, depthWrite:false}),
+  floor:     mkMat(0xb9bec5, 0.1, 0.92),
+  cutPlane:  mkMat(0x10151b, 0.3, 0.7, {transparent:true, opacity:0.55, depthWrite:false}),
+  goldRing:  mkMat(0xc9a04a, 0.85, 0.24, {transparent:true, opacity:0.5}),
+  spring:    mkMat(0x2e2e33, 0.8, 0.35)
+};
+matRegistry.push(M.hiEdge);
+
+/* ---------- 剖面裁剪 ---------- */
+var clipX = new THREE.Plane(new THREE.Vector3(1,0,0), 0);
+var clipY = new THREE.Plane(new THREE.Vector3(0,0,1), 0);
+var cutFaceX = null, cutFaceY = null;
+function applyClipping(){
+  var arr = [];
+  if(S.sxOn) arr.push(clipX);
+  if(S.syOn) arr.push(clipY);
+  for(var i=0;i<matRegistry.length;i++){
+    var m = matRegistry[i];
+    if(m.clippingPlanes === arr) continue;
+    m.clippingPlanes = arr;
+    m.needsUpdate = true;
+  }
+}
+
+/* ---------- 灯光 ---------- */
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa0a8, 0.95));
+var dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
+dirLight.position.set(2.2, 3.2, 1.8);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048,2048);
+dirLight.shadow.camera.left=-2; dirLight.shadow.camera.right=2;
+dirLight.shadow.camera.top=2; dirLight.shadow.camera.bottom=-2;
+dirLight.shadow.camera.near=0.1; dirLight.shadow.camera.far=10;
+dirLight.shadow.bias=-0.0004;
+scene.add(dirLight);
+var fill = new THREE.DirectionalLight(0xdfe6ee, 0.35);
+fill.position.set(-1.8, 0.8, -1.2);
+scene.add(fill);
+
+/* ---------- 地面 ---------- */
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(9,9), M.floor);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.31;
+ground.receiveShadow = true;
+scene.add(ground);
+var grid = new THREE.GridHelper(4.2, 14, 0x98a0aa, 0xb6bdc6);
+grid.position.y = -0.305;
+scene.add(grid);
+
+/* ---------- 工具函数 ---------- */
+function box(w,h,d,mat){ return new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat); }
+function cyl(rt,rb,h,mat,seg){ return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||24), mat); }
+function edges(mesh, color){
+  var g = new THREE.EdgesGeometry(mesh.geometry);
+  var ls = new THREE.LineSegments(g, mkLineMat(color));
+  ls.position.copy(mesh.position);
+  ls.rotation.copy(mesh.rotation);
+  ls.scale.copy(mesh.scale);
+  return ls;
+}
+function darkDisc(r){
+  return new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.0006,20), M.dark);
+}
+
+/* =====================================================================
+ * 冲床（半透明 C 形机身）
+ * ===================================================================== */
+var pressGrp = new THREE.Group(); scene.add(pressGrp);
+var bed = box(2.0,0.06,1.1,M.press); bed.position.y=-0.03; bed.receiveShadow=true; pressGrp.add(bed);
+[[-0.85,-0.45],[0.85,-0.45],[-0.85,0.45],[0.85,0.45]].forEach(function(p){
+  var lg = box(0.15,0.25,0.15,M.press);
+  lg.position.set(p[0],-0.185,p[1]); pressGrp.add(lg);
+});
+[[-0.95,-0.48],[0.95,-0.48],[-0.95,0.48],[0.95,0.48]].forEach(function(p){
+  var c = box(0.22,0.95,0.22,M.press);
+  c.position.set(p[0],0.445,p[1]); pressGrp.add(c);
+});
+var crown = box(2.05,0.25,1.2,M.press); crown.position.y=1.075; pressGrp.add(crown);
+var ram = box(0.55,0.3,0.45,M.ram); ram.position.set(0,0.65,0); ram.castShadow=true; pressGrp.add(ram);
+var ramE = edges(crown,0x555c64); pressGrp.add(ramE);
+
+/* =====================================================================
+ * 模具主体（下模组 / 上模组 / 导柱 / 料带 / 废料与成品）
+ * ===================================================================== */
+var dieRoot = new THREE.Group(); scene.add(dieRoot);
+var lowerGrp = new THREE.Group(); dieRoot.add(lowerGrp);   // 固定
+var upperGrp = new THREE.Group(); dieRoot.add(upperGrp);   // 随滑块运动
+var pillarGrp = new THREE.Group(); dieRoot.add(pillarGrp); // 导柱（固定）/导套（随上模）
+var stripGrp = new THREE.Group(); dieRoot.add(stripGrp);
+var scrapGrp = new THREE.Group(); scene.add(scrapGrp);
+var prodGrp = new THREE.Group(); scene.add(prodGrp);
+
+/* ----- 下模座 ----- */
+var lowerShell = new THREE.Group(); lowerGrp.add(lowerShell);
+var baseL = box(DIE_L,0.15,DIE_W,M.castIron); baseL.position.y=0.075; baseL.castShadow=true; baseL.receiveShadow=true; lowerShell.add(baseL);
+lowerShell.add(edges(baseL,0x2c3035));
+var diePlate = box(DIE_L,0.04,DIE_W,M.castIron2); diePlate.position.y=0.17; lowerShell.add(diePlate);
+lowerShell.add(edges(diePlate,0x22262a));
+var lugAnchor = new THREE.Group(); dieRoot.add(lugAnchor);
+function upperLugAdd(m){ lugAnchor.add(m); }
+/* 吊环 / 铭牌 / 限位块 / 传感器支架（细节） */
+[0.6,-0.6].forEach(function(x){
+  var lug = new THREE.Mesh(new THREE.TorusGeometry(0.028,0.007,10,22), M.punchDark);
+  lug.position.set(x,0.505,0); lug.rotation.x=Math.PI/2; lug.castShadow=true; upperLugAdd(lug);
+});
+var plate = box(0.17,0.09,0.006,M.steel); plate.position.set(-0.55,0.11,0.304); lowerShell.add(plate);
+lowerShell.add(edges(plate,0x3a4046));
+[[-0.7,-0.29],[0.7,0.29]].forEach(function(p){
+  var blk = box(0.055,0.035,0.035,M.red); blk.position.set(p[0],0.018,p[1]); lowerShell.add(blk);
+});
+var sensor = box(0.02,0.06,0.02,M.red); sensor.position.set(0.14,0.05,0.302); lowerShell.add(sensor);
+var sensorArm = box(0.03,0.012,0.03,M.steel); sensorArm.position.set(0.14,0.082,0.302); lowerShell.add(sensorArm);
+/* 导料板（沿料带两侧） */
+[-0.058,0.058].forEach(function(z){
+  var rail = box(DIE_L,0.03,0.012,M.rail); rail.position.set(0,0.177,z); lowerShell.add(rail);
+});
+/* 浮升销 */
+var pinGrp = new THREE.Group(); lowerGrp.add(pinGrp);
+var liftPins = [];
+for(var k=1;k<=8;k++){
+  [-0.035,0.035].forEach(function(z){
+    var p = cyl(0.0025,0.0025,0.012,M.steel,14);
+    p.position.set(ST_X0+(k-1)*PITCH,0.184,z); pinGrp.add(p); liftPins.push(p);
+  });
+}
+
+/* ----- 上模座组 ----- */
+var upperShell = new THREE.Group(); upperGrp.add(upperShell);
+var baseU = box(DIE_L,0.17,DIE_W,M.castIron); baseU.position.y=0.415; baseU.castShadow=true; upperShell.add(baseU);
+upperShell.add(edges(baseU,0x2c3035));
+var padPlate = box(DIE_L,0.03,DIE_W,M.castIron2); padPlate.position.y=0.315; upperShell.add(padPlate);
+var punchPlate = box(DIE_L,0.06,DIE_W,M.castIron2); punchPlate.position.y=0.27; upperShell.add(punchPlate);
+upperShell.add(edges(punchPlate,0x22262a));
+var stripper = box(DIE_L,0.044,DIE_W,M.steel); stripper.position.y=0.218; stripper.castShadow=true; upperShell.add(stripper);
+upperShell.add(edges(stripper,0x3a4046));
+
+/* ----- 导柱导套 ----- */
+var bushingGrp = new THREE.Group(); upperGrp.add(bushingGrp);
+[[-0.66,-0.24],[0.66,-0.24],[-0.66,0.24],[0.66,0.24]].forEach(function(p){
+  var col = cyl(0.02,0.02,0.31,M.punch,20); col.position.set(p[0],0.305,p[1]); col.castShadow=true; pillarGrp.add(col);
+  var bush = cyl(0.027,0.027,0.14,M.bronze,20); bush.position.set(p[0],0.33,p[1]); bush.castShadow=true; bushingGrp.add(bush);
+});
+
+/* =====================================================================
+ * 工位信息
+ * ===================================================================== */
+var ST_INFO = [
+  {n:"工位 1", t:"冲导正孔",
+   d:"两个 Ø4mm 圆形冲头在料带上冲出 2 个导正孔，用于后续各工位定位。废料为两个小圆片，经下模漏料孔排出。"},
+  {n:"工位 2", t:"冲工艺孔",
+   d:"异形冲头（矩形+圆弧）冲出工艺孔，形状可见。废料从下模漏料孔掉落。"},
+  {n:"工位 3", t:"切边",
+   d:"两个侧切冲头切除料带两侧部分材料，形成工件外形轮廓。切下的条状废料落入下模废料槽。"},
+  {n:"工位 4", t:"弯曲（向上折弯 90°）",
+   d:"V 形弯曲：冲头下压将舌片沿凹模刃口折起 90°（允差 ±0.5°）。弯曲内圆角 R0.5mm，舌片 10×8×0.3mm。凹模内顶料板在弯曲后顶出工件。"},
+  {n:"工位 5", t:"整形",
+   d:"整形冲头对弯曲部分压平，保证 90° 角度与尺寸精度。凹模内设限位块，防止过度变形。"},
+  {n:"工位 6", t:"拉深（圆筒形浅拉深）",
+   d:"圆筒浅拉深：外径 Ø20mm、内径 Ø19.4mm、深度 5mm、壁厚 0.3mm，底部圆角外 R1 / 内 R0.7。冲头下行将材料拉入凹模形成杯形，回程后由顶料杆顶出。"},
+  {n:"工位 7", t:"冲孔",
+   d:"两个 Ø2mm 冲头在拉深杯底冲出 2 个小孔。废料小圆片从下模漏出。"},
+  {n:"工位 8", t:"落料",
+   d:"外形轮廓冲头将成品零件从料带上完全切断分离，成品落入下方收集箱。此后料带成为网格状废料骨架，从右侧排出。"}
+];
+var stationGroups = [];   // 每工位高亮组
+var stationHit = [];      // 悬停检测
+var stationX = [];        // 工位中心 x
+var punchGrp = new THREE.Group(); upperGrp.add(punchGrp);
+var dieGrp = new THREE.Group(); lowerGrp.add(dieGrp);
+for(var k=1;k<=8;k++){
+  var sx = ST_X0+(k-1)*PITCH; stationX.push(sx);
+}
+
+/* =====================================================================
+ * 料带单元（含变形特征）
+ * ===================================================================== */
+var cells = [];
+function makeCell(){
+  var g = new THREE.Group();
+  var base = box(PITCH, STRIP_T, STRIP_W, M.strip);
+  base.position.y = STRIP_Y; base.castShadow = true; base.receiveShadow = true;
+  g.add(base);
+
+  /* 舌片（弯曲特征，绕折弯线旋转，折弯线位于舌片根部） */
+  var tg = new THREE.Group();
+  var tb = new THREE.Mesh(new THREE.BoxGeometry(0.010, STRIP_T, 0.008), M.strip);
+  tb.geometry.translate(0.005, -STRIP_T/2, 0); // 枢轴在折弯线 x=0
+  tg.add(tb);
+  tg.position.set(0.012, STRIP_Y+STRIP_T/2, 0); // 折弯线在料带顶面
+  tg.visible = false;
+  g.add(tg);
+
+  /* 圆杯（拉深特征：冲头将材料拉入凹模，杯体位于料带下方，开口朝上） */
+  var cg = new THREE.Group();
+  var wall = new THREE.Mesh(new THREE.CylinderGeometry(0.010,0.010,0.005,26,1,true), M.strip);
+  wall.position.y = -0.0025;
+  var cb = new THREE.Mesh(new THREE.CircleGeometry(0.010,26), M.strip);
+  cb.rotation.x = -Math.PI/2;
+  cb.position.y = -0.005;
+  cg.add(wall, cb);
+  cg.position.set(0, STRIP_Y+STRIP_T/2, 0);
+  cg.visible = false;
+  g.add(cg);
+
+  /* 孔 / 切口特征（深色贴片示意） */
+  var dec = new THREE.Group(); g.add(dec);
+  var pilot1 = darkDisc(0.003), pilot2 = darkDisc(0.003);
+  pilot1.position.set(0,0.1968,0.02); pilot2.position.set(0,0.1968,-0.02);
+  dec.add(pilot1, pilot2);
+  var shaped = box(0.008,0.0006,0.004,M.dark); shaped.position.set(0,0.1968,0.025);
+  var shapedR = darkDisc(0.0025); shapedR.position.set(0,0.1968,0.025);
+  dec.add(shaped, shapedR);
+  var trimL = box(PITCH,0.0006,0.006,M.dark); trimL.position.set(0,0.1968,0.047);
+  var trimR = box(PITCH,0.0006,0.006,M.dark); trimR.position.set(0,0.1968,-0.047);
+  dec.add(trimL, trimR);
+  var cut = box(0.024,0.0006,0.016,M.dark); cut.position.set(0,0.1968,0);
+  dec.add(cut);
+  var ch1 = darkDisc(0.0018); ch1.position.set(0,0.1878,0.005);   // 杯底冲孔（位于拉深杯底部）
+  var ch2 = darkDisc(0.0018); ch2.position.set(0,0.1878,-0.005);
+  dec.add(ch1, ch2);
+
+  var cell = {
+    g:g, base:base, tongue:tg, cup:cg, dec:dec,
+    pilots:true, shaped:true, trim:true, cut:true, cupHoles:true, state:0
+  };
+  return cell;
+}
+/* 应用料带状态 */
+function applyState(cell, st){
+  cell.state = st;
+  cell.tongue.visible  = (st>=4 && st<=7);
+  cell.tongue.rotation.z = Math.PI/2;
+  cell.cup.visible     = (st>=6 && st<=7);
+  cell.cup.scale.y     = 1;
+  cell.dec.children[0].visible = st>=1;  // pilot1
+  cell.dec.children[1].visible = st>=1;  // pilot2
+  cell.dec.children[2].visible = st>=2;  // shaped box
+  cell.dec.children[3].visible = st>=2;  // shaped round
+  cell.dec.children[4].visible = st>=3;  // trimL
+  cell.dec.children[5].visible = st>=3;  // trimR
+  cell.dec.children[6].visible = st>=8;  // cut
+  cell.dec.children[7].visible = (st===7);  // cupHole1
+  cell.dec.children[8].visible = (st===7);  // cupHole2
+}
+for(var i=0;i<NCELL;i++){
+  var c = makeCell();
+  c.g.position.x = STRIP_X0 + i*PITCH;
+  var st = 0;
+  if(i>=5 && i<=12) st = i-5;   // 工位1..8 处：前序工位完成状态
+  else if(i>=13) st = 8;        // 尾部：废料骨架
+  applyState(c, st);
+  stripGrp.add(c.g);
+  cells.push(c);
+}
+/* 料带进料口延长段 */
+var leadIn = box(0.48, STRIP_T, STRIP_W, M.strip);
+leadIn.position.set(-0.51, STRIP_Y, 0); stripGrp.add(leadIn);
+var trailOut = box(0.48, STRIP_T, STRIP_W, M.strip);
+trailOut.position.set(0.51, STRIP_Y, 0); stripGrp.add(trailOut);
+
+function cellAt(k){ return cells[4+k]; } // 工位k对应单元下标 = 4+k
+
+/* =====================================================================
+ * 8 个工位：冲头（上模）+ 凹模镶块（下模）
+ * ===================================================================== */
+function makeInsert(x, z, w, d){
+  var ins = box(w, 0.042, d, M.copper);
+  ins.position.set(x, 0.171, z); ins.castShadow=true; ins.receiveShadow=true;
+  dieGrp.add(ins);
+  return ins;
+}
+function makePunch(x, z, w, d, mat, h){
+  h = h || 0.05;
+  var p = box(w, h, d, mat||M.punch);
+  p.position.set(x, 0.215, z); p.castShadow=true;
+  punchGrp.add(p);
+  return p;
+}
+function darkHole(x, z, r, h, w, d){
+  var hh;
+  if(r){ hh = cyl(r, r, h||0.03, M.dark, 20); }
+  else { hh = box(w, h||0.03, d, M.dark); }
+  hh.position.set(x, 0.162, z);
+  dieGrp.add(hh);
+  return hh;
+}
+
+var stVisual = []; // 每工位的悬停高亮用网格列表
+for(var k=1;k<=8;k++){
+  var sx = stationX[k-1];
+  var visList = [];
+
+  if(k===1){
+    /* 工位1：冲导正孔（2×Ø4） */
+    makePunch(sx, 0.02, 0.010, 0.010); makePunch(sx, -0.02, 0.010, 0.010);
+    var ins1 = makeInsert(sx, 0, 0.03, 0.04);
+    darkHole(sx, 0.02, 0.0035, 0.03); darkHole(sx, -0.02, 0.0035, 0.03);
+    visList.push(ins1);
+  } else if(k===2){
+    /* 工位2：冲工艺孔（异形） */
+    var p2 = makePunch(sx, 0.025, 0.012, 0.010);
+    var p2r = cyl(0.004,0.004,0.05,M.punch,18); p2r.position.set(sx,0.215,0.025); punchGrp.add(p2r);
+    var ins2 = makeInsert(sx, 0, 0.03, 0.04);
+    darkHole(sx, 0.025, null, 0.03, 0.008, 0.004);
+    var hr = cyl(0.0025,0.0025,0.03,M.dark,18); hr.position.set(sx,0.162,0.025); dieGrp.add(hr);
+    /* 导正销（工位2 起定位） */
+    [-0.02,0.02].forEach(function(z){
+      var pin = cyl(0.003,0.003,0.024,M.punchDark,14);
+      pin.position.set(sx,0.206,z); punchGrp.add(pin);
+    });
+    visList.push(ins2);
+  } else if(k===3){
+    /* 工位3：切边 */
+    makePunch(sx, 0.047, 0.012, 0.010); makePunch(sx, -0.047, 0.012, 0.010);
+    var ins3 = makeInsert(sx, 0, 0.03, 0.04);
+    darkHole(sx, 0.047, null, 0.03, 0.008, 0.012); darkHole(sx, -0.047, null, 0.03, 0.008, 0.012);
+    visList.push(ins3);
+  } else if(k===4){
+    /* 工位4：弯曲 90°（V 形） */
+    makePunch(sx, 0, 0.014, 0.012);
+    var ins4 = makeInsert(sx, 0, 0.03, 0.04);
+    /* 凹模刃口（折弯线） */
+    var blade = box(0.010, 0.018, 0.02, M.steel);
+    blade.position.set(sx+0.012, 0.178, 0); dieGrp.add(blade);
+    /* 顶料板（可活动，静态示意） */
+    var topPlate = box(0.016, 0.006, 0.014, M.bronze);
+    topPlate.position.set(sx-0.005, 0.168, 0); dieGrp.add(topPlate);
+    var spr = cyl(0.002,0.002,0.008,M.spring,10); spr.position.set(sx-0.005,0.162,0); dieGrp.add(spr);
+    visList.push(ins4, blade, topPlate);
+  } else if(k===5){
+    /* 工位5：整形 */
+    makePunch(sx, 0, 0.018, 0.014, M.punchDark);
+    var ins5 = makeInsert(sx, 0, 0.03, 0.04);
+    var lim = box(0.012, 0.012, 0.02, M.red);
+    lim.position.set(sx+0.012, 0.178, 0); dieGrp.add(lim);
+    visList.push(ins5, lim);
+  } else if(k===6){
+    /* 工位6：圆筒浅拉深（Ø20 × 5mm，开口朝上） */
+    var dp = cyl(0.010,0.010,0.05,M.gold,24);
+    dp.position.set(sx,0.215,0); punchGrp.add(dp); dp.castShadow=true;
+    var dpR = new THREE.Mesh(new THREE.TorusGeometry(0.010,0.0016,10,22), M.gold);
+    dpR.rotation.x = Math.PI/2;
+    dpR.position.set(sx,0.191,0); punchGrp.add(dpR);
+    /* 弹性压边圈 */
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(0.0125,0.002,10,22), M.blueRing);
+    ring.rotation.x = Math.PI/2;
+    ring.position.set(sx,0.194,0); punchGrp.add(ring);
+    var ins6 = makeInsert(sx, 0, 0.034, 0.044);
+    /* 凹模型腔（Ø22 锥口，深 5mm+）与开口 */
+    var cav = cyl(0.0115,0.0115,0.05,M.dark,26); cav.position.set(sx,0.164,0); dieGrp.add(cav);
+    var cavTop = darkDisc(0.0115); cavTop.position.set(sx,0.1918,0); dieGrp.add(cavTop);
+    /* 顶料杆 */
+    var ej = cyl(0.003,0.003,0.045,M.steel,14); ej.position.set(sx,0.16,0); dieGrp.add(ej);
+    var ejS = cyl(0.004,0.004,0.02,M.spring,12); ejS.position.set(sx,0.138,0); dieGrp.add(ejS);
+    visList.push(ins6, ring);
+  } else if(k===7){
+    /* 工位7：杯底冲孔（2×Ø2） */
+    makePunch(sx, 0.005, 0.008, 0.008, M.punch, 0.08); makePunch(sx, -0.005, 0.008, 0.008, M.punch, 0.08);
+    var ins7 = makeInsert(sx, 0, 0.03, 0.04);
+    var cav7 = cyl(0.0115,0.0115,0.05,M.dark,26); cav7.position.set(sx,0.164,0); dieGrp.add(cav7);
+    var cav7Top = darkDisc(0.0115); cav7Top.position.set(sx,0.1918,0); dieGrp.add(cav7Top);
+    darkHole(sx, 0.005, 0.002, 0.025); darkHole(sx, -0.005, 0.002, 0.025);
+    visList.push(ins7);
+  } else {
+    /* 工位8：落料 */
+    var frameGeo = new THREE.Shape();
+    frameGeo.moveTo(-0.015,-0.011); frameGeo.lineTo(0.015,-0.011); frameGeo.lineTo(0.015,0.011); frameGeo.lineTo(-0.015,0.011); frameGeo.closePath();
+    var holeS = new THREE.Path();
+    holeS.moveTo(-0.012,-0.008); holeS.lineTo(0.012,-0.008); holeS.lineTo(0.012,0.008); holeS.lineTo(-0.012,0.008); holeS.closePath();
+    frameGeo.holes.push(holeS);
+    var fg = new THREE.ExtrudeGeometry(frameGeo, {depth:0.05, bevelEnabled:false});
+    fg.translate(0, 0, -0.025);
+    var frame = new THREE.Mesh(fg, M.gold);
+    frame.position.set(sx,0.215,0); frame.castShadow=true; punchGrp.add(frame);
+    var ins8 = makeInsert(sx, 0, 0.036, 0.05);
+    var opn = box(0.024, 0.03, 0.016, M.dark);
+    opn.position.set(sx, 0.162, 0); dieGrp.add(opn);
+    var chute = cyl(0.014,0.014,0.17,M.dark,20);
+    chute.position.set(sx, 0.065, 0); dieGrp.add(chute);
+    visList.push(ins8);
+  }
+
+  /* 悬停命中区 */
+  var hit = new THREE.Mesh(new THREE.BoxGeometry(0.034,0.55,0.115),
+    new THREE.MeshBasicMaterial({visible:false}));
+  hit.position.set(sx, 0.26, 0);
+  scene.add(hit);
+  stationHit.push(hit);
+
+  /* 高亮框 */
+  var hg = new THREE.Group();
+  var hf = box(0.034,0.55,0.115,M.hiFill);
+  var he = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.034,0.55,0.115)), M.hiEdge);
+  hg.add(hf, he);
+  hg.position.set(sx, 0.26, 0);
+  hg.visible = false;
+  scene.add(hg);
+  stationGroups.push(hg);
+}
+
+/* 漏料孔（废料通道，贯穿下模座至下模底面） */
+[[1,0.02],[1,-0.02],[2,0.025],[3,0.047],[3,-0.047],[7,0.005],[7,-0.005]].forEach(function(e){
+  var ch = cyl(0.011,0.011,0.17,M.dark,18);
+  ch.position.set(stationX[e[0]-1], 0.065, e[1]);
+  dieGrp.add(ch);
+});
+
+/* =====================================================================
+ * 废料 / 成品收集装置
+ * ===================================================================== */
+var tray = box(1.45,0.06,0.55,M.tray); tray.position.set(0,-0.26,0); tray.receiveShadow=true; scene.add(tray);
+var prodBox = box(0.30,0.10,0.30,M.boxWall); prodBox.position.set(0.09,-0.26,0); scene.add(prodBox);
+
+/* 废料池 / 成品池 */
+var activeScraps = [];
+var activeProds = [];
+var prodCount = 0, scrapCount = 0;
+
+function spawnScrap(x, z, w, h, d){
+  if(activeScraps.length > 36) return;
+  var m = box(w, h||0.002, d, M.strip);
+  m.position.set(x, -0.02, z);
+  m.userData = {vx:(Math.random()-0.5)*0.25, vy:0, vz:(Math.random()-0.5)*0.25, rx:(Math.random()-0.5)*3, rz:(Math.random()-0.5)*3};
+  scrapGrp.add(m);
+  activeScraps.push(m);
+}
+function buildProduct(){
+  var g = new THREE.Group();
+  var pl = box(0.024, STRIP_T, 0.016, M.strip); pl.position.y = 0; g.add(pl);
+  var tg = new THREE.Group();
+  var tb = new THREE.Mesh(new THREE.BoxGeometry(0.010, STRIP_T, 0.008), M.strip);
+  tb.geometry.translate(0.005, -STRIP_T/2, 0);
+  tg.add(tb);
+  tg.position.set(0.012, STRIP_T/2, 0);
+  tg.rotation.z = Math.PI/2;
+  g.add(tg);
+  var wall = new THREE.Mesh(new THREE.CylinderGeometry(0.010,0.010,0.005,26,1,true), M.strip);
+  var cb = new THREE.Mesh(new THREE.CircleGeometry(0.010,26), M.strip);
+  cb.rotation.x = -Math.PI/2;
+  wall.position.y = -0.0045; cb.position.y = -0.007;
+  g.add(wall, cb);
+  var h1 = darkDisc(0.0018); h1.position.set(0, -0.0062, 0.005);
+  var h2 = darkDisc(0.0018); h2.position.set(0, -0.0062, -0.005);
+  g.add(h1, h2);
+  return g;
+}
+var productProto = buildProduct();
+
+/* =====================================================================
+ * 冲压循环事件
+ * ===================================================================== */
+function onBottom(){
+  /* 各工位完成冲压：料带状态推进 */
+  for(var k=1;k<=7;k++){
+    var c = cellAt(k);
+    if(c && c.state < k) applyState(c, k);
+  }
+  /* 废料掉落：工位1（2 小圆片）/ 工位2（工艺孔废料）/ 工位3（切边条）/ 工位7（2 小圆片） */
+  spawnScrap(stationX[0],  0.02, 0.006, 0.002, 0.006);
+  spawnScrap(stationX[0], -0.02, 0.006, 0.002, 0.006);
+  spawnScrap(stationX[1],  0.025, 0.008, 0.002, 0.004);
+  spawnScrap(stationX[2],  0.047, 0.02, 0.002, 0.006);
+  spawnScrap(stationX[2], -0.047, 0.02, 0.002, 0.006);
+  spawnScrap(stationX[6],  0.005, 0.003, 0.002, 0.003);
+  spawnScrap(stationX[6], -0.005, 0.003, 0.002, 0.003);
+}
+function onFeed(){
+  /* 料带步进：状态右移，最左补全新料带，最右（工位8 成品）分离下落 */
+  for(var i=NCELL-1;i>=1;i--){
+    applyState(cells[i], cells[i-1].state);
+  }
+  applyState(cells[0], 0);
+  applyState(cells[13], 8); // 工位8 成品已切离 → 料带尾部为废料骨架
+  /* 工位8 处成品落料 */
+  var prod = productProto.clone();
+  prod.position.set(stationX[7]+0.005, -0.02, 0);
+  prod.rotation.set((Math.random()-0.5)*0.3, (Math.random()-0.5)*0.3, 0);
+  prod.userData = {vy:0, landed:false};
+  prodGrp.add(prod);
+  activeProds.push(prod);
+  S.cycles++;
+}
+
+/* =====================================================================
+ * 动画主循环
+ * ===================================================================== */
+var clock = new THREE.Clock();
+var sparkVals = [];
+var lastSpark = 0;
+
+function update(dt){
+  var T = 60 / S.spm; // 循环周期（秒）
+  if(S.running){
+    S.t += dt;
+    if(S.t >= T){
+      if(S.singleMode){ S.running = false; S.singleMode = false; document.getElementById('btnRun').textContent='运行'; }
+      S.t -= T;
+      if(S.singleMode) S.t = 0; // 单步：不进入下一循环
+    }
+  }
+  var p = S.t / T;
+
+  /* 相位：下行 0→0.42，下死点保持 0.42→0.5，回程 0.5→0.90，送料 0.90→1.0 */
+  var upperY;
+  if(p < HOLD_BOTTOM){
+    var dp = p / HOLD_BOTTOM;
+    upperY = STROKE * (1 - Math.sin(dp*Math.PI/2));
+  } else if(p < 0.50){
+    upperY = 0;
+  } else if(p < HOLD_TOP){
+    var up = (p-0.50)/(HOLD_TOP-0.50);
+    upperY = STROKE * Math.sin(up*Math.PI/2);
+  } else {
+    upperY = STROKE;
+  }
+
+  /* 事件 */
+  if(!S.bottomFired && p >= HOLD_BOTTOM){ S.bottomFired = true; onBottom(); }
+  if(p < HOLD_BOTTOM) S.bottomFired = false;
+  if(!S.feedFired && p >= HOLD_TOP && !S.singleMode){
+    S.feedFired = true; onFeed();
+  }
+  if(p < HOLD_TOP) S.feedFired = false;
+
+  /* 送料相位：料带平移 + 浮升销托起 */
+  var fp = 0;
+  if(p >= HOLD_TOP && !S.singleMode){
+    fp = (p - HOLD_TOP) / (1 - HOLD_TOP);
+  }
+  stripGrp.position.x = PITCH * fp;
+  stripGrp.position.y = 0.002 * fp;
+  pinGrp.position.y = 0.002 * fp;
+
+  /* 下行时：工位4 舌片折弯 / 工位6 圆杯成形 */
+  if(p < HOLD_BOTTOM){
+    var dp = p / HOLD_BOTTOM;
+    var c4 = cellAt(4);
+    if(c4 && c4.state === 3){ c4.tongue.visible = true; c4.tongue.rotation.z = Math.PI/2 * dp; }
+    var c6 = cellAt(6);
+    if(c6 && c6.state === 5){ c6.cup.visible = true; c6.cup.scale.y = Math.max(0.02, dp); }
+  }
+
+  /* 上模位置（含拆解偏移） */
+  var off = (S.exploded ? EXPLODE : 0) + upperY;
+  upperGrp.position.y = off;
+  ram.position.y = 0.65 + off;
+
+  /* 废料 / 成品下落 */
+  var g = 5.5, landY = -0.225, boxLand = -0.215;
+  for(var i=activeScraps.length-1;i>=0;i--){
+    var s = activeScraps[i];
+    s.userData.vy -= g*dt;
+    s.position.y += s.userData.vy*dt;
+    s.position.x += s.userData.vx*dt;
+    s.position.z += s.userData.vz*dt;
+    s.rotation.x += s.userData.rx*dt; s.rotation.z += s.userData.rz*dt;
+    if(s.position.y <= landY){
+      s.position.y = landY;
+      scrapCount++;
+      if(scrapCount > 52){ scrapCount--; scrapGrp.remove(activeScraps[i]); activeScraps.splice(i,1); }
+      else { scrapGrp.remove(s); activeScraps.splice(i,1); }
+    }
+  }
+  for(var j=activeProds.length-1;j>=0;j--){
+    var pd = activeProds[j];
+    if(!pd.userData.landed){
+      pd.userData.vy -= g*dt;
+      pd.position.y += pd.userData.vy*dt;
+      pd.rotation.x += dt*2.2; pd.rotation.z += dt*1.4;
+      if(pd.position.y <= boxLand){
+        pd.position.y = boxLand;
+        pd.rotation.set(0,0,0);
+        pd.userData.landed = true;
+        prodCount++;
+        if(prodCount > 13){
+          prodCount--;
+          prodGrp.remove(activeProds[j]); activeProds.splice(j,1);
+        }
+      }
+    }
+  }
+
+  /* 数据面板 */
+  S.force = 265 + 13*Math.sin(S.cycles*7.3 + performance.now()*0.012) + 4*Math.sin(performance.now()*0.05);
+  S.force = Math.min(280, Math.max(250, S.force));
+  S.temp = Math.min(55, 25 + S.cycles*0.008);
+  document.getElementById('hudSpm').textContent = S.spm + ' 次/分';
+  document.getElementById('hudForce').textContent = S.force.toFixed(0) + ' kN';
+  document.getElementById('hudTemp').textContent = S.temp.toFixed(1) + ' ℃';
+  document.getElementById('hudCount').textContent = S.cycles;
+  if(performance.now() - lastSpark > 80){
+    lastSpark = performance.now();
+    sparkVals.push(S.force);
+    if(sparkVals.length > 60) sparkVals.shift();
+    drawSpark();
+  }
+
+  /* 工位悬停高亮 */
+  updateHover();
+  updateLabels();
+
+  controls.update();
+  /* 相机动画 */
+  if(camAnim.active){
+    camera.position.lerp(camAnim.pos, 0.08);
+    controls.target.lerp(camAnim.tgt, 0.08);
+    if(camera.position.distanceTo(camAnim.pos) < 0.008) camAnim.active = false;
+  }
+  renderer.render(scene, camera);
+}
+
+function drawSpark(){
+  var cv = document.getElementById('spark');
+  var ctx = cv.getContext('2d');
+  var w = cv.width, h = cv.height;
+  ctx.clearRect(0,0,w,h);
+  ctx.strokeStyle = '#2a313b'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(0,h*0.5); ctx.lineTo(w,h*0.5); ctx.stroke();
+  if(sparkVals.length < 2) return;
+  ctx.beginPath();
+  for(var i=0;i<sparkVals.length;i++){
+    var x = i/(60-1)*w;
+    var y = h - (sparkVals[i]-245)/40*h;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle = '#35d0a8'; ctx.lineWidth = 1.6; ctx.stroke();
+}
+
+/* =====================================================================
+ * 悬停高亮 / 标签 / 相机聚焦
+ * ===================================================================== */
+var raycaster = new THREE.Raycaster();
+var pointer = new THREE.Vector2();
+var mouseDown = {x:0, y:0, moved:false};
+renderer.domElement.addEventListener('mousedown', function(e){
+  mouseDown.x = e.clientX; mouseDown.y = e.clientY; mouseDown.moved = false;
+});
+renderer.domElement.addEventListener('mousemove', function(e){
+  if(Math.abs(e.clientX-mouseDown.x) > 5 || Math.abs(e.clientY-mouseDown.y) > 5) mouseDown.moved = true;
+  pointer.x = (e.clientX/window.innerWidth)*2 - 1;
+  pointer.y = -(e.clientY/window.innerHeight)*2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  var hits = raycaster.intersectObjects(stationHit, false);
+  S.hover = hits.length ? stationHit.indexOf(hits[0].object) : -1;
+});
+var labelEls = [];
+(function buildLabels(){
+  var host = document.body;
+  for(var k=0;k<8;k++){
+    var el = document.createElement('div');
+    el.className = 'slabel';
+    el.textContent = '工位' + (k+1);
+    host.appendChild(el);
+    labelEls.push(el);
+  }
+})();
+var lastHover = -1;
+function updateHover(){
+  if(S.hover !== lastHover){
+    if(lastHover >= 0) stationGroups[lastHover].visible = false;
+    if(S.hover >= 0){
+      stationGroups[S.hover].visible = true;
+      document.getElementById('hoverInfo').style.display = 'block';
+      document.getElementById('hiTitle').textContent = ST_INFO[S.hover].n + '：' + ST_INFO[S.hover].t;
+      document.getElementById('hiDesc').textContent = ST_INFO[S.hover].d;
+    } else {
+      document.getElementById('hoverInfo').style.display = 'none';
+    }
+    lastHover = S.hover;
+  }
+  for(var i=0;i<8;i++){
+    labelEls[i].classList.toggle('hot', i===S.hover);
+  }
+}
+function updateLabels(){
+  var w = window.innerWidth, h = window.innerHeight;
+  for(var k=0;k<8;k++){
+    var v = new THREE.Vector3(stationX[k], 0.56, 0);
+    v.project(camera);
+    if(v.z > 1){ labelEls[k].style.display='none'; continue; }
+    labelEls[k].style.display = 'block';
+    labelEls[k].style.left = ((v.x*0.5+0.5)*w) + 'px';
+    labelEls[k].style.top  = ((-v.y*0.5+0.5)*h) + 'px';
+  }
+}
+renderer.domElement.addEventListener('mouseleave', function(){ S.hover = -1; });
+renderer.domElement.addEventListener('click', function(e){
+  if(mouseDown.moved){ mouseDown.moved = false; return; }
+  if(S.hover >= 0) focusStation(S.hover+1);
+});
+function focusStation(k){
+  S.focus = k;
+  var sx = stationX[k-1];
+  camAnim.pos.set(sx + 0.48, 0.75, 0.95);
+  camAnim.tgt.set(sx, 0.28, 0);
+  camAnim.active = true;
+}
+
+/* =====================================================================
+ * UI 绑定
+ * ===================================================================== */
+document.getElementById('btnRun').addEventListener('click', function(){
+  S.running = !S.running;
+  this.textContent = S.running ? '暂停' : '运行';
+  if(S.running) S.singleMode = false;
+});
+document.getElementById('btnStep').addEventListener('click', function(){
+  if(S.singleMode) return;
+  S.running = true; S.singleMode = true;
+  S.t = 0; S.bottomFired = false; S.feedFired = false;
+  document.getElementById('btnRun').textContent = '单步中';
+});
+document.getElementById('btnExplode').addEventListener('click', function(){
+  S.exploded = !S.exploded;
+  this.textContent = S.exploded ? '合并' : '拆解';
+  this.classList.toggle('active', S.exploded);
+});
+
+/* 速度 */
+var spmEl = document.getElementById('spm');
+spmEl.addEventListener('input', function(){
+  S.spm = +this.value;
+  document.getElementById('spmVal').textContent = this.value;
+});
+
+/* 剖面 */
+function setSX(on){
+  S.sxOn = on;
+  document.getElementById('btnSX').classList.toggle('active', on);
+  document.getElementById('sxRange').disabled = !on;
+  if(on){
+    clipX.constant = -S.sxPos;
+    updateCutFaces();
+  }
+  applyClipping();
+}
+function setSY(on){
+  S.syOn = on;
+  document.getElementById('btnSY').classList.toggle('active', on);
+  document.getElementById('syRange').disabled = !on;
+  if(on){
+    clipY.constant = -S.syPos;
+    updateCutFaces();
+  }
+  applyClipping();
+}
+function updateCutFaces(){
+  if(S.sxOn){
+    if(!cutFaceX){
+      cutFaceX = new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.7), M.cutPlane);
+      cutFaceX.rotation.y = Math.PI/2;
+      scene.add(cutFaceX);
+    }
+    cutFaceX.position.set(S.sxPos, 0.55, 0);
+  } else if(cutFaceX){ scene.remove(cutFaceX); cutFaceX = null; }
+  if(S.syOn){
+    if(!cutFaceY){
+      cutFaceY = new THREE.Mesh(new THREE.PlaneGeometry(2.0,1.7), M.cutPlane);
+      scene.add(cutFaceY);
+    }
+    cutFaceY.position.set(0, 0.55, S.syPos);
+  } else if(cutFaceY){ scene.remove(cutFaceY); cutFaceY = null; }
+}
+document.getElementById('btnSX').addEventListener('click', function(){ setSX(!S.sxOn); });
+document.getElementById('btnSY').addEventListener('click', function(){ setSY(!S.syOn); });
+document.getElementById('btnSXOff').addEventListener('click', function(){ setSX(false); setSY(false); });
+var sxR = document.getElementById('sxRange');
+sxR.addEventListener('input', function(){
+  S.sxPos = (+this.value)/1000;
+  document.getElementById('sxVal').textContent = this.value + 'mm';
+  clipX.constant = -S.sxPos;
+  updateCutFaces();
+});
+var syR = document.getElementById('syRange');
+syR.addEventListener('input', function(){
+  S.syPos = (+this.value)/1000;
+  document.getElementById('syVal').textContent = this.value + 'mm';
+  clipY.constant = -S.syPos;
+  updateCutFaces();
+});
+
+/* 视图 */
+document.querySelectorAll('.viewBtn').forEach(function(b){
+  b.addEventListener('click', function(){
+    var v = b.getAttribute('data-view');
+    if(v==='overview'){ camAnim.pos.set(1.55,0.42,2.2); camAnim.tgt.set(0,0.26,0); }
+    else if(v==='top'){ camAnim.pos.set(0,2.0,0.02); camAnim.tgt.set(0,0.2,0); }
+    else if(v==='front'){ camAnim.pos.set(0,0.5,1.7); camAnim.tgt.set(0,0.25,0); }
+    else { camAnim.pos.set(1.7,0.5,0.02); camAnim.tgt.set(0,0.25,0); }
+    camAnim.active = true;
+  });
+});
+
+/* 部件显示 */
+document.getElementById('cbUpper').addEventListener('change', function(e){ upperShell.visible = e.target.checked; });
+document.getElementById('cbLower').addEventListener('change', function(e){ lowerShell.visible = e.target.checked; });
+document.getElementById('cbPunch').addEventListener('change', function(e){ punchGrp.visible = e.target.checked; });
+document.getElementById('cbDie').addEventListener('change', function(e){ dieGrp.visible = e.target.checked; });
+document.getElementById('cbPillar').addEventListener('change', function(e){ pillarGrp.visible = e.target.checked; bushingGrp.visible = e.target.checked; });
+document.getElementById('cbStrip').addEventListener('change', function(e){ stripGrp.visible = e.target.checked; });
+document.getElementById('cbPress').addEventListener('change', function(e){ pressGrp.visible = e.target.checked; });
+document.getElementById('cbScrap').addEventListener('change', function(e){
+  scrapGrp.visible = e.target.checked; prodGrp.visible = e.target.checked;
+  tray.visible = e.target.checked;
+  prodBox.visible = e.target.checked;
+});
+
+/* 工位按钮 */
+var stGrid = document.getElementById('stGrid');
+for(var k=0;k<8;k++){
+  (function(k){
+    var b = document.createElement('button');
+    b.className = 'stbtn';
+    b.textContent = '工位' + (k+1);
+    b.addEventListener('click', function(){ focusStation(k+1); });
+    stGrid.appendChild(b);
+  })(k);
+}
+/* 工位状态灯 */
+var leds = document.getElementById('leds');
+for(var k=0;k<8;k++){
+  var d = document.createElement('div');
+  d.className = 'led on';
+  leds.appendChild(d);
+}
+
+/* 窗口尺寸 */
+window.addEventListener('resize', function(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+/* 启动提示自动淡出 */
+setTimeout(function(){
+  var h = document.getElementById('hint');
+  if(h){ h.style.opacity = '0'; setTimeout(function(){ if(h.parentNode) h.parentNode.removeChild(h); }, 1200); }
+}, 9000);
+
+/* 主循环 */
+function loop(){
+  requestAnimationFrame(loop);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+}
+loop();
+
+})();
+</script>
+</body>
+</html>

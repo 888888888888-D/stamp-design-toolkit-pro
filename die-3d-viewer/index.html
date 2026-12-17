@@ -1,0 +1,1470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>模具配件3D查看器 · DXF图纸转3D · 级进模仿真</title>
+<style>
+  :root{
+    --bg:#0f1216; --panel:#171b21; --panel2:#1f242c; --line:#2c333e;
+    --text:#dfe5ec; --dim:#8b95a3; --accent:#4aa8ff; --accent2:#35d0a8;
+    --warn:#e8b04a; --ok:#35d0a8; --danger:#e05d5d;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+  #viewport{position:fixed;inset:0;display:block;cursor:grab}
+  #viewport:active{cursor:grabbing}
+
+  /* 顶部标题 */
+  #titlebar{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:rgba(23,27,33,.92);border:1px solid var(--line);border-radius:10px;padding:8px 20px;z-index:20;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
+  #titlebar h1{font-size:14px;font-weight:600;letter-spacing:1px}
+  #titlebar p{font-size:11px;color:var(--dim);margin-top:2px}
+
+  /* 左侧面板 */
+  #leftPanel{position:fixed;left:12px;top:12px;bottom:12px;width:310px;z-index:15;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-right:3px}
+  .card{background:rgba(23,27,33,.93);border:1px solid var(--line);border-radius:10px;padding:10px 12px;backdrop-filter:blur(6px)}
+  .card h2{font-size:11px;font-weight:600;color:var(--dim);letter-spacing:2px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+  .card h2::before{content:"";width:3px;height:11px;background:var(--accent);border-radius:2px}
+
+  /* 配件树 */
+  .compTree{max-height:340px;overflow-y:auto}
+  .compGroup{margin-bottom:4px}
+  .compGroupTitle{font-size:11px;color:var(--accent2);font-weight:600;padding:4px 0;cursor:pointer;user-select:none}
+  .compItem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;font-size:12px;transition:background .15s}
+  .compItem:hover{background:rgba(74,168,255,.1)}
+  .compItem.active{background:rgba(74,168,255,.2);border:1px solid var(--accent)}
+  .compSwatch{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(255,255,255,.2)}
+  .compName{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .compQty{font-size:10px;color:var(--dim);flex:none}
+  .compVis{width:14px;height:14px;flex:none;cursor:pointer;opacity:.7}
+  .compVis:hover{opacity:1}
+
+  /* DXF 上传 */
+  .dropZone{border:2px dashed var(--line);border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:all .2s;font-size:12px;color:var(--dim)}
+  .dropZone:hover,.dropZone.drag{border-color:var(--accent);background:rgba(74,168,255,.08);color:var(--text)}
+  .dropZone b{color:var(--accent)}
+  #dxfInfo{font-size:11px;color:var(--dim);margin-top:8px;line-height:1.6}
+  #dxfInfo b{color:var(--accent2)}
+  .btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .btn{flex:1;min-width:60px;padding:6px 8px;font-size:12px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+  .btn:hover{border-color:var(--accent);color:#fff}
+  .btn.active{background:rgba(74,168,255,.18);border-color:var(--accent);color:#bfe0ff}
+  .btn.primary{background:rgba(53,208,168,.16);border-color:var(--accent2);color:#bff3e2}
+  .btn.warn.active{background:rgba(232,176,74,.18);border-color:var(--warn);color:#ffe2ae}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .seg{display:flex;gap:6px;align-items:center;margin-top:6px}
+  .seg label{font-size:11px;color:var(--dim);flex:none;min-width:48px}
+  .seg input[type=range]{flex:1;accent-color:var(--accent);height:4px}
+  .seg .val{font-size:11px;color:var(--accent);min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* 右侧面板 */
+  #rightPanel{position:fixed;right:12px;top:12px;bottom:12px;width:290px;z-index:15;display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding-left:3px}
+
+  /* 配件详情 */
+  #detailPanel .dTitle{font-size:15px;font-weight:600;color:#fff;margin-bottom:2px}
+  #detailPanel .dType{font-size:11px;color:var(--accent2);margin-bottom:10px}
+  .dRow{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;border-bottom:1px solid rgba(255,255,255,.05)}
+  .dRow span:first-child{color:var(--dim)}
+  .dRow span:last-child{color:var(--text);font-weight:500;text-align:right}
+  .dFunc{margin-top:10px;padding:8px 10px;background:rgba(74,168,255,.08);border-left:3px solid var(--accent);border-radius:4px;font-size:12px;line-height:1.7;color:#cfe0f5}
+  .dNotes{margin-top:8px;font-size:11px;color:var(--dim);line-height:1.6}
+  .dEmpty{text-align:center;color:var(--dim);font-size:12px;padding:20px 10px}
+
+  /* HUD */
+  .hudRow{display:flex;justify-content:space-between;padding:3px 0;font-size:12px;color:var(--dim)}
+  .hudRow b{color:var(--text);font-size:13px;font-variant-numeric:tabular-nums}
+  .leds{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+  .led{width:8px;height:8px;border-radius:50%;background:#3a4350}
+  .led.on{background:var(--ok);box-shadow:0 0 5px rgba(53,208,168,.7)}
+
+  /* 底部控制条 */
+  #bottomBar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(23,27,33,.94);border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:18;display:flex;gap:8px;align-items:center;backdrop-filter:blur(6px)}
+  #bottomBar .btn{min-width:56px}
+
+  /* 悬停提示 */
+  #hoverTip{position:fixed;pointer-events:none;background:rgba(15,18,22,.95);border:1px solid var(--accent);border-radius:6px;padding:6px 10px;font-size:12px;color:#fff;z-index:30;display:none;max-width:220px}
+  #hoverTip b{color:var(--accent2)}
+
+  /* 图例 */
+  #legend{position:fixed;left:330px;bottom:12px;z-index:14;background:rgba(23,27,33,.85);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:10px;color:var(--dim);max-width:200px}
+  #legend .lg-row{display:flex;align-items:center;gap:6px;padding:2px 0}
+  #legend .sw{width:10px;height:7px;border-radius:2px;flex:none}
+
+  @media (max-width:1200px){
+    #leftPanel{width:270px}#rightPanel{width:260px}
+  }
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+
+<div id="titlebar">
+  <h1>模具配件 3D 查看器 · DXF 图纸转 3D · 级进模仿真</h1>
+  <p>左键旋转 / 滚轮缩放 / 右键平移 · 点击配件查看详情 · 上传 DXF 图纸自动生成 3D 模型</p>
+</div>
+
+<!-- 左侧面板 -->
+<div id="leftPanel">
+  <div class="card">
+    <h2>模具配件清单 (BOM)</h2>
+    <div class="compTree" id="compTree"></div>
+  </div>
+
+  <div class="card">
+    <h2>DXF 图纸上传 → 3D</h2>
+    <div class="dropZone" id="dropZone">
+      <div style="font-size:22px;margin-bottom:6px">📐</div>
+      点击或拖拽 <b>DXF 文件</b> 到此处<br>
+      <span style="font-size:10px">支持 LINE / CIRCLE / ARC / LWPOLYLINE</span>
+    </div>
+    <input type="file" id="dxfInput" accept=".dxf" style="display:none">
+    <div id="dxfInfo">尚未上传图纸。上传后可预览2D轮廓并拉伸为3D实体。</div>
+    <div class="seg">
+      <label>拉伸厚度</label>
+      <input type="range" id="extrudeDepth" min="1" max="100" value="20">
+      <span class="val" id="extrudeDepthVal">20mm</span>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" id="btnExtrude" disabled>拉伸为3D</button>
+      <button class="btn" id="btnClearDxf" disabled>清除</button>
+    </div>
+    <div id="contourPanel" style="display:none;margin-top:8px">
+      <div style="font-size:11px;color:var(--dim);margin-bottom:4px">闭合轮廓分配（外环=零件，内孔=镂空）：</div>
+      <div id="contourList" style="max-height:200px;overflow-y:auto"></div>
+      <div class="btnrow" style="margin-top:6px">
+        <button class="btn primary" id="btnGen3D">按轮廓生成3D</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>视图控制</h2>
+    <div class="btnrow">
+      <button class="btn viewBtn" data-view="iso">等轴测</button>
+      <button class="btn viewBtn" data-view="top">俯视</button>
+      <button class="btn viewBtn" data-view="front">正视</button>
+      <button class="btn viewBtn" data-view="side">侧视</button>
+    </div>
+    <div class="btnrow" style="margin-top:6px">
+      <button class="btn" id="btnSectionX">剖面X</button>
+      <button class="btn" id="btnSectionY">剖面Y</button>
+      <button class="btn" id="btnSectionOff">关剖面</button>
+    </div>
+  </div>
+</div>
+
+<!-- 右侧面板 -->
+<div id="rightPanel">
+  <div class="card" id="detailPanel">
+    <h2>配件详情</h2>
+    <div class="dEmpty" id="detailEmpty">点击左侧配件或3D模型中的零件<br>查看详细参数与功能说明</div>
+    <div id="detailContent" style="display:none">
+      <div class="dTitle" id="dName"></div>
+      <div class="dType" id="dType"></div>
+      <div id="dRows"></div>
+      <div class="dFunc" id="dFunc"></div>
+      <div class="dNotes" id="dNotes"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>实时数据</h2>
+    <div class="hudRow"><span>模具类型</span><b id="hudType">级进模</b></div>
+    <div class="hudRow"><span>配件总数</span><b id="hudCount">0</b></div>
+    <div class="hudRow"><span>总重量</span><b id="hudWeight">0 g</b></div>
+    <div class="hudRow"><span>冲压速度</span><b>1200 次/分</b></div>
+    <div class="hudRow"><span>冲压力</span><b id="hudForce">265 kN</b></div>
+    <div class="hudRow"><span>模具温度</span><b id="hudTemp">25 ℃</b></div>
+    <div class="hudRow"><span>累计冲压</span><b id="hudCycles">0</b></div>
+    <div class="leds" id="leds"></div>
+  </div>
+
+  <div class="card">
+    <h2>级进模仿真</h2>
+    <div class="btnrow">
+      <button class="btn primary active" id="btnRun">暂停</button>
+      <button class="btn" id="btnStep">单步</button>
+      <button class="btn warn" id="btnExplode">拆解</button>
+    </div>
+    <div class="seg" style="margin-top:6px">
+      <label>速度</label>
+      <input type="range" id="spmSlider" min="10" max="1200" value="1200">
+      <span class="val" id="spmVal">1200</span>
+    </div>
+    <div style="font-size:11px;color:var(--dim);margin-top:8px;line-height:1.6">
+      8工位：冲导正孔→冲工艺孔→切边→弯曲90°→整形→拉深→冲孔→落料
+    </div>
+  </div>
+</div>
+
+<!-- 底部控制条 -->
+<div id="bottomBar">
+  <button class="btn" id="btnShowAll">全部显示</button>
+  <button class="btn" id="btnHideUpper">隐藏上模</button>
+  <button class="btn" id="btnHideLower">隐藏下模</button>
+  <button class="btn" id="btnOnlyPunches">仅看冲头</button>
+  <button class="btn" id="btnReset">重置视图</button>
+</div>
+
+<div id="hoverTip"></div>
+<div id="legend">
+  <div class="lg-row"><span class="sw" style="background:#3a7bd5"></span>模座/垫板</div>
+  <div class="lg-row"><span class="sw" style="background:#ff6b6b"></span>凸模/冲头</div>
+  <div class="lg-row"><span class="sw" style="background:#845ef7"></span>凹模/镶件</div>
+  <div class="lg-row"><span class="sw" style="background:#95a5a6"></span>导柱/导套</div>
+  <div class="lg-row"><span class="sw" style="background:#f39c12"></span>弹簧/弹性件</div>
+  <div class="lg-row"><span class="sw" style="background:#7f8c8d"></span>紧固件</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+/* =====================================================================
+ * 模具配件3D查看器 · DXF转3D · 级进模仿真
+ * 结合本地项目 backend/stamping_3d/model_builder.py 与 punch_die_generator.py 配件数据
+ * ===================================================================== */
+
+/* ---------- 配件库数据（来自项目 punch_die_generator.py + model_builder.py） ---------- */
+var COMPONENT_LIB = [
+  {id:"upper_base", name:"上模座", type:"模座", group:"upper", shape:"box",
+   dims:{w:250,d:200,h:35}, material:"HT250", hardness:"", color:0x3a7bd5, qty:1,
+   func:"模具的基础承载件，连接冲床滑块，承受并传递冲压载荷。上模座通过螺钉与冲床滑块连接，带动整个上模部分上下运动。",
+   notes:"铸铁材质，需进行时效处理消除内应力。安装面平面度≤0.02mm。"},
+  {id:"upper_pad", name:"上垫板", type:"垫板", group:"upper", shape:"box",
+   dims:{w:200,d:160,h:10}, material:"45钢", hardness:"HRC40-45", color:0x5a9cf5, qty:1,
+   func:"垫在上模座与凸模固定板之间，承受凸模的反作用力，防止凸模尾部压陷上模座。同时可调整模具闭合高度。",
+   notes:"厚度一般8-12mm，需淬硬处理。"},
+  {id:"punch_plate", name:"凸模固定板", type:"固定板", group:"upper", shape:"box",
+   dims:{w:200,d:160,h:22}, material:"45钢", hardness:"HRC38-42", color:0x4a8ce5, qty:1,
+   func:"固定各凸模的位置，保证凸模之间的相对位置精度。凸模通过过盈配合或螺钉固定在固定板的型孔中。",
+   notes:"型孔位置精度±0.005mm，与凸模配合H7/m6。"},
+  {id:"stripper", name:"卸料板", type:"卸料板", group:"upper", shape:"box",
+   dims:{w:200,d:160,h:18}, material:"Cr12MoV", hardness:"HRC56-60", color:0x6aacff, qty:1,
+   func:"冲压回程时将箍在凸模上的条料卸下，同时在冲压过程中压平条料防止翘起。高速冲压时还起到保护凸模、防止失稳的作用。",
+   notes:"高速级进模卸料板需精密导向，与凸模间隙0.005-0.01mm。"},
+  {id:"stripper_pad", name:"卸料板垫板", type:"垫板", group:"upper", shape:"box",
+   dims:{w:200,d:160,h:8}, material:"45钢", hardness:"HRC40-45", color:0x7ab5ff, qty:1,
+   func:"垫在卸料板上方，承受卸料力，保护凸模固定板。",
+   notes:"一般与卸料板配套使用。"},
+  {id:"punch", name:"凸模（冲头）", type:"凸模", group:"upper", shape:"cylinder",
+   dims:{d:10,h:60}, material:"SKH51", hardness:"HRC60-63", color:0xff6b6b, qty:1,
+   func:"直接对材料进行冲切、弯曲、拉深等塑性加工的工作零件。凸模的形状和尺寸决定了工件的形状和精度。",
+   notes:"高速钢材质，表面可镀TiN/TiCN涂层提高寿命。刃口锋利，圆角R0.01-0.03mm。"},
+  {id:"bend_punch", name:"弯曲凸模", type:"弯曲凸模", group:"upper", shape:"box",
+   dims:{w:30,d:20,h:40}, material:"Cr12MoV", hardness:"HRC58-62", color:0xff8787, qty:1,
+   func:"将条料沿凹模刃口弯曲成设定角度（如90°）。凸模的圆角半径和角度直接决定弯曲件的精度。",
+   notes:"弯曲凸模圆角R=料厚×0.5-1.0，角度需考虑回弹补偿。"},
+  {id:"draw_punch", name:"拉深凸模", type:"拉深凸模", group:"upper", shape:"cylinder",
+   dims:{d:30,h:45}, material:"Cr12MoV", hardness:"HRC58-62", color:0xffa94d, qty:1,
+   func:"将平板材料拉入凹模形成圆筒形或盒形空心件。凸模底部圆角对拉深质量至关重要。",
+   notes:"拉深凸模圆角R=料厚×2-4，表面粗糙度Ra≤0.2。"},
+  {id:"pilot_pin", name:"导正销", type:"定位件", group:"upper", shape:"cylinder",
+   dims:{d:4,h:25}, material:"SKH51", hardness:"HRC58-62", color:0x55efc4, qty:2,
+   func:"插入条料上的导正孔中，精确校正条料的进给位置，保证各工位之间的位置精度。是级进模定位的核心元件。",
+   notes:"导正销直径公差+0.005/-0，导入角15-30°，表面Ra0.2。"},
+  {id:"side_cutter", name:"侧刃", type:"切边件", group:"upper", shape:"box",
+   dims:{w:12,d:8,h:40}, material:"Cr12MoV", hardness:"HRC58-62", color:0xfd79a8, qty:1,
+   func:"在条料侧边切出定距缺口，配合侧刃挡块实现条料的粗定位。常用于级进模的第一步定距。",
+   notes:"侧刃切边宽度=步距+0.05mm，与导正销配合使用。"},
+  {id:"die", name:"凹模", type:"凹模", group:"lower", shape:"box",
+   dims:{w:200,d:160,h:30}, material:"SKD11", hardness:"HRC58-62", color:0x845ef7, qty:1,
+   func:"与凸模配合完成冲切、弯曲、拉深等工序。凹模的型孔形状和尺寸与凸模对应，间隙均匀性直接影响工件质量和模具寿命。",
+   notes:"凹模壁厚≥30mm，型孔刃口锋利，可采用镶套结构便于更换。"},
+  {id:"die_insert", name:"凹模镶件", type:"凹模镶件", group:"lower", shape:"cylinder",
+   dims:{d:25,h:20}, material:"SKD11", hardness:"HRC60-63", color:0x9775fa, qty:4,
+   func:"嵌入凹模固定板中的可更换凹模单元。易损工位采用镶件结构，损坏后可单独更换，降低维修成本。",
+   notes:"镶件与固定板过盈配合H7/p6，可旋转使用延长寿命。"},
+  {id:"bend_die", name:"弯曲凹模", type:"弯曲凹模", group:"lower", shape:"box",
+   dims:{w:40,d:30,h:25}, material:"Cr12MoV", hardness:"HRC58-62", color:0xa29bfe, qty:1,
+   func:"与弯曲凸模配合，形成V形或U形弯曲型腔。凹模的开口宽度和圆角决定弯曲力和弯曲质量。",
+   notes:"V形弯曲凹模开口宽度=料厚×6-12，圆角R=料厚×1-2。"},
+  {id:"draw_die", name:"拉深凹模", type:"拉深凹模", group:"lower", shape:"cylinder",
+   dims:{d:50,h:30}, material:"Cr12MoV", hardness:"HRC58-62", color:0xb197fc, qty:1,
+   func:"与拉深凸模配合，将材料拉入形成空心件。凹模入口圆角是拉深的关键参数，直接影响拉深力和工件质量。",
+   notes:"拉深凹模入口圆角R=料厚×4-8，入口需抛光至Ra0.2以下。"},
+  {id:"blank_holder", name:"压边圈", type:"压边件", group:"lower", shape:"ring",
+   dims:{d:40,h:8}, material:"Cr12MoV", hardness:"HRC56-60", color:0xffd43b, qty:1,
+   func:"在拉深过程中压紧法兰边材料，防止材料起皱。压边力的大小直接影响拉深成败。",
+   notes:"压边力=拉深力×0.2-0.3，可通过弹簧或氮气弹簧调节。"},
+  {id:"die_pad", name:"凹模垫板", type:"垫板", group:"lower", shape:"box",
+   dims:{w:200,d:160,h:10}, material:"45钢", hardness:"HRC40-45", color:0x7a6af7, qty:1,
+   func:"垫在凹模下方，承受凹模传递的压力，防止凹模压陷下模座。",
+   notes:"厚度8-12mm，淬硬处理。"},
+  {id:"ejector_pin", name:"顶料销", type:"顶料件", group:"lower", shape:"cylinder",
+   dims:{d:6,h:30}, material:"45钢", hardness:"HRC45-50", color:0xe74c3c, qty:4,
+   func:"将冲压完成的工件从凹模中顶出，或在弯曲/拉深后将工件从型腔中推出。由弹簧或打杆驱动。",
+   notes:"顶料销需有足够的顶出行程，一般≥工件高度+5mm。"},
+  {id:"lower_base", name:"下模座", type:"模座", group:"lower", shape:"box",
+   dims:{w:250,d:200,h:40}, material:"HT250", hardness:"", color:0x2a6bc5, qty:1,
+   func:"模具的基础承载件，固定在冲床工作台上，承受全部冲压载荷。下模座上安装凹模、导柱、定位件等。",
+   notes:"铸铁材质，需时效处理。T型槽或螺钉孔用于固定在冲床上。"},
+  {id:"guide_pillar", name:"导柱", type:"导向件", group:"guide", shape:"cylinder",
+   dims:{d:25,h:150}, material:"GCr15", hardness:"HRC58-62", color:0x95a5a6, qty:4,
+   func:"与导套配合，保证上模和下模之间的精确导向，使凸模和凹模间隙均匀。是模具精度和寿命的关键保障。",
+   notes:"导柱表面需磨削抛光Ra≤0.1，与导套配合H6/h5，可采用滚珠导套实现高速精密导向。"},
+  {id:"guide_bush", name:"导套", type:"导向件", group:"guide", shape:"tube",
+   dims:{d:38,id:25,h:80}, material:"GCr15", hardness:"HRC58-62", color:0xbdc3c7, qty:4,
+   func:"固定在上模座中，与导柱配合实现上下模的精确导向。导套内孔与导柱外圆精密配合。",
+   notes:"导套内孔需磨削，可选用带保持架的滚珠导套实现无间隙高速导向。"},
+  {id:"spring", name:"矩形弹簧", type:"弹性元件", group:"elastic", shape:"cylinder",
+   dims:{d:25,h:100}, material:"60Si2Mn", hardness:"HRC45-50", color:0xf39c12, qty:4,
+   func:"提供卸料力、压边力或顶料力。矩形弹簧承载能力强、占用空间小，是模具中最常用的弹性元件。",
+   notes:"按载荷分为轻载(黄)、中载(蓝)、重载(红)、超重载(绿)。压缩量不超过自由长度的50%。"},
+  {id:"nitrogen_spring", name:"氮气弹簧", type:"弹性元件", group:"elastic", shape:"cylinder",
+   dims:{d:38,h:80}, material:"合金钢", hardness:"", color:0xe67e22, qty:2,
+   func:"以高压氮气为介质提供恒定的弹性力，力大且恒定，适用于大压边力、大卸料力的场合。",
+   notes:"初始压力可达10-100kN，行程10-125mm，需注意防爆和定期检查气压。"},
+  {id:"dowel_pin", name:"圆柱销", type:"定位件", group:"fastener", shape:"cylinder",
+   dims:{d:8,h:40}, material:"45钢", hardness:"HRC50-55", color:0x74b9ff, qty:4,
+   func:"用于模具各板件之间的精确定位，保证板件之间的相对位置精度。一般每块板用2个圆柱销对角定位。",
+   notes:"圆柱销与销孔配合H7/m6，可反复拆装5次以上仍保持精度。"},
+  {id:"socket_screw", name:"内六角螺钉", type:"紧固件", group:"fastener", shape:"cylinder",
+   dims:{d:8,h:40}, material:"12.9级合金钢", hardness:"HRC39-44", color:0x7f8c8d, qty:8,
+   func:"紧固连接模具各板件，保证模具整体刚性。内六角螺钉占用空间小、拧紧力矩大，是模具最常用的紧固件。",
+   notes:"12.9级螺钉抗拉强度1200MPa，拧紧力矩需按规格控制，防止断裂。"},
+  {id:"stripper_screw", name:"卸料螺钉", type:"紧固件", group:"fastener", shape:"cylinder",
+   dims:{d:10,h:50}, material:"45钢", hardness:"HRC40-45", color:0x95a5a6, qty:4,
+   func:"连接卸料板与上模座，限制卸料板的最大行程，同时传递卸料力。卸料螺钉的长度决定卸料板行程。",
+   notes:"卸料螺钉需等高，4个螺钉长度差≤0.01mm，保证卸料板平行。"}
+];
+
+/* ---------- 全局状态 ---------- */
+var S = {
+  running:true, spm:1200, singleMode:false, exploded:false,
+  sxOn:false, syOn:false, sxPos:0, syPos:0,
+  t:0, bottomFired:false, feedFired:false, cycles:0,
+  temp:25, force:265, selectedComp:null, hoverComp:null
+};
+
+/* ---------- 渲染器 / 场景 / 相机 ---------- */
+var renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+document.getElementById('viewport').appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd8dce1);
+
+var camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 2000);
+camera.position.set(350, 280, 350);
+
+var controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 100, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+controls.minDistance = 80;
+controls.maxDistance = 1500;
+
+var camAnim = {pos:new THREE.Vector3(350,280,350), tgt:new THREE.Vector3(0,100,0), active:false};
+
+/* ---------- 材质 ---------- */
+var matRegistry = [];
+function mkMat(color, metal, rough, extra){
+  var m = new THREE.MeshStandardMaterial(Object.assign({color:color, metalness:metal, roughness:rough}, extra||{}));
+  matRegistry.push(m); return m;
+}
+function matFor(comp){
+  return mkMat(comp.color, 0.6, 0.35);
+}
+var M = {
+  strip: mkMat(0xb6bcc2, 0.9, 0.28),
+  dark: mkMat(0x1d2126, 0.4, 0.7),
+  press: mkMat(0x7c828a, 0.5, 0.35, {transparent:true, opacity:0.12, depthWrite:false}),
+  floor: mkMat(0xb9bec5, 0.1, 0.92),
+  dxfMat: mkMat(0x35d0a8, 0.3, 0.4, {transparent:true, opacity:0.75}),
+  dxfLine: new THREE.LineBasicMaterial({color:0x35d0a8, linewidth:1})
+};
+matRegistry.push(M.dxfLine);
+
+/* ---------- 灯光 ---------- */
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa0a8, 0.9));
+var dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+dirLight.position.set(400, 500, 300);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048,2048);
+dirLight.shadow.camera.left=-400; dirLight.shadow.camera.right=400;
+dirLight.shadow.camera.top=400; dirLight.shadow.camera.bottom=-400;
+dirLight.shadow.camera.near=10; dirLight.shadow.camera.far=1500;
+scene.add(dirLight);
+scene.add(new THREE.DirectionalLight(0xdfe6ee, 0.35).position.set(-300,100,-200));
+
+/* ---------- 地面 ---------- */
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(2000,2000), M.floor);
+ground.rotation.x = -Math.PI/2; ground.position.y = -5; ground.receiveShadow = true;
+scene.add(ground);
+var grid = new THREE.GridHelper(800, 40, 0x98a0aa, 0xb6bdc6);
+grid.position.y = -4; scene.add(grid);
+
+/* ---------- 剖面裁剪 ---------- */
+var clipX = new THREE.Plane(new THREE.Vector3(1,0,0), 0);
+var clipY = new THREE.Plane(new THREE.Vector3(0,0,1), 0);
+function applyClipping(){
+  var arr = [];
+  if(S.sxOn) arr.push(clipX);
+  if(S.syOn) arr.push(clipY);
+  for(var i=0;i<matRegistry.length;i++){
+    matRegistry[i].clippingPlanes = arr;
+    matRegistry[i].needsUpdate = true;
+  }
+}
+
+/* ---------- 配件3D模型构建 ---------- */
+var compMeshes = {}; // id -> mesh/group
+var compGroups = {upper:new THREE.Group(), lower:new THREE.Group(), guide:new THREE.Group(), elastic:new THREE.Group(), fastener:new THREE.Group(), dxf:new THREE.Group()};
+scene.add(compGroups.upper, compGroups.lower, compGroups.guide, compGroups.elastic, compGroups.fastener, compGroups.dxf);
+
+function buildCompMesh(comp){
+  var g;
+  var d = comp.dims;
+  if(comp.shape === "cylinder"){
+    g = new THREE.Mesh(new THREE.CylinderGeometry(d.d/2, d.d/2, d.h, 24), matFor(comp));
+  } else if(comp.shape === "tube"){
+    g = new THREE.Mesh(new THREE.CylinderGeometry(d.d/2, d.d/2, d.h, 24, 1, true), matFor(comp));
+  } else if(comp.shape === "ring"){
+    g = new THREE.Mesh(new THREE.TorusGeometry(d.d/2, 3, 12, 32), matFor(comp));
+    g.rotation.x = Math.PI/2;
+  } else {
+    g = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, d.d), matFor(comp));
+  }
+  g.castShadow = true; g.receiveShadow = true;
+  g.userData.compId = comp.id;
+  return g;
+}
+
+/* 组装模具（mm单位） */
+function buildDieAssembly(){
+  var y = 0;
+  // 下模座
+  var lb = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="lower_base";}));
+  lb.position.set(0, y+20, 0); compGroups.lower.add(lb); compMeshes.lower_base = lb;
+  y += 40;
+  // 凹模垫板
+  var dp = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="die_pad";}));
+  dp.position.set(0, y+5, 0); compGroups.lower.add(dp); compMeshes.die_pad = dp;
+  y += 10;
+  // 凹模
+  var die = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="die";}));
+  die.position.set(0, y+15, 0); compGroups.lower.add(die); compMeshes.die = die;
+  // 凹模镶件 (4个)
+  for(var i=0;i<4;i++){
+    var ins = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="die_insert";}));
+    ins.position.set(-60+i*40, y+10, 0);
+    compGroups.lower.add(ins);
+    if(!compMeshes.die_insert) compMeshes.die_insert = [];
+    compMeshes.die_insert.push(ins);
+  }
+  y += 30;
+  // 料带间隙 (y+5 ~ y+25)
+  var stripY = y + 10;
+  // 顶料销 (4个)
+  for(var i=0;i<4;i++){
+    var ej = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="ejector_pin";}));
+    ej.position.set(-60+i*40, y-5, 20);
+    compGroups.lower.add(ej);
+    if(!compMeshes.ejector_pin) compMeshes.ejector_pin = [];
+    compMeshes.ejector_pin.push(ej);
+  }
+  // 压边圈
+  var bh = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="blank_holder";}));
+  bh.position.set(0, stripY, 0); compGroups.lower.add(bh); compMeshes.blank_holder = bh;
+
+  // 料带 (简化)
+  var strip = new THREE.Mesh(new THREE.BoxGeometry(220, 1, 80), M.strip);
+  strip.position.set(0, stripY+2, 0); strip.castShadow = true;
+  compGroups.lower.add(strip); compMeshes.strip = strip;
+
+  y = stripY + 5;
+  // 卸料板
+  var st = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="stripper";}));
+  st.position.set(0, y+9, 0); compGroups.upper.add(st); compMeshes.stripper = st;
+  y += 18;
+  // 卸料板垫板
+  var sp = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="stripper_pad";}));
+  sp.position.set(0, y+4, 0); compGroups.upper.add(sp); compMeshes.stripper_pad = sp;
+  y += 8;
+  // 凸模固定板
+  var pp = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="punch_plate";}));
+  pp.position.set(0, y+11, 0); compGroups.upper.add(pp); compMeshes.punch_plate = pp;
+  // 凸模 (4个不同类型)
+  var punchTypes = ["punch","bend_punch","draw_punch","punch"];
+  for(var i=0;i<4;i++){
+    var p = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id===punchTypes[i];}));
+    p.position.set(-60+i*40, y-10, 0);
+    compGroups.upper.add(p);
+    if(!compMeshes.punches) compMeshes.punches = [];
+    compMeshes.punches.push(p);
+  }
+  // 导正销 (2个)
+  for(var i=0;i<2;i++){
+    var pil = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="pilot_pin";}));
+    pil.position.set(-40+i*80, y-8, 25);
+    compGroups.upper.add(pil);
+    if(!compMeshes.pilot_pin) compMeshes.pilot_pin = [];
+    compMeshes.pilot_pin.push(pil);
+  }
+  // 侧刃
+  var sc = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="side_cutter";}));
+  sc.position.set(-90, y-10, 30); compGroups.upper.add(sc); compMeshes.side_cutter = sc;
+  y += 22;
+  // 上垫板
+  var up = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="upper_pad";}));
+  up.position.set(0, y+5, 0); compGroups.upper.add(up); compMeshes.upper_pad = up;
+  y += 10;
+  // 上模座
+  var ub = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="upper_base";}));
+  ub.position.set(0, y+17.5, 0); compGroups.upper.add(ub); compMeshes.upper_base = ub;
+
+  // 导柱导套 (4角)
+  var pillarPos = [[-100,-70],[100,-70],[-100,70],[100,70]];
+  for(var i=0;i<4;i++){
+    var gp = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="guide_pillar";}));
+    gp.position.set(pillarPos[i][0], 75, pillarPos[i][1]);
+    compGroups.guide.add(gp);
+    if(!compMeshes.guide_pillar) compMeshes.guide_pillar = [];
+    compMeshes.guide_pillar.push(gp);
+
+    var gb = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="guide_bush";}));
+    gb.position.set(pillarPos[i][0], 170, pillarPos[i][1]);
+    compGroups.guide.add(gb);
+    if(!compMeshes.guide_bush) compMeshes.guide_bush = [];
+    compMeshes.guide_bush.push(gb);
+  }
+
+  // 弹簧 (4个)
+  for(var i=0;i<4;i++){
+    var spr = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="spring";}));
+    spr.position.set(-60+i*40, 155, -50);
+    compGroups.elastic.add(spr);
+    if(!compMeshes.spring) compMeshes.spring = [];
+    compMeshes.spring.push(spr);
+  }
+  // 氮气弹簧 (2个)
+  for(var i=0;i<2;i++){
+    var ns = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="nitrogen_spring";}));
+    ns.position.set(-40+i*80, 155, 50);
+    compGroups.elastic.add(ns);
+    if(!compMeshes.nitrogen_spring) compMeshes.nitrogen_spring = [];
+    compMeshes.nitrogen_spring.push(ns);
+  }
+
+  // 紧固件 (圆柱销+螺钉，简化显示)
+  for(var i=0;i<4;i++){
+    var dw = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="dowel_pin";}));
+    dw.position.set(-80+i*55, 100, -60);
+    compGroups.fastener.add(dw);
+    if(!compMeshes.dowel_pin) compMeshes.dowel_pin = [];
+    compMeshes.dowel_pin.push(dw);
+
+    var sk = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="socket_screw";}));
+    sk.position.set(-80+i*55, 210, 60);
+    compGroups.fastener.add(sk);
+    if(!compMeshes.socket_screw) compMeshes.socket_screw = [];
+    compMeshes.socket_screw.push(sk);
+  }
+  // 卸料螺钉
+  for(var i=0;i<4;i++){
+    var ss = buildCompMesh(COMPONENT_LIB.find(function(c){return c.id==="stripper_screw";}));
+    ss.position.set(-60+i*40, 185, 0);
+    compGroups.fastener.add(ss);
+    if(!compMeshes.stripper_screw) compMeshes.stripper_screw = [];
+    compMeshes.stripper_screw.push(ss);
+  }
+
+  // 冲床 (半透明)
+  var press = new THREE.Group();
+  var bed = new THREE.Mesh(new THREE.BoxGeometry(400,30,300), M.press);
+  bed.position.y = -20; press.add(bed);
+  var crown = new THREE.Mesh(new THREE.BoxGeometry(400,40,300), M.press);
+  crown.position.y = 280; press.add(crown);
+  [[-180,-120],[180,-120],[-180,120],[180,120]].forEach(function(p){
+    var col = new THREE.Mesh(new THREE.BoxGeometry(40,250,40), M.press);
+    col.position.set(p[0],125,p[1]); press.add(col);
+  });
+  var ram = new THREE.Mesh(new THREE.BoxGeometry(200,50,160), M.press);
+  ram.position.y = 240; ram.name = "pressRam"; press.add(ram);
+  scene.add(press);
+  compMeshes.pressRam = ram;
+}
+buildDieAssembly();
+
+/* 计算总重量 */
+function calcTotalWeight(){
+  var total = 0;
+  COMPONENT_LIB.forEach(function(c){
+    var vol;
+    if(c.shape==="cylinder"||c.shape==="tube") vol = Math.PI*(c.dims.d/2)*(c.dims.d/2)*c.dims.h;
+    else if(c.shape==="ring") vol = Math.PI*c.dims.d*3*2;
+    else vol = c.dims.w*c.dims.h*c.dims.d;
+    var density = 7.85;
+    if(c.material.indexOf("HT")>=0) density = 7.2;
+    if(c.material.indexOf("GCr")>=0) density = 7.81;
+    if(c.material.indexOf("C5")>=0||c.material.indexOf("C2")>=0) density = 8.8;
+    if(c.material.indexOf("SUS")>=0) density = 7.93;
+    total += vol*density*0.001*c.qty;
+  });
+  return Math.round(total);
+}
+
+/* ---------- 配件树UI ---------- */
+function buildCompTree(){
+  var tree = document.getElementById("compTree");
+  var groups = {upper:"上模部分", lower:"下模部分", guide:"导向部分", elastic:"弹性元件", fastener:"紧固件"};
+  var html = "";
+  Object.keys(groups).forEach(function(gk){
+    var comps = COMPONENT_LIB.filter(function(c){return c.group===gk;});
+    html += '<div class="compGroup"><div class="compGroupTitle">▸ '+groups[gk]+' ('+comps.length+')</div>';
+    comps.forEach(function(c){
+      html += '<div class="compItem" data-id="'+c.id+'">'+
+        '<span class="compVis" data-vis="'+c.id+'">👁</span>'+
+        '<span class="compSwatch" style="background:#'+c.color.toString(16).padStart(6,'0')+'"></span>'+
+        '<span class="compName">'+c.name+'</span>'+
+        '<span class="compQty">×'+c.qty+'</span></div>';
+    });
+    html += '</div>';
+  });
+  tree.innerHTML = html;
+
+  tree.querySelectorAll(".compItem").forEach(function(el){
+    el.addEventListener("click", function(e){
+      if(e.target.hasAttribute("data-vis")) return;
+      selectComp(el.getAttribute("data-id"));
+    });
+  });
+  tree.querySelectorAll(".compVis").forEach(function(el){
+    el.addEventListener("click", function(e){
+      e.stopPropagation();
+      toggleCompVis(el.getAttribute("data-vis"));
+    });
+  });
+  tree.querySelectorAll(".compGroupTitle").forEach(function(el){
+    el.addEventListener("click", function(){
+      var items = el.nextElementSibling;
+      if(items){ items.style.display = items.style.display==="none"?"block":"none"; }
+    });
+  });
+}
+
+function selectComp(id){
+  S.selectedComp = id;
+  document.querySelectorAll(".compItem").forEach(function(el){
+    el.classList.toggle("active", el.getAttribute("data-id")===id);
+  });
+  var comp = COMPONENT_LIB.find(function(c){return c.id===id;});
+  if(!comp) return;
+  document.getElementById("detailEmpty").style.display = "none";
+  document.getElementById("detailContent").style.display = "block";
+  document.getElementById("dName").textContent = comp.name;
+  document.getElementById("dType").textContent = comp.type + " · " + comp.material + (comp.hardness?" · "+comp.hardness:"");
+  var d = comp.dims;
+  var dimStr = comp.shape==="cylinder"? "Ø"+d.d+" × "+d.h+"mm" :
+    comp.shape==="tube"? "Ø"+d.d+"/Ø"+d.id+" × "+d.h+"mm" :
+    comp.shape==="ring"? "Ø"+d.d+" × "+d.h+"mm" :
+    d.w+" × "+d.h+" × "+d.d+"mm";
+  var rows = [
+    ["规格尺寸", dimStr],
+    ["材料", comp.material],
+    ["硬度", comp.hardness||"—"],
+    ["数量", comp.qty+" 件"],
+    ["所属部分", {upper:"上模",lower:"下模",guide:"导向",elastic:"弹性",fastener:"紧固"}[comp.group]]
+  ];
+  document.getElementById("dRows").innerHTML = rows.map(function(r){
+    return '<div class="dRow"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>';
+  }).join("");
+  document.getElementById("dFunc").textContent = comp.func;
+  document.getElementById("dNotes").textContent = "备注：" + comp.notes;
+
+  // 高亮3D模型
+  Object.keys(compMeshes).forEach(function(k){
+    var mesh = compMeshes[k];
+    if(Array.isArray(mesh)){
+      mesh.forEach(function(m){ if(m.material && m.material.emissive) m.material.emissive.setHex(0x000000); });
+    } else if(mesh && mesh.material && mesh.material.emissive){
+      mesh.material.emissive.setHex(0x000000);
+    }
+  });
+  var target = compMeshes[id];
+  if(Array.isArray(target)) target = target[0];
+  if(target && target.material && target.material.emissive){
+    target.material.emissive.setHex(0x333300);
+  }
+}
+
+function toggleCompVis(id){
+  var mesh = compMeshes[id];
+  if(!mesh) return;
+  var vis;
+  if(Array.isArray(mesh)){
+    vis = !mesh[0].visible;
+    mesh.forEach(function(m){ m.visible = vis; });
+  } else {
+    vis = !mesh.visible;
+    mesh.visible = vis;
+  }
+  var el = document.querySelector('.compVis[data-vis="'+id+'"]');
+  if(el) el.style.opacity = vis ? "0.7" : "0.2";
+}
+
+buildCompTree();
+document.getElementById("hudCount").textContent = COMPONENT_LIB.length + " 种";
+document.getElementById("hudWeight").textContent = calcTotalWeight() + " g";
+
+/* 工位状态灯 */
+var ledsEl = document.getElementById("leds");
+for(var i=0;i<8;i++){
+  var led = document.createElement("div"); led.className = "led on"; ledsEl.appendChild(led);
+}
+
+/* ---------- DXF 解析器 ---------- */
+var dxfEntities = [];
+var dxfMesh = null;
+var dxfLines = null;
+
+function parseDXF(text){
+  var lines = text.split(/\r?\n/);
+  var entities = [];
+  var inEntities = false;
+  var i = 0;
+  while(i < lines.length){
+    var code = lines[i].trim();
+    var value = (i+1 < lines.length) ? lines[i+1].trim() : "";
+    if(code === "2" && value === "ENTITIES"){ inEntities = true; i += 2; continue; }
+    if(code === "0" && value === "ENDSEC" && inEntities){ break; }
+    if(inEntities && code === "0"){
+      var type = value;
+      var ent = {type:type};
+      i += 2;
+      while(i < lines.length){
+        var c2 = lines[i].trim();
+        var v2 = (i+1 < lines.length) ? lines[i+1].trim() : "";
+        if(c2 === "0") break;
+        if(c2 === "10") ent.x1 = parseFloat(v2);
+        else if(c2 === "20") ent.y1 = parseFloat(v2);
+        else if(c2 === "11") ent.x2 = parseFloat(v2);
+        else if(c2 === "21") ent.y2 = parseFloat(v2);
+        else if(c2 === "40") ent.r = parseFloat(v2);
+        else if(c2 === "50") ent.a1 = parseFloat(v2);
+        else if(c2 === "51") ent.a2 = parseFloat(v2);
+        i += 2;
+      }
+      if(["LINE","CIRCLE","ARC","LWPOLYLINE"].indexOf(type) >= 0){
+        if(type === "LWPOLYLINE"){
+          ent.vertices = [];
+          // re-parse LWPOLYLINE vertices
+        }
+        entities.push(ent);
+      }
+      continue;
+    }
+    i += 2;
+  }
+  // 二次解析 LWPOLYLINE
+  var lwStart = text.indexOf("LWPOLYLINE");
+  return entities;
+}
+
+function parseDXFFull(text){
+  var entities = [];
+  var lines = text.split(/\r?\n/);
+  var inEnt = false;
+  var i = 0;
+  while(i < lines.length - 1){
+    var code = lines[i].trim();
+    var val = lines[i+1].trim();
+    if(code==="2" && val==="ENTITIES"){ inEnt=true; i+=2; continue; }
+    if(code==="0" && val==="ENDSEC" && inEnt) break;
+    if(inEnt && code==="0"){
+      var type = val;
+      if(type==="LINE"){
+        var e={type:"LINE",x1:0,y1:0,x2:0,y2:0};
+        i+=2;
+        while(i<lines.length-1){
+          var c=lines[i].trim(),v=lines[i+1].trim();
+          if(c==="0") break;
+          if(c==="10")e.x1=parseFloat(v); else if(c==="20")e.y1=parseFloat(v);
+          else if(c==="11")e.x2=parseFloat(v); else if(c==="21")e.y2=parseFloat(v);
+          i+=2;
+        }
+        entities.push(e); continue;
+      } else if(type==="CIRCLE"){
+        var e={type:"CIRCLE",x:0,y:0,r:0};
+        i+=2;
+        while(i<lines.length-1){
+          var c=lines[i].trim(),v=lines[i+1].trim();
+          if(c==="0") break;
+          if(c==="10")e.x=parseFloat(v); else if(c==="20")e.y=parseFloat(v); else if(c==="40")e.r=parseFloat(v);
+          i+=2;
+        }
+        entities.push(e); continue;
+      } else if(type==="ARC"){
+        var e={type:"ARC",x:0,y:0,r:0,a1:0,a2:0};
+        i+=2;
+        while(i<lines.length-1){
+          var c=lines[i].trim(),v=lines[i+1].trim();
+          if(c==="0") break;
+          if(c==="10")e.x=parseFloat(v); else if(c==="20")e.y=parseFloat(v);
+          else if(c==="40")e.r=parseFloat(v); else if(c==="50")e.a1=parseFloat(v); else if(c==="51")e.a2=parseFloat(v);
+          i+=2;
+        }
+        entities.push(e); continue;
+      } else if(type==="LWPOLYLINE"){
+        var e={type:"LWPOLYLINE",vertices:[]};
+        i+=2;
+        var cur={x:0,y:0};
+        while(i<lines.length-1){
+          var c=lines[i].trim(),v=lines[i+1].trim();
+          if(c==="0") break;
+          if(c==="10"){cur.x=parseFloat(v);}
+          else if(c==="20"){cur.y=parseFloat(v); e.vertices.push({x:cur.x,y:cur.y});}
+          i+=2;
+        }
+        if(e.vertices.length>1) entities.push(e);
+        continue;
+      }
+    }
+    i+=2;
+  }
+  return entities;
+}
+
+function renderDXF(entities, extrudeDepth){
+  // 清除旧的
+  if(dxfMesh){ compGroups.dxf.remove(dxfMesh); dxfMesh = null; }
+  if(dxfLines){ compGroups.dxf.remove(dxfLines); dxfLines = null; }
+  if(entities.length === 0) return;
+
+  // 计算包围盒
+  var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  entities.forEach(function(e){
+    if(e.type==="LINE"){
+      minX=Math.min(minX,e.x1,e.x2); maxX=Math.max(maxX,e.x1,e.x2);
+      minY=Math.min(minY,e.y1,e.y2); maxY=Math.max(maxY,e.y1,e.y2);
+    } else if(e.type==="CIRCLE"||e.type==="ARC"){
+      minX=Math.min(minX,e.x-e.r); maxX=Math.max(maxX,e.x+e.r);
+      minY=Math.min(minY,e.y-e.r); maxY=Math.max(maxY,e.y+e.r);
+    } else if(e.type==="LWPOLYLINE"){
+      e.vertices.forEach(function(v){
+        minX=Math.min(minX,v.x); maxX=Math.max(maxX,v.x);
+        minY=Math.min(minY,v.y); maxY=Math.max(maxY,v.y);
+      });
+    }
+  });
+  var cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  var scale = 200/Math.max(maxX-minX, maxY-minY, 1);
+
+  // 2D 线框预览
+  var positions = [];
+  entities.forEach(function(e){
+    var tx=function(x){return (x-cx)*scale;};
+    var ty=function(y){return (y-cy)*scale;};
+    if(e.type==="LINE"){
+      positions.push(tx(e.x1),ty(e.y1),0, tx(e.x2),ty(e.y2),0);
+    } else if(e.type==="CIRCLE"){
+      for(var a=0;a<36;a++){
+        var a1=a*Math.PI/18, a2=(a+1)*Math.PI/18;
+        positions.push(tx(e.x+e.r*Math.cos(a1)),ty(e.y+e.r*Math.sin(a1)),0,
+          tx(e.x+e.r*Math.cos(a2)),ty(e.y+e.r*Math.sin(a2)),0);
+      }
+    } else if(e.type==="ARC"){
+      var steps=24;
+      for(var a=0;a<steps;a++){
+        var a1=(e.a1+(e.a2-e.a1)*a/steps)*Math.PI/180;
+        var a2=(e.a1+(e.a2-e.a1)*(a+1)/steps)*Math.PI/180;
+        positions.push(tx(e.x+e.r*Math.cos(a1)),ty(e.y+e.r*Math.sin(a1)),0,
+          tx(e.x+e.r*Math.cos(a2)),ty(e.y+e.r*Math.sin(a2)),0);
+      }
+    } else if(e.type==="LWPOLYLINE"){
+      for(var i=0;i<e.vertices.length-1;i++){
+        positions.push(tx(e.vertices[i].x),ty(e.vertices[i].y),0,
+          tx(e.vertices[i+1].x),ty(e.vertices[i+1].y),0);
+      }
+    }
+  });
+  var lineGeo = new THREE.BufferGeometry();
+  lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  dxfLines = new THREE.LineSegments(lineGeo, M.dxfLine);
+  dxfLines.position.y = 5;
+  compGroups.dxf.add(dxfLines);
+
+  // 3D 拉伸（用轮廓线生成形状）
+  if(extrudeDepth > 0 && entities.length > 0){
+    var shape = new THREE.Shape();
+    var started = false;
+    // 简化：用所有线段的外包生成一个拉伸体
+    var shapePts = [];
+    entities.forEach(function(e){
+      var tx=function(x){return (x-cx)*scale;};
+      var ty=function(y){return (y-cy)*scale;};
+      if(e.type==="LINE"){
+        shapePts.push(new THREE.Vector2(tx(e.x1),ty(e.y1)));
+        shapePts.push(new THREE.Vector2(tx(e.x2),ty(e.y2)));
+      } else if(e.type==="CIRCLE"){
+        for(var a=0;a<36;a++){
+          var ang=a*Math.PI/18;
+          shapePts.push(new THREE.Vector2(tx(e.x+e.r*Math.cos(ang)),ty(e.y+e.r*Math.sin(ang))));
+        }
+      } else if(e.type==="LWPOLYLINE"){
+        e.vertices.forEach(function(v){
+          shapePts.push(new THREE.Vector2(tx(v.x),ty(v.y)));
+        });
+      }
+    });
+    if(shapePts.length > 2){
+      // 计算凸包
+      shapePts.sort(function(a,b){return a.x-b.x;});
+      var hull = convexHull(shapePts);
+      if(hull.length > 2){
+        var s = new THREE.Shape(hull);
+        var geo = new THREE.ExtrudeGeometry(s, {depth:extrudeDepth, bevelEnabled:false});
+        geo.translate(0, 5, -extrudeDepth/2);
+        dxfMesh = new THREE.Mesh(geo, M.dxfMat);
+        dxfMesh.castShadow = true; dxfMesh.receiveShadow = true;
+        compGroups.dxf.add(dxfMesh);
+      }
+    }
+  }
+}
+
+function convexHull(pts){
+  if(pts.length < 3) return pts;
+  var n = pts.length, k = 0;
+  var hull = new Array(2*n);
+  pts.sort(function(a,b){return a.x===b.x?a.y-b.y:a.x-b.x;});
+  for(var i=0;i<n;i++){
+    while(k>=2 && cross(hull[k-2],hull[k-1],pts[i])<=0) k--;
+    hull[k++] = pts[i];
+  }
+  var t = k+1;
+  for(var i=n-2;i>=0;i--){
+    while(k>=t && cross(hull[k-2],hull[k-1],pts[i])<=0) k--;
+    hull[k++] = pts[i];
+  }
+  return hull.slice(0,k-1);
+}
+function cross(o,a,b){ return (a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x); }
+
+/* ---------- 闭合轮廓识别 ---------- */
+var dxfContours = [];   // 检测到的闭合轮廓 [{id,points:[{x,y}],area,isHole,assigned,thickness}]
+var dxf3DMeshes = [];   // 从轮廓生成的3D网格
+
+function entitiesToPolylines(entities){
+  /* 将所有实体转为点数组（开放或闭合） */
+  var polylines = [];
+  entities.forEach(function(e){
+    if(e.type === "LINE"){
+      polylines.push({pts:[{x:e.x1,y:e.y1},{x:e.x2,y:e.y2}], closed:false});
+    } else if(e.type === "CIRCLE"){
+      var pts = [];
+      for(var a=0;a<48;a++){
+        var ang = a*Math.PI/24;
+        pts.push({x:e.x+e.r*Math.cos(ang), y:e.y+e.r*Math.sin(ang)});
+      }
+      polylines.push({pts:pts, closed:true});
+    } else if(e.type === "ARC"){
+      var pts = [];
+      var steps = 24;
+      for(var i=0;i<=steps;i++){
+        var ang = (e.a1 + (e.a2-e.a1)*i/steps)*Math.PI/180;
+        pts.push({x:e.x+e.r*Math.cos(ang), y:e.y+e.r*Math.sin(ang)});
+      }
+      polylines.push({pts:pts, closed:false});
+    } else if(e.type === "LWPOLYLINE"){
+      var pts = e.vertices.map(function(v){return {x:v.x,y:v.y};});
+      var isClosed = (pts.length>2 && Math.abs(pts[0].x-pts[pts.length-1].x)<0.001 && Math.abs(pts[0].y-pts[pts.length-1].y)<0.001);
+      polylines.push({pts:pts, closed:isClosed});
+    }
+  });
+  return polylines;
+}
+
+function chainPolylines(polylines, tol){
+  /* 将开放多段线按端点匹配连接成链 */
+  var chains = [];
+  var used = new Array(polylines.length).fill(false);
+
+  function matchEnd(pt, list, excludeIdx){
+    for(var i=0;i<list.length;i++){
+      if(i===excludeIdx) continue;
+      if(used[i]) continue;
+      var pl = list[i];
+      if(pl.closed) continue;
+      if(Math.abs(pl.pts[0].x-pt.x)<tol && Math.abs(pl.pts[0].y-pt.y)<tol) return {idx:i, dir:1};
+      if(Math.abs(pl.pts[pl.pts.length-1].x-pt.x)<tol && Math.abs(pl.pts[pl.pts.length-1].y-pt.y)<tol) return {idx:i, dir:-1};
+    }
+    return null;
+  }
+
+  for(var i=0;i<polylines.length;i++){
+    if(used[i]) continue;
+    var pl = polylines[i];
+    if(pl.closed){
+      used[i] = true;
+      chains.push({pts:pl.pts.slice(), closed:true});
+      continue;
+    }
+    // 从这条线开始向两端延伸
+    var chainPts = pl.pts.slice();
+    used[i] = true;
+    var guard = 0;
+    // 向前延伸（末端）
+    while(guard++ < 200){
+      var endPt = chainPts[chainPts.length-1];
+      var m = matchEnd(endPt, polylines, -1);
+      if(!m) break;
+      used[m.idx] = true;
+      var nextPl = polylines[m.idx];
+      if(m.dir === 1){
+        chainPts = chainPts.concat(nextPl.pts.slice(1));
+      } else {
+        for(var j=nextPl.pts.length-2;j>=0;j--) chainPts.push(nextPl.pts[j]);
+      }
+    }
+    // 向后延伸（始端）
+    guard = 0;
+    while(guard++ < 200){
+      var startPt = chainPts[0];
+      var m = matchEnd(startPt, polylines, -1);
+      if(!m) break;
+      used[m.idx] = true;
+      var nextPl = polylines[m.idx];
+      if(m.dir === 1){
+        for(var j=nextPl.pts.length-2;j>=0;j--) chainPts.unshift(nextPl.pts[j]);
+      } else {
+        chainPts = nextPl.pts.slice(0,-1).concat(chainPts);
+      }
+    }
+    // 检查是否闭合
+    var s = chainPts[0], e2 = chainPts[chainPts.length-1];
+    var isClosed = Math.abs(s.x-e2.x)<tol && Math.abs(s.y-e2.y)<tol;
+    if(isClosed && chainPts.length > 3){
+      chainPts.pop(); // 移除重复的末点
+      chains.push({pts:chainPts, closed:true});
+    } else if(chainPts.length > 1){
+      chains.push({pts:chainPts, closed:false});
+    }
+  }
+  return chains;
+}
+
+function calcPolygonArea(pts){
+  var area = 0;
+  for(var i=0;i<pts.length;i++){
+    var j = (i+1)%pts.length;
+    area += pts[i].x*pts[j].y - pts[j].x*pts[i].y;
+  }
+  return area/2;
+}
+
+function pointInPolygon(pt, pts){
+  var inside = false;
+  for(var i=0,j=pts.length-1;i<pts.length;j=i++){
+    var xi=pts[i].x, yi=pts[i].y, xj=pts[j].x, yj=pts[j].y;
+    if(((yi>pt.y)!=(yj>pt.y)) && (pt.x < (xj-xi)*(pt.y-yi)/(yj-yi)+xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function detectContours(entities, tol){
+  /* 主入口：识别闭合轮廓并分类外环/孔 */
+  var polylines = entitiesToPolylines(entities);
+  var chains = chainPolylines(polylines, tol || 0.5);
+  var closed = chains.filter(function(c){return c.closed && c.pts.length >= 3;});
+
+  // 计算面积，分类
+  closed.forEach(function(c){
+    c.area = calcPolygonArea(c.pts);
+    c.isHole = c.area < 0; // 逆时针为孔（DXF坐标系Y向上）
+    c.area = Math.abs(c.area);
+  });
+
+  // 按面积降序排列
+  closed.sort(function(a,b){return b.area - a.area;});
+
+  // 为每个孔找到所属外环
+  closed.forEach(function(c, idx){
+    c.id = idx;
+    c.parentId = -1;
+    if(c.isHole){
+      for(var j=0;j<closed.length;j++){
+        if(j===idx || closed[j].isHole) continue;
+        if(pointInPolygon(c.pts[0], closed[j].pts)){
+          c.parentId = closed[j].id;
+          break;
+        }
+      }
+    }
+  });
+
+  return closed;
+}
+
+/* ---------- 轮廓分配UI ---------- */
+var CONTOUR_TYPES = [
+  {key:"punch", label:"冲头", color:0xff6b6b},
+  {key:"die", label:"凹模", color:0x845ef7},
+  {key:"plate", label:"模板", color:0x4a8ce5},
+  {key:"guide", label:"导向件", color:0x95a5a6},
+  {key:"hole", label:"孔(镂空)", color:0x333333},
+  {key:"ignore", label:"忽略", color:0x555555}
+];
+
+function buildContourUI(){
+  var panel = document.getElementById("contourPanel");
+  var list = document.getElementById("contourList");
+  if(dxfContours.length === 0){
+    panel.style.display = "none";
+    return;
+  }
+  panel.style.display = "block";
+  var html = "";
+  dxfContours.forEach(function(c){
+    var typeLabel = c.isHole ? "内孔" : "外环";
+    var defaultType = c.isHole ? "hole" : "plate";
+    if(c.assigned === undefined) c.assigned = defaultType;
+    if(c.thickness === undefined) c.thickness = c.isHole ? 0 : 20;
+    var options = CONTOUR_TYPES.map(function(t){
+      return '<option value="'+t.key+'"'+(c.assigned===t.key?' selected':'')+'>'+t.label+'</option>';
+    }).join("");
+    html += '<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:11px">'+
+      '<div style="display:flex;justify-content:space-between;margin-bottom:3px">'+
+      '<span style="color:var(--accent2)">轮廓'+(c.id+1)+' · '+typeLabel+'</span>'+
+      '<span style="color:var(--dim)">'+c.pts.length+'点 · '+c.area.toFixed(0)+'mm²</span></div>'+
+      '<div style="display:flex;gap:4px;align-items:center">'+
+      '<select data-cid="'+c.id+'" class="contourType" style="flex:1;font-size:11px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:2px">'+options+'</select>'+
+      (c.isHole ? '' : '<input type="number" data-cid="'+c.id+'" class="contourThick" value="'+c.thickness+'" min="1" max="100" style="width:48px;font-size:11px;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:2px">mm')+
+      '</div></div>';
+  });
+  list.innerHTML = html;
+
+  list.querySelectorAll(".contourType").forEach(function(sel){
+    sel.addEventListener("change", function(){
+      var cid = +this.getAttribute("data-cid");
+      dxfContours[cid].assigned = this.value;
+    });
+  });
+  list.querySelectorAll(".contourThick").forEach(function(inp){
+    inp.addEventListener("change", function(){
+      var cid = +this.getAttribute("data-cid");
+      dxfContours[cid].thickness = +this.value;
+    });
+  });
+}
+
+/* ---------- 从轮廓生成3D零件 ---------- */
+function generate3DFromContours(){
+  // 清除旧的3D轮廓网格
+  dxf3DMeshes.forEach(function(m){ compGroups.dxf.remove(m); });
+  dxf3DMeshes = [];
+
+  // 计算缩放和居中
+  var allPts = [];
+  dxfContours.forEach(function(c){ c.pts.forEach(function(p){ allPts.push(p); }); });
+  if(allPts.length === 0) return;
+  var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+  allPts.forEach(function(p){
+    minX=Math.min(minX,p.x); maxX=Math.max(maxX,p.x);
+    minY=Math.min(minY,p.y); maxY=Math.max(maxY,p.y);
+  });
+  var cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  var scale = 200/Math.max(maxX-minX, maxY-minY, 1);
+  function tx(x){return (x-cx)*scale;}
+  function ty(y){return (y-cy)*scale;}
+
+  // 按外环分组，孔归入对应外环
+  var outers = dxfContours.filter(function(c){return !c.isHole && c.assigned !== "ignore";});
+  var holes = dxfContours.filter(function(c){return c.isHole && c.assigned !== "ignore";});
+
+  outers.forEach(function(outer){
+    if(outer.assigned === "hole") return; // 外环不能是孔
+    var depth = outer.thickness || 20;
+    var typeInfo = CONTOUR_TYPES.find(function(t){return t.key===outer.assigned;});
+    var color = typeInfo ? typeInfo.color : 0x4a8ce5;
+
+    // 构建形状
+    var shapePts = outer.pts.map(function(p){return new THREE.Vector2(tx(p.x), ty(p.y));});
+    var shape = new THREE.Shape(shapePts);
+
+    // 添加孔
+    holes.forEach(function(hole){
+      if(hole.parentId === outer.id || (hole.parentId === -1 && pointInPolygon(hole.pts[0], outer.pts))){
+        var holePts = hole.pts.map(function(p){return new THREE.Vector2(tx(p.x), ty(p.y));});
+        holePts.reverse(); // 孔需要反向
+        shape.holes.push(new THREE.Path(holePts));
+      }
+    });
+
+    var geo = new THREE.ExtrudeGeometry(shape, {depth:depth, bevelEnabled:false, steps:1});
+    geo.translate(0, 5, -depth/2);
+    var mat = mkMat(color, 0.5, 0.35, {transparent:false});
+    var mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.contourId = outer.id;
+    mesh.userData.compName = typeInfo ? typeInfo.label : "零件";
+    compGroups.dxf.add(mesh);
+    dxf3DMeshes.push(mesh);
+  });
+
+  // 更新提示
+  var info = document.getElementById("dxfInfo");
+  var genCount = dxf3DMeshes.length;
+  info.innerHTML += '<br><span style="color:var(--accent2)">已生成 '+genCount+' 个3D零件</span>';
+}
+
+/* DXF 上传处理 */
+var dropZone = document.getElementById("dropZone");
+var dxfInput = document.getElementById("dxfInput");
+dropZone.addEventListener("click", function(){ dxfInput.click(); });
+dropZone.addEventListener("dragover", function(e){ e.preventDefault(); dropZone.classList.add("drag"); });
+dropZone.addEventListener("dragleave", function(){ dropZone.classList.remove("drag"); });
+dropZone.addEventListener("drop", function(e){
+  e.preventDefault(); dropZone.classList.remove("drag");
+  if(e.dataTransfer.files.length > 0) handleDXFFile(e.dataTransfer.files[0]);
+});
+dxfInput.addEventListener("change", function(){ if(this.files.length > 0) handleDXFFile(this.files[0]); });
+
+function handleDXFFile(file){
+  var reader = new FileReader();
+  reader.onload = function(e){
+    var text = e.target.result;
+    dxfEntities = parseDXFFull(text);
+    var counts = {LINE:0,CIRCLE:0,ARC:0,LWPOLYLINE:0};
+    dxfEntities.forEach(function(en){ counts[en.type] = (counts[en.type]||0)+1; });
+
+    // 检测闭合轮廓
+    dxfContours = detectContours(dxfEntities, 0.5);
+    var outerCount = dxfContours.filter(function(c){return !c.isHole;}).length;
+    var holeCount = dxfContours.filter(function(c){return c.isHole;}).length;
+
+    document.getElementById("dxfInfo").innerHTML =
+      '<b>'+file.name+'</b> 解析成功<br>' +
+      '实体：直线'+counts.LINE+' · 圆'+counts.CIRCLE+' · 弧'+counts.ARC+' · 多段线'+counts.LWPOLYLINE+'<br>' +
+      '<span style="color:var(--accent2)">闭合轮廓：'+dxfContours.length+' 个（外环'+outerCount+' · 内孔'+holeCount+'）</span>';
+    document.getElementById("btnExtrude").disabled = false;
+    document.getElementById("btnClearDxf").disabled = false;
+
+    // 构建轮廓分配UI
+    buildContourUI();
+    // 立即渲染2D预览
+    renderDXF(dxfEntities, 0);
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById("btnExtrude").addEventListener("click", function(){
+  var depth = parseFloat(document.getElementById("extrudeDepth").value);
+  renderDXF(dxfEntities, depth);
+});
+document.getElementById("btnGen3D").addEventListener("click", function(){
+  generate3DFromContours();
+});
+document.getElementById("btnClearDxf").addEventListener("click", function(){
+  dxfEntities = [];
+  dxfContours = [];
+  if(dxfMesh){ compGroups.dxf.remove(dxfMesh); dxfMesh = null; }
+  if(dxfLines){ compGroups.dxf.remove(dxfLines); dxfLines = null; }
+  dxf3DMeshes.forEach(function(m){ compGroups.dxf.remove(m); });
+  dxf3DMeshes = [];
+  document.getElementById("contourPanel").style.display = "none";
+  document.getElementById("dxfInfo").textContent = "尚未上传图纸。上传后可预览2D轮廓并拉伸为3D实体。";
+  document.getElementById("btnExtrude").disabled = true;
+  document.getElementById("btnClearDxf").disabled = true;
+});
+document.getElementById("extrudeDepth").addEventListener("input", function(){
+  document.getElementById("extrudeDepthVal").textContent = this.value + "mm";
+});
+
+/* ---------- 射线拾取配件 ---------- */
+var raycaster = new THREE.Raycaster();
+var pointer = new THREE.Vector2();
+var mouseDown = {x:0,y:0,moved:false};
+renderer.domElement.addEventListener("mousedown", function(e){ mouseDown.x=e.clientX; mouseDown.y=e.clientY; mouseDown.moved=false; });
+renderer.domElement.addEventListener("mousemove", function(e){
+  if(Math.abs(e.clientX-mouseDown.x)>5||Math.abs(e.clientY-mouseDown.y)>5) mouseDown.moved=true;
+  pointer.x = (e.clientX/window.innerWidth)*2-1;
+  pointer.y = -(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(pointer, camera);
+  var allMeshes = [];
+  Object.keys(compMeshes).forEach(function(k){
+    var m = compMeshes[k];
+    if(Array.isArray(m)) allMeshes = allMeshes.concat(m);
+    else if(m) allMeshes.push(m);
+  });
+  var hits = raycaster.intersectObjects(allMeshes, false);
+  var tip = document.getElementById("hoverTip");
+  if(hits.length > 0 && hits[0].object.userData.compId){
+    var comp = COMPONENT_LIB.find(function(c){return c.id===hits[0].object.userData.compId;});
+    if(comp){
+      tip.style.display = "block";
+      tip.style.left = (e.clientX+12)+"px";
+      tip.style.top = (e.clientY+12)+"px";
+      tip.innerHTML = "<b>"+comp.name+"</b><br>"+comp.type+" · "+comp.material;
+      return;
+    }
+  }
+  tip.style.display = "none";
+});
+renderer.domElement.addEventListener("click", function(e){
+  if(mouseDown.moved) return;
+  pointer.x = (e.clientX/window.innerWidth)*2-1;
+  pointer.y = -(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(pointer, camera);
+  var allMeshes = [];
+  Object.keys(compMeshes).forEach(function(k){
+    var m = compMeshes[k];
+    if(Array.isArray(m)) allMeshes = allMeshes.concat(m);
+    else if(m) allMeshes.push(m);
+  });
+  var hits = raycaster.intersectObjects(allMeshes, false);
+  if(hits.length > 0 && hits[0].object.userData.compId){
+    selectComp(hits[0].object.userData.compId);
+  }
+});
+
+/* ---------- 视图控制 ---------- */
+document.querySelectorAll(".viewBtn").forEach(function(b){
+  b.addEventListener("click", function(){
+    var v = b.getAttribute("data-view");
+    if(v==="iso"){ camAnim.pos.set(350,280,350); camAnim.tgt.set(0,100,0); }
+    else if(v==="top"){ camAnim.pos.set(0,500,1); camAnim.tgt.set(0,100,0); }
+    else if(v==="front"){ camAnim.pos.set(0,150,400); camAnim.tgt.set(0,100,0); }
+    else if(v==="side"){ camAnim.pos.set(400,150,0); camAnim.tgt.set(0,100,0); }
+    camAnim.active = true;
+  });
+});
+
+document.getElementById("btnSectionX").addEventListener("click", function(){
+  S.sxOn = !S.sxOn; this.classList.toggle("active", S.sxOn);
+  clipX.constant = 0; applyClipping();
+});
+document.getElementById("btnSectionY").addEventListener("click", function(){
+  S.syOn = !S.syOn; this.classList.toggle("active", S.syOn);
+  clipY.constant = 0; applyClipping();
+});
+document.getElementById("btnSectionOff").addEventListener("click", function(){
+  S.sxOn = false; S.syOn = false;
+  document.getElementById("btnSectionX").classList.remove("active");
+  document.getElementById("btnSectionY").classList.remove("active");
+  applyClipping();
+});
+
+/* 快捷显示控制 */
+document.getElementById("btnShowAll").addEventListener("click", function(){
+  Object.keys(compMeshes).forEach(function(k){
+    var m = compMeshes[k];
+    if(Array.isArray(m)) m.forEach(function(x){x.visible=true;});
+    else if(m) m.visible = true;
+  });
+});
+document.getElementById("btnHideUpper").addEventListener("click", function(){
+  compGroups.upper.visible = !compGroups.upper.visible;
+  this.textContent = compGroups.upper.visible ? "隐藏上模" : "显示上模";
+});
+document.getElementById("btnHideLower").addEventListener("click", function(){
+  compGroups.lower.visible = !compGroups.lower.visible;
+  this.textContent = compGroups.lower.visible ? "隐藏下模" : "显示下模";
+});
+document.getElementById("btnOnlyPunches").addEventListener("click", function(){
+  var onlyPunch = !document.getElementById("btnOnlyPunches").classList.contains("active");
+  document.getElementById("btnOnlyPunches").classList.toggle("active", onlyPunch);
+  Object.keys(compMeshes).forEach(function(k){
+    if(k==="punches"||k==="pilot_pin"||k==="side_cutter") return;
+    var m = compMeshes[k];
+    if(Array.isArray(m)) m.forEach(function(x){x.visible = !onlyPunch;});
+    else if(m) m.visible = !onlyPunch;
+  });
+});
+document.getElementById("btnReset").addEventListener("click", function(){
+  camAnim.pos.set(350,280,350); camAnim.tgt.set(0,100,0); camAnim.active = true;
+  S.exploded = false; document.getElementById("btnExplode").classList.remove("active");
+  S.sxOn = false; S.syOn = false; applyClipping();
+});
+
+/* 级进模仿真控制 */
+document.getElementById("btnRun").addEventListener("click", function(){
+  S.running = !S.running;
+  this.textContent = S.running ? "暂停" : "运行";
+  this.classList.toggle("active", S.running);
+});
+document.getElementById("btnStep").addEventListener("click", function(){
+  if(S.singleMode) return;
+  S.running = true; S.singleMode = true; S.t = 0;
+  document.getElementById("btnRun").textContent = "单步中";
+});
+document.getElementById("btnExplode").addEventListener("click", function(){
+  S.exploded = !S.exploded;
+  this.classList.toggle("active", S.exploded);
+  this.textContent = S.exploded ? "合并" : "拆解";
+});
+document.getElementById("spmSlider").addEventListener("input", function(){
+  S.spm = +this.value;
+  document.getElementById("spmVal").textContent = this.value;
+});
+
+/* ---------- 动画循环 ---------- */
+var clock = new THREE.Clock();
+var HOLD_BOTTOM = 0.42, HOLD_TOP = 0.90, STROKE = 40;
+
+function update(dt){
+  var T = 60 / S.spm;
+  if(S.running){
+    S.t += dt;
+    if(S.t >= T){
+      if(S.singleMode){ S.running = false; S.singleMode = false; document.getElementById("btnRun").textContent = "运行"; document.getElementById("btnRun").classList.remove("active"); }
+      S.t -= T;
+    }
+  }
+  var p = S.t / T;
+  var upperY;
+  if(p < HOLD_BOTTOM){ upperY = STROKE * (1 - Math.sin((p/HOLD_BOTTOM)*Math.PI/2)); }
+  else if(p < 0.5){ upperY = 0; }
+  else if(p < HOLD_TOP){ upperY = STROKE * Math.sin(((p-0.5)/(HOLD_TOP-0.5))*Math.PI/2); }
+  else { upperY = STROKE; }
+
+  var off = (S.exploded ? 100 : 0) + upperY;
+  compGroups.upper.position.y = off;
+  compGroups.guide.children.forEach(function(c){
+    if(c.position.y > 150) c.position.y = 170 + off; // 导套随上模
+  });
+  if(compMeshes.pressRam) compMeshes.pressRam.position.y = 240 + off;
+
+  // 数据更新
+  S.force = 265 + 13*Math.sin(S.cycles*7.3 + performance.now()*0.012) + 4*Math.sin(performance.now()*0.05);
+  S.force = Math.min(280, Math.max(250, S.force));
+  S.temp = Math.min(55, 25 + S.cycles*0.008);
+  document.getElementById("hudForce").textContent = S.force.toFixed(0) + " kN";
+  document.getElementById("hudTemp").textContent = S.temp.toFixed(1) + " ℃";
+  if(p >= HOLD_BOTTOM && p < HOLD_BOTTOM + 0.02 && !S.bottomFired){
+    S.bottomFired = true; S.cycles++;
+    document.getElementById("hudCycles").textContent = S.cycles;
+  }
+  if(p < HOLD_BOTTOM) S.bottomFired = false;
+
+  // 相机动画
+  if(camAnim.active){
+    camera.position.lerp(camAnim.pos, 0.08);
+    controls.target.lerp(camAnim.tgt, 0.08);
+    if(camera.position.distanceTo(camAnim.pos) < 2) camAnim.active = false;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+function loop(){
+  requestAnimationFrame(loop);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  update(dt);
+}
+loop();
+
+window.addEventListener("resize", function(){
+  camera.aspect = window.innerWidth/window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

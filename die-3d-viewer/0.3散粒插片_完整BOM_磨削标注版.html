@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>0.3散粒插片 · 按图1:1完整BOM级进模3D仿真（含组装模式+磨削工艺标注）</title>
+<style>
+:root{--bg:#0f1216;--panel:#171b21;--panel2:#1f242c;--line:#2c333e;--text:#dfe5ec;--dim:#8b95a3;--accent:#4aa8ff;--accent2:#35d0a8;--warn:#e8b04a;--ok:#2ecc71;}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--text)}
+#viewport{position:fixed;inset:0;display:block;cursor:grab}
+#viewport:active{cursor:grabbing}
+#titlebar{position:fixed;top:10px;left:50%;transform:translateX(-50%);background:rgba(23,27,33,.94);border:1px solid var(--line);border-radius:10px;padding:7px 18px;z-index:20;backdrop-filter:blur(6px);pointer-events:none;white-space:nowrap}
+#titlebar h1{font-size:13px;font-weight:600;letter-spacing:1px}
+#titlebar p{font-size:10px;color:var(--dim);margin-top:1px}
+#leftPanel{position:fixed;left:10px;top:10px;bottom:10px;width:310px;z-index:15;display:flex;flex-direction:column;gap:6px;overflow-y:auto;padding-right:2px}
+.card{background:rgba(23,27,33,.94);border:1px solid var(--line);border-radius:9px;padding:9px 11px;backdrop-filter:blur(6px)}
+.card h2{font-size:10px;font-weight:600;color:var(--dim);letter-spacing:2px;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.card h2::before{content:"";width:3px;height:10px;background:var(--accent);border-radius:2px}
+.partItem{display:flex;align-items:center;gap:5px;padding:3px 4px;border-radius:4px;cursor:pointer;font-size:10px;transition:background .15s;border:1px solid transparent}
+.partItem:hover{background:rgba(74,168,255,.1)}
+.partItem.active{background:rgba(74,168,255,.2);border-color:var(--accent)}
+.partItem.assembled{border-left:3px solid var(--ok)}
+.partItem.pending{opacity:0.5}
+.partColor{width:10px;height:10px;border-radius:2px;flex:none}
+.partName{flex:1}
+.partQty{color:var(--accent2);font-variant-numeric:tabular-nums;min-width:24px;text-align:right;font-size:9px}
+.btnrow{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.btn{flex:1;min-width:48px;padding:5px 7px;font-size:11px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:5px;cursor:pointer;font-family:inherit;transition:all .15s;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:#fff}
+.btn.active{background:rgba(74,168,255,.18);border-color:var(--accent);color:#bfe0ff}
+.btn.primary{background:rgba(53,208,168,.16);border-color:var(--accent2);color:#bff3e2}
+.btn.ok{background:rgba(46,204,113,.16);border-color:var(--ok);color:#b8f5ce}
+.btn.warn.active{background:rgba(232,176,74,.18);border-color:var(--warn);color:#ffe2ae}
+.btn.danger{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.4);color:#ffb3b3}
+.seg{display:flex;gap:5px;align-items:center;margin-top:5px}
+.seg label{font-size:10px;color:var(--dim);flex:none;min-width:32px}
+.seg input[type=range]{flex:1;accent-color:var(--accent);height:3px}
+.seg .val{font-size:10px;color:var(--accent);min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+#rightPanel{position:fixed;right:10px;top:10px;width:290px;z-index:15;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 260px);overflow-y:auto;padding-left:2px}
+.dTitle{font-size:13px;font-weight:600;color:#fff;margin-bottom:1px}
+.dType{font-size:10px;color:var(--accent2);margin-bottom:6px}
+.dRow{display:flex;justify-content:space-between;padding:2px 0;font-size:10px;border-bottom:1px solid rgba(255,255,255,.05)}
+.dRow span:first-child{color:var(--dim)}
+.dRow span:last-child{color:var(--text);font-weight:500;text-align:right}
+.dFunc{margin-top:6px;padding:5px 7px;background:rgba(74,168,255,.08);border-left:3px solid var(--accent);border-radius:4px;font-size:10px;line-height:1.6;color:#cfe0f5}
+.dEmpty{text-align:center;color:var(--dim);font-size:10px;padding:14px 6px}
+.hudRow{display:flex;justify-content:space-between;padding:2px 0;font-size:10px;color:var(--dim)}
+.hudRow b{color:var(--text);font-size:11px;font-variant-numeric:tabular-nums}
+.leds{display:flex;gap:2px;margin-top:4px;flex-wrap:wrap}
+.led{width:6px;height:6px;border-radius:50%;background:#3a4350}
+.led.on{background:var(--ok);box-shadow:0 0 3px rgba(46,204,113,.7)}
+#assemblyBar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);background:rgba(23,27,33,.96);border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:18;display:flex;gap:8px;align-items:center;backdrop-filter:blur(6px);min-width:500px}
+.assembleProgress{flex:1;height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.assembleProgress .fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .3s;border-radius:3px}
+.assembleLabel{font-size:11px;color:var(--dim);white-space:nowrap}
+.assembleLabel b{color:var(--ok)}
+#hoverTip{position:fixed;pointer-events:none;background:rgba(15,18,22,.96);border:1px solid var(--accent);border-radius:5px;padding:4px 7px;font-size:10px;color:#fff;z-index:30;display:none;max-width:200px}
+#brPanel{position:fixed;right:10px;bottom:10px;width:290px;z-index:16;display:flex;flex-direction:column;gap:5px}
+.chartBox{background:rgba(23,27,33,.96);border:1px solid var(--line);border-radius:9px;overflow:hidden;backdrop-filter:blur(6px)}
+.chartBox .title{font-size:9px;color:var(--dim);letter-spacing:1px;padding:4px 8px 0;display:flex;justify-content:space-between}
+.chartBox .title b{color:var(--accent);font-variant-numeric:tabular-nums}
+.chartBox canvas{display:block;width:100%}
+#forceCanvas{height:70px}
+#bomCanvas{height:100px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:100;transition:opacity .15s}
+.tabBar{display:flex;gap:2px;margin-bottom:6px;border-bottom:1px solid var(--line)}
+.tab{padding:4px 10px;font-size:10px;cursor:pointer;border-radius:4px 4px 0 0;color:var(--dim);border:1px solid transparent;border-bottom:none}
+.tab.active{color:var(--accent);background:rgba(74,168,255,.1);border-color:var(--line)}
+
+.grindFace{position:absolute;pointer-events:none;background:rgba(255,107,107,0.25);border:2px dashed #ff6b6b;border-radius:3px;z-index:25;}
+.grindLabel{position:absolute;pointer-events:none;background:rgba(255,107,107,0.92);color:#fff;font-size:9px;padding:2px 5px;border-radius:3px;z-index:26;white-space:nowrap;font-weight:600;}
+.grindCard{background:rgba(23,27,33,.94);border:1px solid #ff6b6b;border-radius:9px;padding:9px 11px;backdrop-filter:blur(6px)}
+.grindCard h2{font-size:10px;font-weight:600;color:#ff6b6b;letter-spacing:2px;margin-bottom:7px;display:flex;align-items:center;gap:5px}
+.grindCard h2::before{content:"";width:3px;height:10px;background:#ff6b6b;border-radius:2px}
+.grindRow{display:flex;justify-content:space-between;padding:2px 0;font-size:10px;border-bottom:1px solid rgba(255,107,107,.1)}
+.grindRow span:first-child{color:#8b95a3}
+.grindRow span:last-child{color:#ffb3b3;font-weight:600;text-align:right}
+.grindNote{margin-top:6px;padding:5px 7px;background:rgba(255,107,107,.08);border-left:3px solid #ff6b6b;border-radius:4px;font-size:9px;line-height:1.6;color:#ffcccc}
+
+</style>
+</head>
+<body>
+<div id="viewport"></div>
+<div id="flash"></div>
+<div id="titlebar">
+  <h1>0.3散粒插片 · 按图1:1完整BOM级进模3D仿真</h1>
+  <p>9层板+10种标准件+5种镶件 · 模板280×130mm · 总高188.8mm · 含组装模式+磨削工艺标注 · 每个工件磨削面/余量/公差/粗糙度全标注</p>
+</div>
+
+<div id="leftPanel">
+  <div class="card">
+    <h2>模式切换</h2>
+    <div class="btnrow">
+      <button class="btn primary active" id="modeAssemble">组装模式</button>
+      <button class="btn" id="modeExplode">爆炸图</button>
+      <button class="btn" id="modeSim">冲压仿真</button>
+    </div>
+  </div>
+  <div class="card" id="assembleCard">
+    <h2>组装步骤（共25步）</h2>
+    <div class="btnrow">
+      <button class="btn ok" id="btnAssembleNext">下一步 ▶</button>
+      <button class="btn" id="btnAssemblePrev">◀ 上一步</button>
+      <button class="btn warn" id="btnAssembleAll">全部组装</button>
+      <button class="btn danger" id="btnAssembleReset">重置</button>
+    </div>
+    <div id="assemblyList" style="margin-top:6px;max-height:300px;overflow-y:auto"></div>
+  </div>
+  <div class="card">
+    <h2>9层板（按图纸）</h2>
+    <div id="layerList"></div>
+  </div>
+  <div class="card">
+    <h2>视图与剖面</h2>
+    <div class="btnrow">
+      <button class="btn viewBtn" data-view="iso">等轴测</button>
+      <button class="btn viewBtn" data-view="top">俯视</button>
+      <button class="btn viewBtn" data-view="front">正视</button>
+      <button class="btn viewBtn" data-view="side">侧视</button>
+    </div>
+    <div class="btnrow" style="margin-top:5px">
+      <button class="btn" id="btnSX">剖面X</button>
+      <button class="btn" id="btnSY">剖面Y</button>
+      <button class="btn" id="btnSOff">关</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>显示控制</h2>
+    <div class="btnrow">
+      <button class="btn" id="btnShowAll">全部</button>
+      <button class="btn" id="btnHideUpper">隐上模</button>
+      <button class="btn" id="btnHideLower">隐下模</button>
+      <button class="btn" id="btnOnlyPunch">仅冲头</button>
+    </div>
+    <div class="btnrow" style="margin-top:5px">
+      <button class="btn active" id="btnHeat">热力图</button>
+      <button class="btn danger" id="btnShot">截图</button>
+
+    <div class="btnrow" style="margin-top:5px">
+      <button class="btn warn" id="btnGrind">磨削标注</button>
+      <button class="btn" id="btnGrindAll">全部磨削面</button>
+    </div>
+    </div>
+  </div>
+</div>
+
+<div id="rightPanel">
+
+  <div class="grindCard" id="grindPanel" style="display:none">
+    <h2>磨削工艺</h2>
+    <div id="grindContent"></div>
+  </div>
+  <div class="card" id="detailPanel">
+    <h2>零件详情（BOM）</h2>
+    <div class="dEmpty" id="detailEmpty">点击任意零件查看完整规格</div>
+    <div id="detailContent" style="display:none">
+      <div class="dTitle" id="dName"></div>
+      <div class="dType" id="dType"></div>
+      <div id="dRows"></div>
+      <div class="dFunc" id="dFunc"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>实时数据</h2>
+    <div class="hudRow"><span>冲压速度</span><b id="hudSpm">1200 次/分</b></div>
+    <div class="hudRow"><span>冲压力</span><b id="hudForce">265 kN</b></div>
+    <div class="hudRow"><span>模具温度</span><b id="hudTemp">25 ℃</b></div>
+    <div class="hudRow"><span>累计冲压</span><b id="hudCycles">0</b></div>
+    <div class="hudRow"><span>零件总数</span><b id="hudParts">24</b></div>
+    <div class="leds" id="leds"></div>
+  </div>
+  <div class="card">
+    <h2>仿真控制</h2>
+    <div class="btnrow">
+      <button class="btn primary active" id="btnRun">暂停</button>
+      <button class="btn" id="btnStep">单步</button>
+    </div>
+    <div class="seg" style="margin-top:5px">
+      <label>速度</label>
+      <input type="range" id="spmSlider" min="10" max="1200" value="1200">
+      <span class="val" id="spmVal">1200</span>
+    </div>
+  </div>
+</div>
+
+<div id="assemblyBar">
+  <span class="assembleLabel">组装进度：<b id="assembleCount">0</b>/25</span>
+  <div class="assembleProgress"><div class="fill" id="assembleFill" style="width:0%"></div></div>
+  <span class="assembleLabel" id="assembleCurrent">准备开始</span>
+</div>
+
+<div id="brPanel">
+  <div class="chartBox">
+    <div class="title"><span>冲压力曲线 (kN)</span><b id="forceVal">265</b></div>
+    <canvas id="forceCanvas" width="580" height="140"></canvas>
+  </div>
+  <div class="chartBox">
+    <div class="title"><span>BOM零件统计</span><b id="bomVal">24类</b></div>
+    <canvas id="bomCanvas" width="580" height="200"></canvas>
+  </div>
+</div>
+
+<div id="hoverTip"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+"use strict";
+
+var GRINDING_PLATES = {"lower_base":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":40,"tolerance":"±0.02","roughness":"Ra1.6","stock":0.5,"perPass":0.015,"passes":34},"sides":{"roughness":"Ra3.2","stock":0.3,"perPass":0.02,"passes":15},"note":"模座六面磨削，保证上下平面平行度≤0.01mm，侧面垂直度≤0.01mm/100mm","equip":"平面磨床 M7130，砂轮WA60KV"},"lower_pad":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":15,"tolerance":"±0.005","roughness":"Ra0.8","stock":0.3,"perPass":0.01,"passes":30},"sides":{"roughness":"Ra1.6","stock":0.2,"perPass":0.015,"passes":14},"note":"热处理后磨削，保证厚度尺寸，上下平面平行度≤0.003mm","equip":"平面磨床 M7120，砂轮WA80KV"},"die_plate":{"faces":["上平面(刀口面)","下平面","四个侧面"],"topBottom":{"target":22,"tolerance":"±0.005","roughness":"Ra0.4(刀口面)","stock":0.3,"perPass":0.008,"passes":38},"sides":{"roughness":"Ra0.8","stock":0.2,"perPass":0.012,"passes":17},"note":"凹模刀口面需精磨至Ra0.4，保证刃口锋利；下平面磨平保证安装精度","equip":"平面磨床 M7120，砂轮WA100KV；刀口面用油石研磨"},"stripper":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":20.8,"tolerance":"+0.80(图纸)","roughness":"Ra0.4","stock":0.3,"perPass":0.008,"passes":38},"sides":{"roughness":"Ra0.8","stock":0.2,"perPass":0.012,"passes":17},"note":"脱料板厚度按图纸T=20.0+0.80mm，保证脱料行程；上下平面平行度≤0.003mm","equip":"平面磨床 M7120，砂轮WA80KV"},"stripper_pad":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":10,"tolerance":"±0.005","roughness":"Ra0.8","stock":0.3,"perPass":0.01,"passes":30},"sides":{"roughness":"Ra1.6","stock":0.2,"perPass":0.015,"passes":14},"note":"薄板磨削注意变形，可采用低吸力电磁盘或垫纸磨削","equip":"平面磨床 M7120，砂轮WA80KV"},"punch_plate":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":18,"tolerance":"±0.005","roughness":"Ra0.4","stock":0.3,"perPass":0.008,"passes":38},"sides":{"roughness":"Ra0.8","stock":0.2,"perPass":0.012,"passes":17},"note":"凸模固定板上下平面精磨，保证凸模安装垂直度≤0.005mm","equip":"平面磨床 M7120，砂轮WA100KV"},"upper_pad":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":15,"tolerance":"±0.005","roughness":"Ra0.8","stock":0.3,"perPass":0.01,"passes":30},"sides":{"roughness":"Ra1.6","stock":0.2,"perPass":0.015,"passes":14},"note":"热处理后磨削，承受凸模反作用力，上平面需磨平保证受力均匀","equip":"平面磨床 M7120，砂轮WA80KV"},"upper_base":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":30,"tolerance":"±0.02","roughness":"Ra1.6","stock":0.5,"perPass":0.015,"passes":34},"sides":{"roughness":"Ra3.2","stock":0.3,"perPass":0.02,"passes":15},"note":"上模座与冲床滑块连接，下平面精磨保证与滑块贴合；上下平面平行度≤0.01mm","equip":"平面磨床 M7130，砂轮WA60KV"},"upper_cover":{"faces":["上平面","下平面","四个侧面"],"topBottom":{"target":18,"tolerance":"±0.02","roughness":"Ra1.6","stock":0.5,"perPass":0.015,"passes":34},"sides":{"roughness":"Ra3.2","stock":0.3,"perPass":0.02,"passes":15},"note":"盖板封闭上模座顶部，下平面磨平保证密封","equip":"平面磨床 M7130，砂轮WA60KV"}};
+var GRINDING_STANDARD = {"guide_pillar":{"faces":["外圆柱面","两端面"],"cyl":{"target":"Ø25h6","tolerance":"0/-0.013","roughness":"Ra0.4","stock":0.3,"perPass":0.005,"passes":60},"note":"导柱外圆精磨，保证与导套配合间隙0.005-0.01mm；圆柱度≤0.003mm","equip":"外圆磨床 M1432，砂轮WA80KV"},"guide_bush_large":{"faces":["外圆柱面","内孔","两端面"],"cyl":{"target":"Ø44/Ø25","tolerance":"外Ø44h6/内Ø25H7","roughness":"Ra0.4","stock":0.3,"perPass":0.005,"passes":60},"note":"导套内外圆均需磨削，内孔与导柱配合，外圆与模板过盈配合","equip":"外圆磨床+内圆磨床 M1432"},"guide_bush_medium":{"faces":["外圆柱面","内孔","两端面"],"cyl":{"target":"Ø22/Ø16","tolerance":"外Ø22h6/内Ø16H7","roughness":"Ra0.4","stock":0.3,"perPass":0.005,"passes":60},"note":"脱料板导套，保证脱料板运动精度","equip":"外圆磨床+内圆磨床 M1432"},"guide_bush_small":{"faces":["外圆柱面","内孔","两端面"],"cyl":{"target":"Ø16/Ø12","tolerance":"外Ø16h6/内Ø12H7","roughness":"Ra0.4","stock":0.3,"perPass":0.005,"passes":60},"note":"上模板导套，小导柱导向","equip":"外圆磨床+内圆磨床 M1432"},"spring":{"faces":["两端面"],"note":"弹簧两端面磨平，保证垂直度；弹簧为标准件一般不需磨削","equip":"如需磨削用平面磨床"},"screw_m8":{"faces":["头部端面"],"note":"标准件，头部端面已磨平，不需再磨","equip":"—"},"screw_m5":{"faces":["头部端面"],"note":"标准件，头部端面已磨平，不需再磨","equip":"—"},"dowel_pin":{"faces":["外圆柱面","两端面"],"cyl":{"target":"Ø8m6","tolerance":"+0.015/+0.006","roughness":"Ra0.4","stock":0.2,"perPass":0.005,"passes":40},"note":"销钉外圆磨削，保证与销钉孔过盈配合；两端倒角C0.5","equip":"外圆磨床 M1432"},"pilot_pin":{"faces":["外圆柱面","头部球面"],"cyl":{"target":"Ø2","tolerance":"0/-0.005","roughness":"Ra0.2","stock":0.15,"perPass":0.003,"passes":50},"note":"引导针头部磨成球面R0.3，外圆精磨保证进入导正孔顺畅","equip":"工具磨床 M612"},"lift_pin":{"faces":["外圆柱面","顶面"],"cyl":{"target":"Ø8.5","tolerance":"0/-0.01","roughness":"Ra0.8","stock":0.2,"perPass":0.008,"passes":25},"note":"浮升梢顶面磨平，保证托料平稳；外圆磨削减少与孔的摩擦","equip":"外圆磨床 M1432"}};
+var GRINDING_INSERT = {"die_insert_A":{"faces":["上平面(刀口面)","下平面","四个侧面","内框"],"topBottom":{"target":22,"tolerance":"±0.005","roughness":"Ra0.2(刀口)","stock":0.2,"perPass":0.005,"passes":40},"note":"凹模镶件刀口面精磨至镜面Ra0.2，内框线割后研磨；刀口留2.5mm直壁后1.5°漏料锥度","equip":"平面磨床+工具磨床+研磨"},"die_insert_B":{"faces":["上平面","下平面","四个侧面","内框"],"topBottom":{"target":20,"tolerance":"±0.005","roughness":"Ra0.4","stock":0.2,"perPass":0.005,"passes":40},"note":"弯曲凹模镶件，内框与冲头滑配，间隙0.01-0.02mm","equip":"平面磨床+研磨"},"punch_C":{"faces":["下平面(刃口)","四个侧面"],"topBottom":{"target":50,"tolerance":"±0.01","roughness":"Ra0.2(刃口)","stock":0.2,"perPass":0.005,"passes":40},"note":"切边冲头刃口磨成90°，侧面精磨减少与脱料板摩擦；刃口垂直度≤0.003mm","equip":"平面磨床+工具磨床"},"punch_D":{"faces":["下平面(刃口)","四个侧面"],"topBottom":{"target":50,"tolerance":"±0.01","roughness":"Ra0.2(刃口)","stock":0.2,"perPass":0.005,"passes":40},"note":"冲孔冲头，刃口锋利，冲头与固定板过渡配合H7/m6","equip":"平面磨床+工具磨床"},"punch_E":{"faces":["下平面(刃口)","四个侧面","外形"],"topBottom":{"target":22.5,"tolerance":"±0.005","roughness":"Ra0.2(刃口)","stock":0.2,"perPass":0.005,"passes":40},"note":"落料冲头，外形按成品轮廓线割后研磨，刃口留2.5mm直壁；与凹模间隙0.015mm(料厚0.3×5%)","equip":"平面磨床+工具磨床+研磨"}};
+var S_grind = {show:false, currentPart:null};
+var grindOverlays = [];
+
+
+var PLATES = [{"id":"lower_base","name":"下模座","en":"Lower Die Base","t":40,"material":"45#钢","hardness":"—","color":3828677,"metal":0.35,"rough":0.65,"holes":[{"letter":"A","spec":"15-M10","desc":"Ø9钻通，反面攻M10牙深15mm","d":9,"count":15,"type":"tap"},{"letter":"B","spec":"6-M8","desc":"Ø7钻通，反面攻M8牙深15mm","d":7,"count":6,"type":"tap"},{"letter":"C","spec":"5-Ø3.0","desc":"敲击孔，Ø3.0钻通","d":3,"count":5,"type":"drill"},{"letter":"D","spec":"2-Ø7.0","desc":"Ø7.0钻通","d":7,"count":2,"type":"drill"},{"letter":"E","spec":"4-Ø8","desc":"销钉孔，Ø3钻通，Ø8单边+0.01割一修二","d":8,"count":4,"type":"pin"},{"letter":"F","spec":"4-Ø25","desc":"导柱孔，Ø3钻通，与Ø25导柱实配割","d":25,"count":4,"type":"guide"},{"letter":"G","spec":"4-Ø20","desc":"Ø20钻通","d":20,"count":4,"type":"drill"},{"letter":"H","spec":"6-M8","desc":"Ø6.8钻通，正面M8攻牙深20mm","d":6.8,"count":6,"type":"tap"},{"letter":"I","spec":"2-Ø16","desc":"Ø16钻通","d":16,"count":2,"type":"drill"}]},{"id":"lower_pad","name":"下垫板","en":"Lower Die Pad","t":15,"material":"SKD11","hardness":"HRC60°","color":6970103,"metal":0.6,"rough":0.4,"holes":[{"letter":"A","spec":"5-Ø3.0","desc":"穿线孔，Ø3.0钻通","d":3,"count":5,"type":"wire"},{"letter":"B","spec":"2-Ø4.4","desc":"Ø4.4钻通","d":4.4,"count":2,"type":"drill"},{"letter":"C","spec":"15-Ø8.5","desc":"浮升梢弹簧孔，Ø8.5钻通","d":8.5,"count":15,"type":"spring"},{"letter":"D","spec":"2-Ø7.0","desc":"Ø7.0钻通","d":7,"count":2,"type":"drill"},{"letter":"E","spec":"4-Ø8","desc":"销钉孔，Ø3钻通，Ø8单边+0.005割一修二","d":8,"count":4,"type":"pin"},{"letter":"F","spec":"6-Ø10","desc":"M8螺丝孔，Ø10钻通","d":10,"count":6,"type":"screw"},{"letter":"G","spec":"4-Ø20","desc":"导柱让位孔，Ø20钻通","d":20,"count":4,"type":"guide_relief"},{"letter":"H","spec":"2-Ø16","desc":"Ø16钻通","d":16,"count":2,"type":"drill"},{"letter":"I","spec":"4-Ø3.0(Ø7)","desc":"弹簧顶针孔，Ø3钻通，Ø7反面沉头深8mm","d":3,"count":4,"type":"ejector"},{"letter":"K","spec":"2-M5","desc":"正面攻牙","d":4.2,"count":2,"type":"tap"}]},{"id":"die_plate","name":"下模板(凹模)","en":"Die Plate","t":22,"material":"SLD","hardness":"HRC60°","color":8675063,"metal":0.7,"rough":0.3,"holes":[{"letter":"A","spec":"6-M5","desc":"正面攻牙","d":4.2,"count":6,"type":"tap"},{"letter":"B","spec":"6-Ø9(Ø14.5)","desc":"M8杯头螺丝孔，Ø9钻通，Ø15正面沉头深11mm","d":9,"count":6,"type":"socket"},{"letter":"C","spec":"25-Ø3.0","desc":"穿线孔，钻通","d":3,"count":25,"type":"wire"},{"letter":"E","spec":"4-Ø8","desc":"销钉孔，Ø3钻通，Ø8单边+0.005割一修二","d":8,"count":4,"type":"pin"},{"letter":"I","spec":"8-Ø2.5","desc":"定位针让位，细孔放电Ø2.5割一刀","d":2.5,"count":8,"type":"pilot_relief"}]},{"id":"stripper","name":"脱料板","en":"Stripper Plate","t":20.8,"material":"SLD","hardness":"HRC58-60°","color":5938421,"metal":0.6,"rough":0.35,"holes":[{"letter":"A","spec":"6-M5","desc":"正面攻牙","d":4.2,"count":6,"type":"tap"},{"letter":"B","spec":"4-M8","desc":"正面攻牙","d":6.8,"count":4,"type":"tap"},{"letter":"C","spec":"21-Ø3.0","desc":"穿线孔，钻通","d":3,"count":21,"type":"wire"},{"letter":"D","spec":"12-Ø2.0","desc":"引导针孔，细孔放电，Ø2单边+0.005割一修二","d":2,"count":12,"type":"pilot"},{"letter":"E","spec":"4-Ø8","desc":"销钉孔，Ø3钻通，Ø8单边+0.005割一修二","d":8,"count":4,"type":"pin"},{"letter":"F","spec":"4-Ø22","desc":"导套孔，Ø3钻通，Ø22割一单边+0.1，正面Ø26铣深4.5mm","d":22,"count":4,"type":"guide_bush"}]},{"id":"stripper_pad","name":"脱垫板","en":"Stripper Pad","t":10,"material":"SKD11","hardness":"HRC58-60°","color":4885733,"metal":0.6,"rough":0.4,"holes":[{"letter":"B","spec":"4-Ø8","desc":"销钉孔，Ø3.2钻通，Ø8单边+0.01割一修二","d":8,"count":4,"type":"pin"},{"letter":"C","spec":"10-Ø10(16)","desc":"正面Ø10钻通，Ø16沉深5mm","d":10,"count":10,"type":"counterbore"},{"letter":"D","spec":"4-Ø10","desc":"等高螺丝孔，Ø10钻通","d":10,"count":4,"type":"equal_screw"},{"letter":"F","spec":"6-Ø6(Ø10)","desc":"M5杯头螺丝孔，正面Ø6钻通，Ø10沉头深6mm","d":6,"count":6,"type":"socket"},{"letter":"G","spec":"12-Ø4","desc":"定位针让位，Ø4反面铣深3.2mm","d":4,"count":12,"type":"pilot_relief"}]},{"id":"punch_plate","name":"上模板(凸模固定板)","en":"Punch Plate","t":18,"material":"SLD","hardness":"HRC58-60°","color":3832789,"metal":0.6,"rough":0.35,"holes":[{"letter":"A","spec":"10-M5","desc":"反面攻牙","d":4.2,"count":10,"type":"tap"},{"letter":"B","spec":"6-M8","desc":"正面攻牙","d":6.8,"count":6,"type":"tap"},{"letter":"C","spec":"9-Ø3.0","desc":"穿线孔，钻通","d":3,"count":9,"type":"wire"},{"letter":"F","spec":"4-Ø8","desc":"销钉孔，Ø3钻通，Ø8单边+0.005割一修二","d":8,"count":4,"type":"pin"},{"letter":"G","spec":"4-Ø16","desc":"等高套孔，Ø16钻通","d":16,"count":4,"type":"equal_bush"},{"letter":"H","spec":"4-Ø16","desc":"导套孔，Ø3钻通，Ø16割一修一紧配，正面Ø20铣深5.5mm","d":16,"count":4,"type":"guide_bush"}]},{"id":"upper_pad","name":"上垫板","en":"Upper Pad","t":15,"material":"SKD11","hardness":"HRC58-60°","color":4881605,"metal":0.6,"rough":0.4,"holes":[{"letter":"B","spec":"2-Ø12","desc":"Ø12钻通","d":12,"count":2,"type":"drill"},{"letter":"C","spec":"4-Ø8","desc":"销钉孔，Ø3钻通，Ø8单边+0.005割一修二","d":8,"count":4,"type":"pin"},{"letter":"D","spec":"6-Ø10","desc":"M8螺丝孔，Ø10钻通","d":10,"count":6,"type":"screw"},{"letter":"E","spec":"4-Ø28","desc":"等高套孔，Ø28钻通","d":28,"count":4,"type":"equal_bush"}]},{"id":"upper_base","name":"上模座","en":"Upper Die Base","t":30,"material":"45#钢","hardness":"—","color":2775989,"metal":0.35,"rough":0.65,"holes":[{"letter":"A","spec":"6-M8","desc":"正面攻牙","d":6.8,"count":6,"type":"tap"},{"letter":"D","spec":"4-Ø8","desc":"销钉孔，割一修二，单边+0.01，穿线孔钻3.0","d":8,"count":4,"type":"pin"},{"letter":"E","spec":"4-Ø28","desc":"Ø28钻通","d":28,"count":4,"type":"drill"},{"letter":"F","spec":"2-Ø44","desc":"导套孔，Ø3钻通，Ø44线割单边+0.2割一刀","d":44,"count":2,"type":"guide_bush"},{"letter":"H","spec":"6-Ø9(14)","desc":"M8杯头螺丝孔，Ø9钻通，Ø14沉头深15mm","d":9,"count":6,"type":"socket"},{"letter":"B","spec":"2-Ø20","desc":"Ø20钻通","d":20,"count":2,"type":"drill"}]},{"id":"upper_cover","name":"上模座盖板","en":"Upper Base Cover","t":18,"material":"45#钢","hardness":"—","color":2771605,"metal":0.35,"rough":0.65,"holes":[{"letter":"A","spec":"2-M12","desc":"正面攻牙","d":10.2,"count":2,"type":"tap"},{"letter":"B","spec":"2-Ø20","desc":"Ø20钻通","d":20,"count":2,"type":"drill"},{"letter":"D","spec":"4-Ø9","desc":"Ø9钻通","d":9,"count":4,"type":"drill"},{"letter":"F","spec":"6-Ø9(Ø14)","desc":"M8杯头螺丝孔，Ø9钻通，Ø14沉头","d":9,"count":6,"type":"socket"}]}];
+var STANDARD_PARTS = [{"id":"guide_pillar","name":"导柱","en":"Guide Pillar","d":25,"length":180,"material":"SUJ2","hardness":"HRC62°","count":4,"color":9807270,"type":"guide"},{"id":"guide_bush_large","name":"大导套","en":"Guide Bush (Large)","d":44,"innerD":25,"length":50,"material":"SUJ2","hardness":"HRC62°","count":2,"color":12436423,"type":"guide_bush"},{"id":"guide_bush_medium","name":"中导套","en":"Guide Bush (Medium)","d":22,"innerD":16,"length":40,"material":"SUJ2","hardness":"HRC62°","count":4,"color":12436423,"type":"guide_bush"},{"id":"guide_bush_small","name":"小导套","en":"Guide Bush (Small)","d":16,"innerD":12,"length":35,"material":"SUJ2","hardness":"HRC62°","count":4,"color":12436423,"type":"guide_bush"},{"id":"spring","name":"矩形弹簧","en":"Coil Spring","d":22,"length":70,"material":"SWOSC-V","hardness":"—","count":6,"color":15965202,"type":"spring"},{"id":"screw_m8","name":"内六角螺钉M8","en":"Socket Head Cap Screw M8","d":8,"length":50,"material":"12.9级","hardness":"HRC39°","count":18,"color":8359053,"type":"screw"},{"id":"screw_m5","name":"内六角螺钉M5","en":"Socket Head Cap Screw M5","d":5,"length":30,"material":"12.9级","hardness":"HRC39°","count":16,"color":8359053,"type":"screw"},{"id":"dowel_pin","name":"圆柱销钉Ø8","en":"Dowel Pin Ø8","d":8,"length":40,"material":"SUJ2","hardness":"HRC58°","count":28,"color":9807270,"type":"pin"},{"id":"pilot_pin","name":"引导针Ø2","en":"Pilot Pin Ø2","d":2,"length":25,"material":"SKH51","hardness":"HRC62°","count":12,"color":15158332,"type":"pilot"},{"id":"lift_pin","name":"浮升梢Ø8.5","en":"Lift Pin Ø8.5","d":8.5,"length":35,"material":"SKD11","hardness":"HRC58°","count":15,"color":1752220,"type":"lift"}];
+var INSERTS = [{"id":"die_insert_A","name":"凹模镶件A","en":"Die Insert A","t":22,"material":"SKD-11","hardness":"HRC62°","count":1,"color":15105570,"shape":"blank","note":"内框单边+0.01mm割一修三，刀口留2.5，漏料1.5°锥度"},{"id":"die_insert_B","name":"凹模镶件B","en":"Die Insert B","t":20,"material":"SKD11","hardness":"HRC60°","count":2,"color":13849600,"shape":"bend","note":"内框滑配冲子"},{"id":"punch_C","name":"冲头C","en":"Punch C","t":50,"material":"SKD11","hardness":"HRC60°","count":2,"color":12597547,"shape":"cut","note":""},{"id":"punch_D","name":"冲头D","en":"Punch D","t":50,"material":"SKD11","hardness":"HRC60°","count":1,"color":11088422,"shape":"pierce","note":""},{"id":"punch_E","name":"冲头E","en":"Punch E","t":22.5,"material":"SKD-11","hardness":"HRC62°","count":1,"color":9579297,"shape":"blank","note":"内框单边+0.01mm割一修三，刀口留2.5，漏料1.5°锥度"}];
+var ASSEMBLY_ORDER = ["lower_base","guide_pillar","lower_pad","die_plate","die_insert_A","die_insert_B","lift_pin","strip","pilot_pin","stripper","stripper_pad","spring","punch_plate","punch_C","punch_D","punch_E","upper_pad","guide_bush_large","guide_bush_medium","guide_bush_small","upper_base","upper_cover","screw_m8","screw_m5","dowel_pin"];
+var PLATE_W = 280, PLATE_D = 130, BASE_W = 300, BASE_D = 150;
+var TOTAL_H = 188.8;
+
+var S = {mode:"assemble", running:true, spm:1200, singleMode:false, t:0, bottomFired:false, cycles:0, temp:25, force:265, selected:null, heatOn:true, sxOn:false, syOn:false, assembleStep:0, explodeAmount:0};
+
+var allParts = {}; // id -> {mesh, data, assembled, baseY}
+var partMeshes = [];
+
+var renderer = new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+document.getElementById('viewport').appendChild(renderer.domElement);
+
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd8dce1);
+var camera = new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,0.1,2000);
+camera.position.set(400,350,450);
+var controls = new THREE.OrbitControls(camera,renderer.domElement);
+controls.target.set(0,100,0);
+controls.enableDamping = true; controls.dampingFactor = 0.09;
+controls.minDistance = 80; controls.maxDistance = 1500;
+var camAnim = {pos:new THREE.Vector3(400,350,450),tgt:new THREE.Vector3(0,100,0),active:false};
+
+var matReg = [];
+function mkMat(c,metal,rough,extra){var m=new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:metal,roughness:rough},extra||{}));matReg.push(m);return m;}
+var M = {
+  strip:mkMat(0xb6bcc2,0.9,0.28),
+  dark:mkMat(0x1d2126,0.4,0.7),
+  floor:mkMat(0xb9bec5,0.1,0.92),
+  scrap:mkMat(0x8a8f96,0.8,0.35),
+  product:mkMat(0xd4d8de,0.9,0.22),
+  tray:mkMat(0x4a5560,0.6,0.5),
+  hole:mkMat(0x0a0a0a,0.1,0.95)
+};
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa0a8,0.9));
+var dl = new THREE.DirectionalLight(0xffffff,1.1);
+dl.position.set(300,400,250); dl.castShadow = true;
+dl.shadow.mapSize.set(2048,2048);
+dl.shadow.camera.left=-400;dl.shadow.camera.right=400;dl.shadow.camera.top=500;dl.shadow.camera.bottom=-400;
+scene.add(dl);
+scene.add(new THREE.DirectionalLight(0xdfe6ee,0.35).position.set(-250,100,-200));
+
+var ground = new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),M.floor);
+ground.rotation.x=-Math.PI/2; ground.position.y=-8; ground.receiveShadow=true; scene.add(ground);
+var grid = new THREE.GridHelper(800,40,0x98a0aa,0xb6bdc6); grid.position.y=-7; scene.add(grid);
+
+var clipX = new THREE.Plane(new THREE.Vector3(1,0,0),0);
+var clipY = new THREE.Plane(new THREE.Vector3(0,0,1),0);
+function applyClip(){var a=[];if(S.sxOn)a.push(clipX);if(S.syOn)a.push(clipY);matReg.forEach(function(m){m.clippingPlanes=a;m.needsUpdate=true;});}
+
+// 注册零件
+function registerPart(id, mesh, data, baseY) {
+  mesh.userData.partId = id;
+  mesh.userData.partData = data;
+  allParts[id] = {mesh:mesh, data:data, assembled:false, baseY:baseY, explodeY:0};
+  partMeshes.push(mesh);
+}
+
+// 构建9层板
+var yCursor = 0;
+PLATES.forEach(function(plate, idx) {
+  var isBase = (idx === 0 || idx === 7 || idx === 8);
+  var w = isBase ? BASE_W : PLATE_W;
+  var d = isBase ? BASE_D : PLATE_D;
+  var group = new THREE.Group();
+  
+  // 板主体
+  var mat = mkMat(plate.color, plate.metal, plate.rough);
+  var body = new THREE.Mesh(new THREE.BoxGeometry(w, plate.t, d), mat);
+  body.position.y = plate.t/2;
+  body.castShadow = true; body.receiveShadow = true;
+  group.add(body);
+  
+  // 孔位（用深色圆柱标记）
+  var holes = [[{"x":45,"z":0,"d":9,"letter":"A","type":"tap"},{"x":41.10954559391704,"z":9.151574469205503,"d":9,"letter":"A","type":"tap"},{"x":30.11087728614862,"z":16.72075857324137,"d":9,"letter":"A","type":"tap"},{"x":13.905764746872634,"z":21.398771616640953,"d":9,"letter":"A","type":"tap"},{"x":-4.7037808470444,"z":22.376742645786152,"d":9,"letter":"A","type":"tap"},{"x":-22.49999999999999,"z":19.48557158514987,"d":9,"letter":"A","type":"tap"},{"x":-36.40576474687263,"z":13.225168176580649,"d":9,"letter":"A","type":"tap"},{"x":-44.016642033021256,"z":4.678013043399584,"d":9,"letter":"A","type":"tap"},{"x":-44.016642033021256,"z":-4.678013043399579,"d":9,"letter":"A","type":"tap"},{"x":-36.405764746872634,"z":-13.225168176580643,"d":9,"letter":"A","type":"tap"},{"x":-22.50000000000002,"z":-19.485571585149867,"d":9,"letter":"A","type":"tap"},{"x":-4.703780847044441,"z":-22.37674264578615,"d":9,"letter":"A","type":"tap"},{"x":13.905764746872626,"z":-21.398771616640957,"d":9,"letter":"A","type":"tap"},{"x":30.110877286148632,"z":-16.720758573241365,"d":9,"letter":"A","type":"tap"},{"x":41.10954559391704,"z":-9.151574469205503,"d":9,"letter":"A","type":"tap"},{"x":45,"z":0,"d":7,"letter":"B","type":"tap"},{"x":22.500000000000004,"z":19.48557158514987,"d":7,"letter":"B","type":"tap"},{"x":-22.49999999999999,"z":19.48557158514987,"d":7,"letter":"B","type":"tap"},{"x":-45,"z":2.7554552980815448e-15,"d":7,"letter":"B","type":"tap"},{"x":-22.50000000000002,"z":-19.485571585149867,"d":7,"letter":"B","type":"tap"},{"x":22.500000000000004,"z":-19.48557158514987,"d":7,"letter":"B","type":"tap"},{"x":45,"z":0,"d":3,"letter":"C","type":"drill"},{"x":13.905764746872634,"z":21.398771616640953,"d":3,"letter":"C","type":"drill"},{"x":-36.40576474687263,"z":13.225168176580649,"d":3,"letter":"C","type":"drill"},{"x":-36.405764746872634,"z":-13.225168176580643,"d":3,"letter":"C","type":"drill"},{"x":13.905764746872626,"z":-21.398771616640957,"d":3,"letter":"C","type":"drill"},{"x":45,"z":0,"d":7,"letter":"D","type":"drill"},{"x":-45,"z":2.7554552980815448e-15,"d":7,"letter":"D","type":"drill"},{"x":-95,"z":-40,"d":8,"letter":"E","type":"pin"},{"x":95,"z":-40,"d":8,"letter":"E","type":"pin"},{"x":-95,"z":40,"d":8,"letter":"E","type":"pin"},{"x":95,"z":40,"d":8,"letter":"E","type":"pin"},{"x":-120,"z":-55,"d":25,"letter":"F","type":"guide"},{"x":120,"z":-55,"d":25,"letter":"F","type":"guide"},{"x":-120,"z":55,"d":25,"letter":"F","type":"guide"},{"x":120,"z":55,"d":25,"letter":"F","type":"guide"},{"x":45,"z":0,"d":20,"letter":"G","type":"drill"},{"x":2.7554552980815448e-15,"z":22.5,"d":20,"letter":"G","type":"drill"},{"x":-45,"z":2.7554552980815448e-15,"d":20,"letter":"G","type":"drill"},{"x":-8.266365894244634e-15,"z":-22.5,"d":20,"letter":"G","type":"drill"},{"x":45,"z":0,"d":6.8,"letter":"H","type":"tap"},{"x":22.500000000000004,"z":19.48557158514987,"d":6.8,"letter":"H","type":"tap"},{"x":-22.49999999999999,"z":19.48557158514987,"d":6.8,"letter":"H","type":"tap"},{"x":-45,"z":2.7554552980815448e-15,"d":6.8,"letter":"H","type":"tap"},{"x":-22.50000000000002,"z":-19.485571585149867,"d":6.8,"letter":"H","type":"tap"},{"x":22.500000000000004,"z":-19.48557158514987,"d":6.8,"letter":"H","type":"tap"},{"x":45,"z":0,"d":16,"letter":"I","type":"drill"},{"x":-45,"z":2.7554552980815448e-15,"d":16,"letter":"I","type":"drill"}],[{"x":-90,"z":-20,"d":3,"letter":"A","type":"wire"},{"x":-65,"z":-20,"d":3,"letter":"A","type":"wire"},{"x":-40,"z":-20,"d":3,"letter":"A","type":"wire"},{"x":-15,"z":-20,"d":3,"letter":"A","type":"wire"},{"x":10,"z":-20,"d":3,"letter":"A","type":"wire"},{"x":39,"z":0,"d":4.4,"letter":"B","type":"drill"},{"x":-39,"z":2.388061258337339e-15,"d":4.4,"letter":"B","type":"drill"},{"x":-100,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":-70,"z":15,"d":8.5,"letter":"C","type":"spring"},{"x":-40,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":-10,"z":15,"d":8.5,"letter":"C","type":"spring"},{"x":20,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":50,"z":15,"d":8.5,"letter":"C","type":"spring"},{"x":80,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":110,"z":15,"d":8.5,"letter":"C","type":"spring"},{"x":-100,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":-70,"z":15,"d":8.5,"letter":"C","type":"spring"},{"x":-40,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":-10,"z":15,"d":8.5,"letter":"C","type":"spring"},{"x":20,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":50,"z":15,"d":8.5,"letter":"C","type":"spring"},{"x":80,"z":-15,"d":8.5,"letter":"C","type":"spring"},{"x":39,"z":0,"d":7,"letter":"D","type":"drill"},{"x":-39,"z":2.388061258337339e-15,"d":7,"letter":"D","type":"drill"},{"x":-85,"z":-30,"d":8,"letter":"E","type":"pin"},{"x":85,"z":-30,"d":8,"letter":"E","type":"pin"},{"x":-85,"z":30,"d":8,"letter":"E","type":"pin"},{"x":85,"z":30,"d":8,"letter":"E","type":"pin"},{"x":39,"z":0,"d":10,"letter":"F","type":"screw"},{"x":19.500000000000004,"z":16.887495373796554,"d":10,"letter":"F","type":"screw"},{"x":-19.499999999999993,"z":16.887495373796554,"d":10,"letter":"F","type":"screw"},{"x":-39,"z":2.388061258337339e-15,"d":10,"letter":"F","type":"screw"},{"x":-19.500000000000018,"z":-16.88749537379655,"d":10,"letter":"F","type":"screw"},{"x":19.500000000000004,"z":-16.887495373796554,"d":10,"letter":"F","type":"screw"},{"x":39,"z":0,"d":20,"letter":"G","type":"guide_relief"},{"x":2.388061258337339e-15,"z":19.5,"d":20,"letter":"G","type":"guide_relief"},{"x":-39,"z":2.388061258337339e-15,"d":20,"letter":"G","type":"guide_relief"},{"x":-7.164183775012016e-15,"z":-19.5,"d":20,"letter":"G","type":"guide_relief"},{"x":39,"z":0,"d":16,"letter":"H","type":"drill"},{"x":-39,"z":2.388061258337339e-15,"d":16,"letter":"H","type":"drill"},{"x":39,"z":0,"d":3,"letter":"I","type":"ejector"},{"x":2.388061258337339e-15,"z":19.5,"d":3,"letter":"I","type":"ejector"},{"x":-39,"z":2.388061258337339e-15,"d":3,"letter":"I","type":"ejector"},{"x":-7.164183775012016e-15,"z":-19.5,"d":3,"letter":"I","type":"ejector"},{"x":39,"z":0,"d":4.2,"letter":"K","type":"tap"},{"x":-39,"z":2.388061258337339e-15,"d":4.2,"letter":"K","type":"tap"}],[{"x":39,"z":0,"d":4.2,"letter":"A","type":"tap"},{"x":19.500000000000004,"z":16.887495373796554,"d":4.2,"letter":"A","type":"tap"},{"x":-19.499999999999993,"z":16.887495373796554,"d":4.2,"letter":"A","type":"tap"},{"x":-39,"z":2.388061258337339e-15,"d":4.2,"letter":"A","type":"tap"},{"x":-19.500000000000018,"z":-16.88749537379655,"d":4.2,"letter":"A","type":"tap"},{"x":19.500000000000004,"z":-16.887495373796554,"d":4.2,"letter":"A","type":"tap"},{"x":39,"z":0,"d":9,"letter":"B","type":"socket"},{"x":19.500000000000004,"z":16.887495373796554,"d":9,"letter":"B","type":"socket"},{"x":-19.499999999999993,"z":16.887495373796554,"d":9,"letter":"B","type":"socket"},{"x":-39,"z":2.388061258337339e-15,"d":9,"letter":"B","type":"socket"},{"x":-19.500000000000018,"z":-16.88749537379655,"d":9,"letter":"B","type":"socket"},{"x":19.500000000000004,"z":-16.887495373796554,"d":9,"letter":"B","type":"socket"},{"x":-90,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":10,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":35,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":60,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-90,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":0,"d":3,"letter":"C","type":"wire"},{"x":10,"z":0,"d":3,"letter":"C","type":"wire"},{"x":35,"z":0,"d":3,"letter":"C","type":"wire"},{"x":60,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-90,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":20,"d":3,"letter":"C","type":"wire"},{"x":10,"z":20,"d":3,"letter":"C","type":"wire"},{"x":35,"z":20,"d":3,"letter":"C","type":"wire"},{"x":60,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-90,"z":40,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":40,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":40,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":40,"d":3,"letter":"C","type":"wire"},{"x":-85,"z":-30,"d":8,"letter":"E","type":"pin"},{"x":85,"z":-30,"d":8,"letter":"E","type":"pin"},{"x":-85,"z":30,"d":8,"letter":"E","type":"pin"},{"x":85,"z":30,"d":8,"letter":"E","type":"pin"},{"x":-90,"z":-20,"d":2.5,"letter":"I","type":"pilot_relief"},{"x":-65,"z":-20,"d":2.5,"letter":"I","type":"pilot_relief"},{"x":-40,"z":-20,"d":2.5,"letter":"I","type":"pilot_relief"},{"x":-15,"z":-20,"d":2.5,"letter":"I","type":"pilot_relief"},{"x":10,"z":-20,"d":2.5,"letter":"I","type":"pilot_relief"},{"x":35,"z":-20,"d":2.5,"letter":"I","type":"pilot_relief"},{"x":60,"z":-20,"d":2.5,"letter":"I","type":"pilot_relief"},{"x":-90,"z":0,"d":2.5,"letter":"I","type":"pilot_relief"}],[{"x":39,"z":0,"d":4.2,"letter":"A","type":"tap"},{"x":19.500000000000004,"z":16.887495373796554,"d":4.2,"letter":"A","type":"tap"},{"x":-19.499999999999993,"z":16.887495373796554,"d":4.2,"letter":"A","type":"tap"},{"x":-39,"z":2.388061258337339e-15,"d":4.2,"letter":"A","type":"tap"},{"x":-19.500000000000018,"z":-16.88749537379655,"d":4.2,"letter":"A","type":"tap"},{"x":19.500000000000004,"z":-16.887495373796554,"d":4.2,"letter":"A","type":"tap"},{"x":39,"z":0,"d":6.8,"letter":"B","type":"tap"},{"x":2.388061258337339e-15,"z":19.5,"d":6.8,"letter":"B","type":"tap"},{"x":-39,"z":2.388061258337339e-15,"d":6.8,"letter":"B","type":"tap"},{"x":-7.164183775012016e-15,"z":-19.5,"d":6.8,"letter":"B","type":"tap"},{"x":-90,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":10,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":35,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":60,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-90,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":0,"d":3,"letter":"C","type":"wire"},{"x":10,"z":0,"d":3,"letter":"C","type":"wire"},{"x":35,"z":0,"d":3,"letter":"C","type":"wire"},{"x":60,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-90,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":20,"d":3,"letter":"C","type":"wire"},{"x":10,"z":20,"d":3,"letter":"C","type":"wire"},{"x":35,"z":20,"d":3,"letter":"C","type":"wire"},{"x":60,"z":20,"d":3,"letter":"C","type":"wire"},{"x":-90,"z":-20,"d":2,"letter":"D","type":"pilot"},{"x":-65,"z":-20,"d":2,"letter":"D","type":"pilot"},{"x":-40,"z":-20,"d":2,"letter":"D","type":"pilot"},{"x":-15,"z":-20,"d":2,"letter":"D","type":"pilot"},{"x":10,"z":-20,"d":2,"letter":"D","type":"pilot"},{"x":35,"z":-20,"d":2,"letter":"D","type":"pilot"},{"x":60,"z":-20,"d":2,"letter":"D","type":"pilot"},{"x":-90,"z":0,"d":2,"letter":"D","type":"pilot"},{"x":-65,"z":0,"d":2,"letter":"D","type":"pilot"},{"x":-40,"z":0,"d":2,"letter":"D","type":"pilot"},{"x":-15,"z":0,"d":2,"letter":"D","type":"pilot"},{"x":10,"z":0,"d":2,"letter":"D","type":"pilot"},{"x":-85,"z":-30,"d":8,"letter":"E","type":"pin"},{"x":85,"z":-30,"d":8,"letter":"E","type":"pin"},{"x":-85,"z":30,"d":8,"letter":"E","type":"pin"},{"x":85,"z":30,"d":8,"letter":"E","type":"pin"},{"x":-110,"z":-45,"d":22,"letter":"F","type":"guide_bush"},{"x":110,"z":-45,"d":22,"letter":"F","type":"guide_bush"},{"x":-110,"z":45,"d":22,"letter":"F","type":"guide_bush"},{"x":110,"z":45,"d":22,"letter":"F","type":"guide_bush"}],[{"x":-85,"z":-30,"d":8,"letter":"B","type":"pin"},{"x":85,"z":-30,"d":8,"letter":"B","type":"pin"},{"x":-85,"z":30,"d":8,"letter":"B","type":"pin"},{"x":85,"z":30,"d":8,"letter":"B","type":"pin"},{"x":39,"z":0,"d":10,"letter":"C","type":"counterbore"},{"x":31.55166278062295,"z":11.461812419703227,"d":10,"letter":"C","type":"counterbore"},{"x":12.051662780622951,"z":18.545602067755492,"d":10,"letter":"C","type":"counterbore"},{"x":-12.051662780622946,"z":18.545602067755496,"d":10,"letter":"C","type":"counterbore"},{"x":-31.551662780622948,"z":11.461812419703229,"d":10,"letter":"C","type":"counterbore"},{"x":-39,"z":2.388061258337339e-15,"d":10,"letter":"C","type":"counterbore"},{"x":-31.55166278062295,"z":-11.461812419703223,"d":10,"letter":"C","type":"counterbore"},{"x":-12.051662780622955,"z":-18.545602067755492,"d":10,"letter":"C","type":"counterbore"},{"x":12.051662780622943,"z":-18.545602067755496,"d":10,"letter":"C","type":"counterbore"},{"x":31.551662780622948,"z":-11.46181241970323,"d":10,"letter":"C","type":"counterbore"},{"x":39,"z":0,"d":10,"letter":"D","type":"equal_screw"},{"x":2.388061258337339e-15,"z":19.5,"d":10,"letter":"D","type":"equal_screw"},{"x":-39,"z":2.388061258337339e-15,"d":10,"letter":"D","type":"equal_screw"},{"x":-7.164183775012016e-15,"z":-19.5,"d":10,"letter":"D","type":"equal_screw"},{"x":39,"z":0,"d":6,"letter":"F","type":"socket"},{"x":19.500000000000004,"z":16.887495373796554,"d":6,"letter":"F","type":"socket"},{"x":-19.499999999999993,"z":16.887495373796554,"d":6,"letter":"F","type":"socket"},{"x":-39,"z":2.388061258337339e-15,"d":6,"letter":"F","type":"socket"},{"x":-19.500000000000018,"z":-16.88749537379655,"d":6,"letter":"F","type":"socket"},{"x":19.500000000000004,"z":-16.887495373796554,"d":6,"letter":"F","type":"socket"},{"x":-90,"z":-20,"d":4,"letter":"G","type":"pilot_relief"},{"x":-65,"z":-20,"d":4,"letter":"G","type":"pilot_relief"},{"x":-40,"z":-20,"d":4,"letter":"G","type":"pilot_relief"},{"x":-15,"z":-20,"d":4,"letter":"G","type":"pilot_relief"},{"x":10,"z":-20,"d":4,"letter":"G","type":"pilot_relief"},{"x":35,"z":-20,"d":4,"letter":"G","type":"pilot_relief"},{"x":60,"z":-20,"d":4,"letter":"G","type":"pilot_relief"},{"x":-90,"z":0,"d":4,"letter":"G","type":"pilot_relief"},{"x":-65,"z":0,"d":4,"letter":"G","type":"pilot_relief"},{"x":-40,"z":0,"d":4,"letter":"G","type":"pilot_relief"},{"x":-15,"z":0,"d":4,"letter":"G","type":"pilot_relief"},{"x":10,"z":0,"d":4,"letter":"G","type":"pilot_relief"}],[{"x":39,"z":0,"d":4.2,"letter":"A","type":"tap"},{"x":31.55166278062295,"z":11.461812419703227,"d":4.2,"letter":"A","type":"tap"},{"x":12.051662780622951,"z":18.545602067755492,"d":4.2,"letter":"A","type":"tap"},{"x":-12.051662780622946,"z":18.545602067755496,"d":4.2,"letter":"A","type":"tap"},{"x":-31.551662780622948,"z":11.461812419703229,"d":4.2,"letter":"A","type":"tap"},{"x":-39,"z":2.388061258337339e-15,"d":4.2,"letter":"A","type":"tap"},{"x":-31.55166278062295,"z":-11.461812419703223,"d":4.2,"letter":"A","type":"tap"},{"x":-12.051662780622955,"z":-18.545602067755492,"d":4.2,"letter":"A","type":"tap"},{"x":12.051662780622943,"z":-18.545602067755496,"d":4.2,"letter":"A","type":"tap"},{"x":31.551662780622948,"z":-11.46181241970323,"d":4.2,"letter":"A","type":"tap"},{"x":39,"z":0,"d":6.8,"letter":"B","type":"tap"},{"x":19.500000000000004,"z":16.887495373796554,"d":6.8,"letter":"B","type":"tap"},{"x":-19.499999999999993,"z":16.887495373796554,"d":6.8,"letter":"B","type":"tap"},{"x":-39,"z":2.388061258337339e-15,"d":6.8,"letter":"B","type":"tap"},{"x":-19.500000000000018,"z":-16.88749537379655,"d":6.8,"letter":"B","type":"tap"},{"x":19.500000000000004,"z":-16.887495373796554,"d":6.8,"letter":"B","type":"tap"},{"x":-90,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-40,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-15,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":10,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":35,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":60,"z":-20,"d":3,"letter":"C","type":"wire"},{"x":-90,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-65,"z":0,"d":3,"letter":"C","type":"wire"},{"x":-85,"z":-30,"d":8,"letter":"F","type":"pin"},{"x":85,"z":-30,"d":8,"letter":"F","type":"pin"},{"x":-85,"z":30,"d":8,"letter":"F","type":"pin"},{"x":85,"z":30,"d":8,"letter":"F","type":"pin"},{"x":39,"z":0,"d":16,"letter":"G","type":"equal_bush"},{"x":2.388061258337339e-15,"z":19.5,"d":16,"letter":"G","type":"equal_bush"},{"x":-39,"z":2.388061258337339e-15,"d":16,"letter":"G","type":"equal_bush"},{"x":-7.164183775012016e-15,"z":-19.5,"d":16,"letter":"G","type":"equal_bush"},{"x":-110,"z":-45,"d":16,"letter":"H","type":"guide_bush"},{"x":110,"z":-45,"d":16,"letter":"H","type":"guide_bush"},{"x":-110,"z":45,"d":16,"letter":"H","type":"guide_bush"},{"x":110,"z":45,"d":16,"letter":"H","type":"guide_bush"}],[{"x":39,"z":0,"d":12,"letter":"B","type":"drill"},{"x":-39,"z":2.388061258337339e-15,"d":12,"letter":"B","type":"drill"},{"x":-85,"z":-30,"d":8,"letter":"C","type":"pin"},{"x":85,"z":-30,"d":8,"letter":"C","type":"pin"},{"x":-85,"z":30,"d":8,"letter":"C","type":"pin"},{"x":85,"z":30,"d":8,"letter":"C","type":"pin"},{"x":39,"z":0,"d":10,"letter":"D","type":"screw"},{"x":19.500000000000004,"z":16.887495373796554,"d":10,"letter":"D","type":"screw"},{"x":-19.499999999999993,"z":16.887495373796554,"d":10,"letter":"D","type":"screw"},{"x":-39,"z":2.388061258337339e-15,"d":10,"letter":"D","type":"screw"},{"x":-19.500000000000018,"z":-16.88749537379655,"d":10,"letter":"D","type":"screw"},{"x":19.500000000000004,"z":-16.887495373796554,"d":10,"letter":"D","type":"screw"},{"x":39,"z":0,"d":28,"letter":"E","type":"equal_bush"},{"x":2.388061258337339e-15,"z":19.5,"d":28,"letter":"E","type":"equal_bush"},{"x":-39,"z":2.388061258337339e-15,"d":28,"letter":"E","type":"equal_bush"},{"x":-7.164183775012016e-15,"z":-19.5,"d":28,"letter":"E","type":"equal_bush"}],[{"x":45,"z":0,"d":6.8,"letter":"A","type":"tap"},{"x":22.500000000000004,"z":19.48557158514987,"d":6.8,"letter":"A","type":"tap"},{"x":-22.49999999999999,"z":19.48557158514987,"d":6.8,"letter":"A","type":"tap"},{"x":-45,"z":2.7554552980815448e-15,"d":6.8,"letter":"A","type":"tap"},{"x":-22.50000000000002,"z":-19.485571585149867,"d":6.8,"letter":"A","type":"tap"},{"x":22.500000000000004,"z":-19.48557158514987,"d":6.8,"letter":"A","type":"tap"},{"x":-95,"z":-40,"d":8,"letter":"D","type":"pin"},{"x":95,"z":-40,"d":8,"letter":"D","type":"pin"},{"x":-95,"z":40,"d":8,"letter":"D","type":"pin"},{"x":95,"z":40,"d":8,"letter":"D","type":"pin"},{"x":45,"z":0,"d":28,"letter":"E","type":"drill"},{"x":2.7554552980815448e-15,"z":22.5,"d":28,"letter":"E","type":"drill"},{"x":-45,"z":2.7554552980815448e-15,"d":28,"letter":"E","type":"drill"},{"x":-8.266365894244634e-15,"z":-22.5,"d":28,"letter":"E","type":"drill"},{"x":-120,"z":-55,"d":44,"letter":"F","type":"guide_bush"},{"x":120,"z":-55,"d":44,"letter":"F","type":"guide_bush"},{"x":45,"z":0,"d":9,"letter":"H","type":"socket"},{"x":22.500000000000004,"z":19.48557158514987,"d":9,"letter":"H","type":"socket"},{"x":-22.49999999999999,"z":19.48557158514987,"d":9,"letter":"H","type":"socket"},{"x":-45,"z":2.7554552980815448e-15,"d":9,"letter":"H","type":"socket"},{"x":-22.50000000000002,"z":-19.485571585149867,"d":9,"letter":"H","type":"socket"},{"x":22.500000000000004,"z":-19.48557158514987,"d":9,"letter":"H","type":"socket"},{"x":45,"z":0,"d":20,"letter":"B","type":"drill"},{"x":-45,"z":2.7554552980815448e-15,"d":20,"letter":"B","type":"drill"}],[{"x":45,"z":0,"d":10.2,"letter":"A","type":"tap"},{"x":-45,"z":2.7554552980815448e-15,"d":10.2,"letter":"A","type":"tap"},{"x":45,"z":0,"d":20,"letter":"B","type":"drill"},{"x":-45,"z":2.7554552980815448e-15,"d":20,"letter":"B","type":"drill"},{"x":45,"z":0,"d":9,"letter":"D","type":"drill"},{"x":2.7554552980815448e-15,"z":22.5,"d":9,"letter":"D","type":"drill"},{"x":-45,"z":2.7554552980815448e-15,"d":9,"letter":"D","type":"drill"},{"x":-8.266365894244634e-15,"z":-22.5,"d":9,"letter":"D","type":"drill"},{"x":45,"z":0,"d":9,"letter":"F","type":"socket"},{"x":22.500000000000004,"z":19.48557158514987,"d":9,"letter":"F","type":"socket"},{"x":-22.49999999999999,"z":19.48557158514987,"d":9,"letter":"F","type":"socket"},{"x":-45,"z":2.7554552980815448e-15,"d":9,"letter":"F","type":"socket"},{"x":-22.50000000000002,"z":-19.485571585149867,"d":9,"letter":"F","type":"socket"},{"x":22.500000000000004,"z":-19.48557158514987,"d":9,"letter":"F","type":"socket"}]];
+  holes[idx].forEach(function(h) {
+    var holeMesh = new THREE.Mesh(new THREE.CylinderGeometry(h.d/2, h.d/2, plate.t+0.5, Math.max(8, Math.min(24, Math.round(h.d)))), M.hole);
+    holeMesh.position.set(h.x, plate.t/2, h.z);
+    group.add(holeMesh);
+  });
+  
+  group.position.y = yCursor;
+  scene.add(group);
+  registerPart(plate.id, group, plate, yCursor);
+  yCursor += plate.t;
+});
+
+// 构建标准件
+function buildStandardPart(part) {
+  var group = new THREE.Group();
+  if(part.type === "guide") {
+    // 导柱
+    var pillar = new THREE.Mesh(new THREE.CylinderGeometry(part.d/2, part.d/2, part.length, 24), mkMat(part.color,0.9,0.15));
+    pillar.position.y = part.length/2; pillar.castShadow = true;
+    group.add(pillar);
+  } else if(part.type === "guide_bush") {
+    // 导套（空心圆柱用两个圆柱差集近似）
+    var outer = new THREE.Mesh(new THREE.CylinderGeometry(part.d/2, part.d/2, part.length, 24), mkMat(part.color,0.9,0.18));
+    outer.position.y = part.length/2; outer.castShadow = true;
+    group.add(outer);
+    var inner = new THREE.Mesh(new THREE.CylinderGeometry(part.innerD/2, part.innerD/2, part.length+1, 20), M.hole);
+    inner.position.y = part.length/2;
+    group.add(inner);
+  } else if(part.type === "spring") {
+    // 弹簧（用圆柱近似，加纹理）
+    var spr = new THREE.Mesh(new THREE.CylinderGeometry(part.d/2, part.d/2, part.length, 16), mkMat(part.color,0.6,0.4));
+    spr.position.y = part.length/2; spr.castShadow = true;
+    group.add(spr);
+  } else if(part.type === "screw") {
+    // 内六角螺钉
+    var screw = new THREE.Mesh(new THREE.CylinderGeometry(part.d/2, part.d/2, part.length, 12), mkMat(part.color,0.7,0.35));
+    screw.position.y = part.length/2; screw.castShadow = true;
+    group.add(screw);
+    var head = new THREE.Mesh(new THREE.CylinderGeometry(part.d*0.8, part.d*0.8, 6, 12), mkMat(part.color,0.7,0.35));
+    head.position.y = part.length - 3;
+    group.add(head);
+  } else if(part.type === "pin") {
+    // 销钉
+    var pin = new THREE.Mesh(new THREE.CylinderGeometry(part.d/2, part.d/2, part.length, 12), mkMat(part.color,0.8,0.3));
+    pin.position.y = part.length/2; pin.castShadow = true;
+    group.add(pin);
+  } else if(part.type === "pilot" || part.type === "lift") {
+    var p = new THREE.Mesh(new THREE.CylinderGeometry(part.d/2, part.d/2, part.length, 10), mkMat(part.color,0.8,0.3));
+    p.position.y = part.length/2; p.castShadow = true;
+    group.add(p);
+  }
+  return group;
+}
+
+// 放置标准件
+var guidePositions = [{x:-110,z:-42},{x:110,z:-42},{x:-110,z:42},{x:110,z:42}];
+STANDARD_PARTS.forEach(function(part) {
+  for(var i=0; i<Math.min(part.count, 4); i++) {
+    var mesh = buildStandardPart(part);
+    var x, z, baseY;
+    if(part.type === "guide") {
+      x = guidePositions[i].x; z = guidePositions[i].z; baseY = 0;
+    } else if(part.type === "guide_bush") {
+      x = guidePositions[i % 4].x; z = guidePositions[i % 4].z;
+      baseY = TOTAL_H - 80;
+    } else if(part.type === "spring") {
+      x = -90 + i * 60; z = (i%2) ? -45 : 45; baseY = 100;
+    } else if(part.type === "screw") {
+      x = -100 + (i%4) * 67; z = (i<2) ? -55 : 55; baseY = TOTAL_H - 50;
+    } else if(part.type === "pin") {
+      x = -80 + (i%2)*160; z = (i<2) ? -35 : 35; baseY = 40;
+    } else {
+      x = -60 + i * 40; z = 0; baseY = 60;
+    }
+    mesh.position.set(x, baseY, z);
+    scene.add(mesh);
+    var partId = part.id + "_" + i;
+    registerPart(partId, mesh, part, baseY);
+  }
+});
+
+// 料带
+var stripY = 40 + 15 + 22 + 3;
+var strip = new THREE.Mesh(new THREE.BoxGeometry(260,0.6,100), M.strip);
+strip.position.set(0, stripY, 0); strip.castShadow=true;
+scene.add(strip);
+registerPart("strip", strip, {id:"strip",name:"料带",en:"Strip",material:"SPCC",hardness:"—",t:0.3,note:"0.3mm厚银灰色金属带，从左向右步进送料"}, stripY);
+
+// 废料槽
+var scrapTray = new THREE.Mesh(new THREE.BoxGeometry(320,8,170), M.tray);
+scrapTray.position.set(0,-2,0); scrapTray.receiveShadow=true;
+scene.add(scrapTray);
+
+// 构建UI
+function buildLayerList() {
+  var list = document.getElementById("layerList");
+  var html = "";
+  PLATES.forEach(function(l, i){
+    var hex = '#' + l.color.toString(16).padStart(6,'0');
+    html += '<div class="partItem" data-part="'+l.id+'">'+
+      '<span class="partColor" style="background:'+hex+'"></span>'+
+      '<span class="partName">'+l.name+'</span>'+
+      '<span class="partQty">T='+l.t+'</span></div>';
+  });
+  list.innerHTML = html;
+  list.querySelectorAll(".partItem").forEach(function(el){
+    el.addEventListener("click", function(){ selectPart(el.getAttribute("data-part")); });
+  });
+}
+
+function buildAssemblyList() {
+  var list = document.getElementById("assemblyList");
+  var html = "";
+  ASSEMBLY_ORDER.forEach(function(id, idx) {
+    var part = findPartData(id);
+    var status = idx < S.assembleStep ? "assembled" : (idx === S.assembleStep ? "" : "pending");
+    var hex = part ? '#' + (part.color||0x888888).toString(16).padStart(6,'0') : '#888';
+    html += '<div class="partItem '+status+'" data-assemble="'+idx+'">'+
+      '<span class="partColor" style="background:'+hex+'"></span>'+
+      '<span class="partName">'+(idx+1)+'. '+(part?part.name:id)+'</span>'+
+      '<span class="partQty">'+(part?('×'+(part.count||1)):'')+'</span></div>';
+  });
+  list.innerHTML = html;
+  list.querySelectorAll(".partItem").forEach(function(el){
+    el.addEventListener("click", function(){
+      var step = +el.getAttribute("data-assemble");
+      S.assembleStep = step + 1;
+      updateAssembly();
+    });
+  });
+}
+
+function findPartData(id) {
+  for(var i=0;i<PLATES.length;i++) if(PLATES[i].id===id) return PLATES[i];
+  for(var i=0;i<STANDARD_PARTS.length;i++) if(STANDARD_PARTS[i].id===id) return STANDARD_PARTS[i];
+  for(var i=0;i<INSERTS.length;i++) if(INSERTS[i].id===id) return INSERTS[i];
+  if(id==="strip") return {name:"料带",color:0xb6bcc2};
+  return null;
+}
+
+function selectPart(id) {
+  S.selected = id;
+  document.querySelectorAll(".partItem").forEach(function(el){el.classList.toggle("active", el.getAttribute("data-part")===id || el.getAttribute("data-assemble") && ASSEMBLY_ORDER[+el.getAttribute("data-assemble")]===id);});
+  var part = findPartData(id) || (allParts[id] ? allParts[id].data : null);
+  if(!part) return;
+  document.getElementById("detailEmpty").style.display="none";
+  document.getElementById("detailContent").style.display="block";
+  document.getElementById("dName").textContent = part.name + (part.en ? " (" + part.en + ")" : "");
+  document.getElementById("dType").textContent = (part.material||"") + " · " + (part.hardness||"");
+  var rows = [];
+  if(part.t) rows.push(["厚度", part.t + " mm"]);
+  if(part.d) rows.push(["直径", "Ø" + part.d + " mm"]);
+  if(part.innerD) rows.push(["内径", "Ø" + part.innerD + " mm"]);
+  if(part.length) rows.push(["长度", part.length + " mm"]);
+  if(part.count) rows.push(["数量", part.count + " 件"]);
+  if(part.id && PLATES.find(p=>p.id===part.id)) {
+    var p = PLATES.find(p=>p.id===part.id);
+    rows.push(["孔位种类", p.holes.length + " 种"]);
+    var totalHoles = p.holes.reduce((a,h)=>a+h.count,0);
+    rows.push(["孔位总数", totalHoles + " 个"]);
+  }
+  document.getElementById("dRows").innerHTML = rows.map(function(r){return '<div class="dRow"><span>'+r[0]+'</span><span>'+r[1]+'</span></div>';}).join("");
+  var func = part.note || part.desc || "";
+  if(part.holes && part.holes.length > 0) {
+    func += "\n\n孔位规格：\n" + part.holes.map(h => h.letter + ": " + h.spec + " — " + h.desc).join("\n");
+  }
+  document.getElementById("dFunc").textContent = func;
+  // 聚焦相机
+  if(allParts[id]) {
+    var pos = allParts[id].mesh.position;
+    camAnim.pos.set(pos.x + 200, pos.y + 100, pos.z + 250);
+    camAnim.tgt.set(pos.x, pos.y + 20, pos.z);
+    camAnim.active = true;
+  }
+}
+
+buildLayerList();
+buildAssemblyList();
+var ledsEl = document.getElementById("leds");
+for(var i=0;i<9;i++){var l=document.createElement("div");l.className="led on";ledsEl.appendChild(l);}
+
+// 组装控制
+function updateAssembly() {
+  S.assembleStep = Math.max(0, Math.min(ASSEMBLY_ORDER.length, S.assembleStep));
+  document.getElementById("assembleCount").textContent = S.assembleStep;
+  document.getElementById("assembleFill").style.width = (S.assembleStep / ASSEMBLY_ORDER.length * 100) + "%";
+  var currentName = S.assembleStep < ASSEMBLY_ORDER.length ? findPartData(ASSEMBLY_ORDER[S.assembleStep]) : null;
+  document.getElementById("assembleCurrent").textContent = currentName ? ("下一步：" + currentName.name) : "组装完成！";
+  
+  // 更新零件可见性和位置
+  ASSEMBLY_ORDER.forEach(function(id, idx) {
+    // 查找匹配的零件（标准件有后缀）
+    var matchingIds = Object.keys(allParts).filter(pid => pid === id || pid.startsWith(id + "_"));
+    matchingIds.forEach(function(pid) {
+      var part = allParts[pid];
+      if(idx < S.assembleStep) {
+        // 已组装 - 显示在正确位置
+        part.mesh.visible = true;
+        part.assembled = true;
+      } else {
+        // 未组装 - 隐藏或移到旁边
+        part.mesh.visible = S.mode !== "assemble";
+        part.assembled = false;
+      }
+    });
+  });
+  buildAssemblyList();
+}
+
+document.getElementById("btnAssembleNext").addEventListener("click", function(){ S.assembleStep++; updateAssembly(); });
+document.getElementById("btnAssemblePrev").addEventListener("click", function(){ S.assembleStep = Math.max(0, S.assembleStep-1); updateAssembly(); });
+document.getElementById("btnAssembleAll").addEventListener("click", function(){ S.assembleStep = ASSEMBLY_ORDER.length; updateAssembly(); });
+document.getElementById("btnAssembleReset").addEventListener("click", function(){ S.assembleStep = 0; updateAssembly(); });
+
+// 模式切换
+document.getElementById("modeAssemble").addEventListener("click", function(){
+  S.mode = "assemble";
+  this.classList.add("active","primary");
+  document.getElementById("modeExplode").classList.remove("active");
+  document.getElementById("modeSim").classList.remove("active");
+  document.getElementById("assembleCard").style.display = "block";
+  updateAssembly();
+});
+document.getElementById("modeExplode").addEventListener("click", function(){
+  S.mode = "explode";
+  this.classList.add("active");
+  document.getElementById("modeAssemble").classList.remove("active","primary");
+  document.getElementById("modeSim").classList.remove("active");
+  document.getElementById("assembleCard").style.display = "none";
+  // 全部显示，爆炸展开
+  Object.values(allParts).forEach(function(p){ p.mesh.visible = true; });
+});
+document.getElementById("modeSim").addEventListener("click", function(){
+  S.mode = "sim";
+  this.classList.add("active");
+  document.getElementById("modeAssemble").classList.remove("active","primary");
+  document.getElementById("modeExplode").classList.remove("active");
+  document.getElementById("assembleCard").style.display = "none";
+  Object.values(allParts).forEach(function(p){ p.mesh.visible = true; });
+});
+
+// 视图控制
+document.querySelectorAll(".viewBtn").forEach(function(b){
+  b.addEventListener("click",function(){
+    var v=b.getAttribute("data-view");
+    if(v==="iso"){camAnim.pos.set(400,350,450);camAnim.tgt.set(0,100,0);}
+    else if(v==="top"){camAnim.pos.set(0,600,1);camAnim.tgt.set(0,100,0);}
+    else if(v==="front"){camAnim.pos.set(0,200,550);camAnim.tgt.set(0,100,0);}
+    else if(v==="side"){camAnim.pos.set(550,200,0);camAnim.tgt.set(0,100,0);}
+    camAnim.active=true;
+  });
+});
+document.getElementById("btnSX").addEventListener("click",function(){S.sxOn=!S.sxOn;this.classList.toggle("active",S.sxOn);applyClip();});
+document.getElementById("btnSY").addEventListener("click",function(){S.syOn=!S.syOn;this.classList.toggle("active",S.syOn);applyClip();});
+document.getElementById("btnSOff").addEventListener("click",function(){S.sxOn=false;S.syOn=false;document.getElementById("btnSX").classList.remove("active");document.getElementById("btnSY").classList.remove("active");applyClip();});
+document.getElementById("btnShowAll").addEventListener("click",function(){Object.values(allParts).forEach(function(p){p.mesh.visible=true;});});
+document.getElementById("btnHideUpper").addEventListener("click",function(){
+  var hide=!this.classList.contains("active");this.classList.toggle("active",hide);
+  PLATES.slice(3).forEach(function(p){if(allParts[p.id])allParts[p.id].mesh.visible=!hide;});
+});
+document.getElementById("btnHideLower").addEventListener("click",function(){
+  var hide=!this.classList.contains("active");this.classList.toggle("active",hide);
+  PLATES.slice(0,3).forEach(function(p){if(allParts[p.id])allParts[p.id].mesh.visible=!hide;});
+});
+document.getElementById("btnOnlyPunch").addEventListener("click",function(){
+  var only=!this.classList.contains("active");this.classList.toggle("active",only);
+  PLATES.forEach(function(p){if(allParts[p.id])allParts[p.id].mesh.visible=!only;});
+});
+document.getElementById("btnHeat").addEventListener("click",function(){S.heatOn=!S.heatOn;this.classList.toggle("active",S.heatOn);this.textContent=S.heatOn?"热力图":"热力关";});
+document.getElementById("btnShot").addEventListener("click",function(){
+  var flash=document.getElementById('flash');flash.style.opacity='0.8';
+  setTimeout(function(){flash.style.opacity='0';},200);
+  var oldPR=renderer.getPixelRatio();
+  renderer.setPixelRatio(3);renderer.setSize(window.innerWidth,window.innerHeight);
+  renderer.render(scene,camera);
+  var dataURL=renderer.domElement.toDataURL('image/png');
+  var a=document.createElement('a');a.download='0.3散粒插片_模具3D.png';a.href=dataURL;
+  document.body.appendChild(a);a.click();document.body.removeChild(a);
+  renderer.setPixelRatio(oldPR);renderer.setSize(window.innerWidth,window.innerHeight);
+});
+document.getElementById("btnRun").addEventListener("click",function(){S.running=!S.running;this.textContent=S.running?"暂停":"运行";this.classList.toggle("active",S.running);});
+document.getElementById("btnStep").addEventListener("click",function(){if(S.singleMode)return;S.running=true;S.singleMode=true;S.t=0;});
+document.getElementById("spmSlider").addEventListener("input",function(){S.spm=+this.value;document.getElementById("spmVal").textContent=this.value;document.getElementById("hudSpm").textContent=this.value+" 次/分";});
+
+// 射线拾取
+var raycaster = new THREE.Raycaster();
+var pointer = new THREE.Vector2();
+renderer.domElement.addEventListener("mousemove",function(e){
+  pointer.x=(e.clientX/window.innerWidth)*2-1; pointer.y=-(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  var hits=raycaster.intersectObjects(partMeshes,true);
+  var tip=document.getElementById("hoverTip");
+  if(hits.length>0){
+    var obj=hits[0].object;
+    while(obj && !obj.userData.partId && obj.parent) obj=obj.parent;
+    if(obj && obj.userData.partId){
+      var data=obj.userData.partData || findPartData(obj.userData.partId);
+      if(data){
+        tip.style.display="block";tip.style.left=(e.clientX+12)+"px";tip.style.top=(e.clientY+12)+"px";
+        tip.innerHTML="<b>"+data.name+"</b>"+(data.material?"<br>材料:"+data.material:"")+(data.t?"<br>厚度:"+data.t+"mm":data.d?"<br>Ø"+data.d+"mm":"");
+        return;
+      }
+    }
+  }
+  tip.style.display="none";
+});
+renderer.domElement.addEventListener("click",function(e){
+  pointer.x=(e.clientX/window.innerWidth)*2-1; pointer.y=-(e.clientY/window.innerHeight)*2+1;
+  raycaster.setFromCamera(pointer,camera);
+  var hits=raycaster.intersectObjects(partMeshes,true);
+  if(hits.length>0){
+    var obj=hits[0].object;
+    while(obj && !obj.userData.partId && obj.parent) obj=obj.parent;
+    if(obj && obj.userData.partId) selectPart(obj.userData.partId);
+  }
+});
+
+// 温度热力图
+function tempToColor(temp){
+  var stops=[[25,0.13,0.59,0.95],[35,0.30,0.69,0.31],[45,1.0,0.60,0.0],[55,0.96,0.26,0.21]];
+  if(temp<=stops[0][0])return{r:stops[0][1],g:stops[0][2],b:stops[0][3]};
+  if(temp>=stops[3][0])return{r:stops[3][1],g:stops[3][2],b:stops[3][3]};
+  for(var i=0;i<3;i++){
+    if(temp>=stops[i][0]&&temp<=stops[i+1][0]){
+      var t=(temp-stops[i][0])/(stops[i+1][0]-stops[i][0]);
+      return{r:stops[i][1]+(stops[i+1][1]-stops[i][1])*t,g:stops[i][2]+(stops[i+1][2]-stops[i][2])*t,b:stops[i][3]+(stops[i+1][3]-stops[i][3])*t};
+    }
+  }
+  return{r:1,g:1,b:1};
+}
+
+// 冲压力曲线
+var forceCanvas=document.getElementById('forceCanvas');
+var forceCtx=forceCanvas.getContext('2d');
+var forceHistory=[];
+function drawForceCurve(){
+  var ctx=forceCtx,W=forceCanvas.width,H=forceCanvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#1a1e24';ctx.fillRect(0,0,W,H);
+  if(forceHistory.length>1){
+    ctx.beginPath();ctx.strokeStyle='#4aa8ff';ctx.lineWidth=2;
+    for(var i=0;i<forceHistory.length;i++){
+      var x=30+(W-35)*i/(forceHistory.length-1);
+      var y=H-(forceHistory[i]-200)/100*(H-10)-5;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+}
+
+// BOM统计图
+var bomCanvas=document.getElementById('bomCanvas');
+var bomCtx=bomCanvas.getContext('2d');
+function drawBOMChart(){
+  var ctx=bomCtx,W=bomCanvas.width,H=bomCanvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#1a1e24';ctx.fillRect(0,0,W,H);
+  var cats=[
+    {name:"模座板",count:3,color:"#3a6bc5"},
+    {name:"工作板",count:6,color:"#845ef7"},
+    {name:"导向件",count:3,color:"#95a5a6"},
+    {name:"弹性件",count:1,color:"#f39c12"},
+    {name:"紧固件",count:3,color:"#7f8c8d"},
+    {name:"镶件",count:5,color:"#e67e22"}
+  ];
+  var maxCount=Math.max.apply(null,cats.map(c=>c.count));
+  var barW=(W-60)/cats.length;
+  cats.forEach(function(c,i){
+    var x=30+i*barW+barW*0.15;
+    var w=barW*0.7;
+    var h=(c.count/maxCount)*(H-50);
+    var y=H-30-h;
+    ctx.fillStyle=c.color;ctx.fillRect(x,y,w,h);
+    ctx.fillStyle='#fff';ctx.font='bold 11px sans-serif';ctx.textAlign='center';
+    ctx.fillText(c.count,x+w/2,y-5);
+    ctx.fillStyle='#8b95a3';ctx.font='9px sans-serif';
+    ctx.fillText(c.name,x+w/2,H-15);
+  });
+  ctx.fillStyle='#5a6270';ctx.font='9px sans-serif';ctx.textAlign='left';
+  ctx.fillText('零件类别统计（按类型）',8,14);
+}
+drawBOMChart();
+
+
+// ===== 磨削标注系统 =====
+function getGrindData(partId) {
+  if(GRINDING_PLATES[partId]) return {type:"plate", data:GRINDING_PLATES[partId]};
+  var stdKey = partId.replace(/_\d+$/, "");
+  if(GRINDING_STANDARD[stdKey]) return {type:"standard", data:GRINDING_STANDARD[stdKey]};
+  if(GRINDING_INSERT[partId]) return {type:"insert", data:GRINDING_INSERT[partId]};
+  return null;
+}
+
+function showGrindPanel(partId, partData) {
+  var gd = getGrindData(partId);
+  var panel = document.getElementById("grindPanel");
+  if(!gd) { panel.style.display = "none"; return; }
+  panel.style.display = "block";
+  var html = "";
+  html += '<div class="grindRow"><span>磨削面</span><span>' + gd.data.faces.join("、") + '</span></div>';
+  if(gd.data.topBottom) {
+    html += '<div class="grindRow"><span>目标厚度</span><span>' + gd.data.topBottom.target + ' mm</span></div>';
+    html += '<div class="grindRow"><span>厚度公差</span><span>' + gd.data.topBottom.tolerance + ' mm</span></div>';
+    html += '<div class="grindRow"><span>表面粗糙度</span><span>' + gd.data.topBottom.roughness + '</span></div>';
+    html += '<div class="grindRow"><span>磨削余量</span><span>' + gd.data.topBottom.stock + ' mm</span></div>';
+    html += '<div class="grindRow"><span>每刀进给</span><span>' + gd.data.topBottom.perPass + ' mm</span></div>';
+    html += '<div class="grindRow"><span>走刀次数</span><span>约 ' + gd.data.topBottom.passes + ' 刀</span></div>';
+  }
+  if(gd.data.cyl) {
+    html += '<div class="grindRow"><span>目标尺寸</span><span>' + gd.data.cyl.target + '</span></div>';
+    html += '<div class="grindRow"><span>公差</span><span>' + gd.data.cyl.tolerance + '</span></div>';
+    html += '<div class="grindRow"><span>表面粗糙度</span><span>' + gd.data.cyl.roughness + '</span></div>';
+    html += '<div class="grindRow"><span>磨削余量</span><span>' + gd.data.cyl.stock + ' mm</span></div>';
+    html += '<div class="grindRow"><span>每刀进给</span><span>' + gd.data.cyl.perPass + ' mm</span></div>';
+    html += '<div class="grindRow"><span>走刀次数</span><span>约 ' + gd.data.cyl.passes + ' 刀</span></div>';
+  }
+  if(gd.data.sides) {
+    html += '<div class="grindRow"><span>侧面粗糙度</span><span>' + gd.data.sides.roughness + '</span></div>';
+    html += '<div class="grindRow"><span>侧面余量</span><span>' + gd.data.sides.stock + ' mm</span></div>';
+  }
+  html += '<div class="grindRow"><span>设备</span><span>' + (gd.data.equip||"—") + '</span></div>';
+  html += '<div class="grindNote">' + (gd.data.note||"") + '</div>';
+  document.getElementById("grindContent").innerHTML = html;
+}
+
+function toggleGrindOverlay(partId, show) {
+  // 清除旧标注
+  grindOverlays.forEach(function(el){ if(el.parentNode) el.parentNode.removeChild(el); });
+  grindOverlays = [];
+  if(!show || !partId) return;
+  var part = allParts[partId];
+  if(!part) return;
+  var gd = getGrindData(partId);
+  if(!gd) return;
+  
+  // 在3D视图中用半透明红色标记磨削面
+  var mesh = part.mesh;
+  var pos = mesh.position;
+  var box = new THREE.Box3().setFromObject(mesh);
+  var size = new THREE.Vector3();
+  box.getSize(size);
+  
+  // 上平面标注
+  var topFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(size.x * 0.9, size.z * 0.9),
+    new THREE.MeshBasicMaterial({color:0xff6b6b, transparent:true, opacity:0.3, side:THREE.DoubleSide})
+  );
+  topFace.rotation.x = -Math.PI/2;
+  topFace.position.set(pos.x, box.max.y + 0.5, pos.z);
+  scene.add(topFace);
+  grindOverlays.push(topFace);
+  
+  // 下平面标注
+  var botFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(size.x * 0.9, size.z * 0.9),
+    new THREE.MeshBasicMaterial({color:0xff6b6b, transparent:true, opacity:0.3, side:THREE.DoubleSide})
+  );
+  botFace.rotation.x = Math.PI/2;
+  botFace.position.set(pos.x, box.min.y - 0.5, pos.z);
+  scene.add(botFace);
+  grindOverlays.push(botFace);
+  
+  // 四个侧面标注
+  var sideColors = [0xff8787, 0xffa9a9, 0xff8787, 0xffa9a9];
+  var sides = [
+    {w:size.x*0.9, h:size.y*0.8, pos:[pos.x, pos.y, box.max.z+0.3], rot:[0,0,0]},
+    {w:size.x*0.9, h:size.y*0.8, pos:[pos.x, pos.y, box.min.z-0.3], rot:[0,Math.PI,0]},
+    {w:size.z*0.9, h:size.y*0.8, pos:[box.max.x+0.3, pos.y, pos.z], rot:[0,Math.PI/2,0]},
+    {w:size.z*0.9, h:size.y*0.8, pos:[box.min.x-0.3, pos.y, pos.z], rot:[0,-Math.PI/2,0]}
+  ];
+  sides.forEach(function(s, i){
+    var face = new THREE.Mesh(
+      new THREE.PlaneGeometry(s.w, s.h),
+      new THREE.MeshBasicMaterial({color:sideColors[i], transparent:true, opacity:0.2, side:THREE.DoubleSide})
+    );
+    face.position.set(s.pos[0], s.pos[1], s.pos[2]);
+    face.rotation.set(s.rot[0], s.rot[1], s.rot[2]);
+    scene.add(face);
+    grindOverlays.push(face);
+  });
+}
+
+function showAllGrindFaces() {
+  grindOverlays.forEach(function(el){ if(el.parentNode) el.parentNode.removeChild(el); });
+  grindOverlays = [];
+  PLATES.forEach(function(plate){
+    var part = allParts[plate.id];
+    if(!part) return;
+    var box = new THREE.Box3().setFromObject(part.mesh);
+    var size = new THREE.Vector3();
+    box.getSize(size);
+    var pos = part.mesh.position;
+    var topFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(size.x*0.85, size.z*0.85),
+      new THREE.MeshBasicMaterial({color:0xff6b6b, transparent:true, opacity:0.25, side:THREE.DoubleSide})
+    );
+    topFace.rotation.x = -Math.PI/2;
+    topFace.position.set(pos.x, box.max.y+0.5, pos.z);
+    scene.add(topFace);
+    grindOverlays.push(topFace);
+  });
+}
+
+// 磨削按钮事件
+document.getElementById("btnGrind").addEventListener("click", function(){
+  S_grind.show = !S_grind.show;
+  this.classList.toggle("active", S_grind.show);
+  if(!S_grind.show) {
+    grindOverlays.forEach(function(el){ if(el.parentNode) el.parentNode.removeChild(el); });
+    grindOverlays = [];
+    document.getElementById("grindPanel").style.display = "none";
+  } else if(S.selected) {
+    var gd = getGrindData(S.selected);
+    if(gd) {
+      showGrindPanel(S.selected, null);
+      toggleGrindOverlay(S.selected, true);
+    }
+  }
+});
+document.getElementById("btnGrindAll").addEventListener("click", function(){
+  this.classList.toggle("active");
+  if(this.classList.contains("active")) {
+    showAllGrindFaces();
+  } else {
+    grindOverlays.forEach(function(el){ if(el.parentNode) el.parentNode.removeChild(el); });
+    grindOverlays = [];
+  }
+});
+
+// 修改selectPart以显示磨削信息
+var _origSelectPart = selectPart;
+selectPart = function(id) {
+  _origSelectPart(id);
+  if(S_grind.show) {
+    var gd = getGrindData(id);
+    if(gd) {
+      showGrindPanel(id, null);
+      toggleGrindOverlay(id, true);
+    }
+  }
+};
+
+// 动画循环
+var clock=new THREE.Clock();
+var STROKE=35;
+function update(dt){
+  var T=60/S.spm;
+  if(S.running && S.mode==="sim"){
+    S.t+=dt;
+    if(S.t>=T){
+      if(S.singleMode){S.running=false;S.singleMode=false;document.getElementById("btnRun").textContent="运行";document.getElementById("btnRun").classList.remove("active");}
+      S.t-=T;S.bottomFired=false;
+    }
+  }
+  var p=S.t/T;
+  var upperY;
+  if(p<0.42)upperY=STROKE*(1-Math.sin((p/0.42)*Math.PI/2));
+  else if(p<0.5)upperY=0;
+  else if(p<0.9)upperY=STROKE*Math.sin(((p-0.5)/0.4)*Math.PI/2);
+  else upperY=STROKE;
+
+  if(S.mode==="sim"){
+    // 上模运动
+    PLATES.slice(3).forEach(function(plate){
+      if(allParts[plate.id]) allParts[plate.id].mesh.position.y = allParts[plate.id].baseY + upperY;
+    });
+  } else if(S.mode==="explode") {
+    // 爆炸展开
+    PLATES.forEach(function(plate, idx){
+      if(allParts[plate.id]) {
+        var explodeOffset = idx * 30;
+        allParts[plate.id].mesh.position.y = allParts[plate.id].baseY + explodeOffset;
+      }
+    });
+  }
+
+  // 下死点
+  if(S.mode==="sim" && p>=0.42 && p<0.45 && !S.bottomFired){
+    S.bottomFired=true;S.cycles++;
+    document.getElementById("hudCycles").textContent=S.cycles;
+  }
+
+  S.force=265+13*Math.sin(S.cycles*7.3+performance.now()*0.012);
+  S.force=Math.min(280,Math.max(250,S.force));
+  S.temp=Math.min(55,25+S.cycles*0.008);
+  document.getElementById("hudForce").textContent=S.force.toFixed(0)+" kN";
+  document.getElementById("hudTemp").textContent=S.temp.toFixed(1)+" ℃";
+  document.getElementById("forceVal").textContent=S.force.toFixed(0);
+
+  forceHistory.push(S.force);
+  if(forceHistory.length>100)forceHistory.shift();
+  if(Math.floor(performance.now()/100)%3===0)drawForceCurve();
+
+  if(camAnim.active){
+    camera.position.lerp(camAnim.pos,0.08);controls.target.lerp(camAnim.tgt,0.08);
+    if(camera.position.distanceTo(camAnim.pos)<2)camAnim.active=false;
+  }
+  controls.update();
+  renderer.render(scene,camera);
+}
+function loop(){requestAnimationFrame(loop);var dt=Math.min(clock.getDelta(),0.05);update(dt);}
+
+// 初始化组装状态
+updateAssembly();
+loop();
+
+window.addEventListener("resize",function(){camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+</script>
+</body>
+</html>

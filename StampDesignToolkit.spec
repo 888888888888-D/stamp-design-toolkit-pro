@@ -20,6 +20,7 @@
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -41,6 +42,58 @@ APP_DISPLAY = f'{APP_NAME} {APP_VERSION}'
 
 # 图标路径（项目内已有 app/resources/app.ico）
 ICON_PATH = os.path.join(SPEC_ROOT, 'app', 'resources', 'app.ico')
+
+
+# ------------------------------------------------------------
+# Windows 版本资源文件（VSVersionInfo 格式）
+# ------------------------------------------------------------
+# PyInstaller EXE 的 version 参数只接受 VSVersionInfo 格式的*文件路径*，
+# 不能直接传字典。此处按 APP_VERSION 动态生成，保证与 version.json 同步。
+def _generate_version_info_file(version_str: str) -> str | None:
+    if sys.platform != 'win32':
+        return None
+    parts = [int(x) for x in re.findall(r'\d+', version_str)][:4]
+    parts += [0] * (4 - len(parts))
+    ver_tuple = tuple(parts)
+    ver_str = '.'.join(str(p) for p in ver_tuple)
+    content = f"""# UTF-8
+VSVersionInfo(
+  ffi=FixedFileInfo(
+    filevers={ver_tuple},
+    prodvers={ver_tuple},
+    mask=0x3F,
+    flags=0x0,
+    OS=0x40004,
+    fileType=0x1,
+    subtype=0x0,
+    date=(0, 0)
+  ),
+  kids=[
+    StringFileInfo([
+      StringTable('040904B0', [
+        StringStruct('CompanyName', 'Stamp Design Team'),
+        StringStruct('FileDescription', '冲压设计辅助工具箱 Pro - Web 桌面版'),
+        StringStruct('FileVersion', '{ver_str}'),
+        StringStruct('InternalName', '{APP_NAME}'),
+        StringStruct('LegalCopyright', 'MIT License'),
+        StringStruct('OriginalFilename', '{APP_NAME}.exe'),
+        StringStruct('ProductName', '冲压设计辅助工具箱 Pro'),
+        StringStruct('ProductVersion', '{ver_str}'),
+      ])
+    ]),
+    VarFileInfo([VarStruct('Translation', [1033, 1200])])
+  ]
+)
+"""
+    out_dir = os.path.join(SPEC_ROOT, 'build')
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, 'version_info.txt')
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write(content)
+    return out_path
+
+
+VERSION_INFO_FILE = _generate_version_info_file(APP_VERSION)
 
 
 # ------------------------------------------------------------
@@ -161,16 +214,7 @@ exe = EXE(
     codesign_identity=None,     # 数字签名（如有证书可填）
     entitlements_file=None,
     icon=ICON_PATH if os.path.exists(ICON_PATH) else None,
-    version_info={
-        'CompanyName': 'Stamp Design Team',
-        'FileDescription': '冲压设计辅助工具箱 Pro - Web 桌面版',
-        'OriginalFilename': f'{APP_NAME}.exe',
-        'ProductName': '冲压设计辅助工具箱 Pro',
-        'ProductVersion': APP_VERSION,
-        'FileVersion': APP_VERSION,
-        'InternalName': APP_NAME,
-        'LegalCopyright': 'MIT License',
-    } if sys.platform == 'win32' else None,
+    version=VERSION_INFO_FILE,
 )
 
 

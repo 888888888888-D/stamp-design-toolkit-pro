@@ -11,6 +11,14 @@
  */
 
 function stamping3dCenterPage() {
+  // 标记对象跳过 Alpine/Vue 响应式代理：THREE 对象若被 Proxy 包裹，
+  // WebGLRenderer 读取 modelViewMatrix 等只读属性时会抛 TypeError。
+  const raw = (obj) => {
+    if (obj && typeof obj === 'object') {
+      try { Object.defineProperty(obj, '__v_skip', { value: true, configurable: true }); } catch (e) { /* ignore */ }
+    }
+    return obj;
+  };
   return {
     // ---- 状态 ----
     config: {
@@ -68,8 +76,8 @@ function stamping3dCenterPage() {
     _camera: null,
     _renderer: null,
     _controls: null,
-    _meshMap: {},       // id -> mesh
-    _originalY: {},     // id -> 原始 Y 位置
+    _meshMap: raw({}),       // id -> mesh（跳过响应式代理）
+    _originalY: raw({}),     // id -> 原始 Y 位置
     _raycaster: null,
     _mouse: null,
     _animationId: null,
@@ -130,15 +138,15 @@ function stamping3dCenterPage() {
       const width = container.clientWidth;
       const height = container.clientHeight;
 
-      this._scene = new THREE.Scene();
+      this._scene = raw(new THREE.Scene());
       this._scene.background = new THREE.Color(0x0a0e17);
       this._scene.fog = new THREE.Fog(0x0a0e17, 600, 1200);
 
-      this._camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 5000);
+      this._camera = raw(new THREE.PerspectiveCamera(45, width / height, 0.1, 5000));
       this._camera.position.set(350, 280, 350);
       this._camera.lookAt(0, 80, 0);
 
-      this._renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      this._renderer = raw(new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }));
       this._renderer.setSize(width, height);
       this._renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       this._renderer.shadowMap.enabled = true;
@@ -171,7 +179,7 @@ function stamping3dCenterPage() {
 
       // 控制器
       if (THREE.OrbitControls) {
-        this._controls = new THREE.OrbitControls(this._camera, this._renderer.domElement);
+        this._controls = raw(new THREE.OrbitControls(this._camera, this._renderer.domElement));
         this._controls.enableDamping = true;
         this._controls.dampingFactor = 0.08;
         this._controls.target.set(0, 80, 0);
@@ -180,8 +188,8 @@ function stamping3dCenterPage() {
       }
 
       // 射线拾取
-      this._raycaster = new THREE.Raycaster();
-      this._mouse = new THREE.Vector2();
+      this._raycaster = raw(new THREE.Raycaster());
+      this._mouse = raw(new THREE.Vector2());
       this._renderer.domElement.addEventListener('click', (e) => this._onCanvasClick(e));
 
       // 窗口 resize
@@ -193,23 +201,23 @@ function stamping3dCenterPage() {
       // 初始化力曲线 canvas
       setTimeout(() => {
         const chart = document.getElementById('s3d-force-chart');
-        if (chart) this._forceChartCtx = chart.getContext('2d');
+        if (chart) this._forceChartCtx = raw(chart.getContext('2d'));
       }, 500);
     },
 
     async _loadThreeLibs() {
       if (window.THREE && window.THREE.OrbitControls) return;
-      // CDN 加载
+      // 本地加载（离线可用，桌面端不依赖外部 CDN）
       await new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+        s.src = '/static/vendor/three/r128/three.min.js';
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
       });
       await new Promise((resolve, reject) => {
         const s = document.createElement('script');
-        s.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js';
+        s.src = '/static/vendor/three/r128/OrbitControls.js';
         s.onload = resolve;
         s.onerror = reject;
         document.head.appendChild(s);
@@ -299,8 +307,8 @@ function stamping3dCenterPage() {
       for (const id in this._meshMap) {
         this._scene.remove(this._meshMap[id]);
       }
-      this._meshMap = {};
-      this._originalY = {};
+      this._meshMap = raw({});
+      this._originalY = raw({});
 
       for (const comp of this.components) {
         const mesh = this._createComponentMesh(comp);
@@ -569,7 +577,7 @@ function stamping3dCenterPage() {
     drawForceChart() {
       if (!this._forceChartCtx) {
         const chart = document.getElementById('s3d-force-chart');
-        if (chart) this._forceChartCtx = chart.getContext('2d');
+        if (chart) this._forceChartCtx = raw(chart.getContext('2d'));
       }
       const ctx = this._forceChartCtx;
       if (!ctx) return;

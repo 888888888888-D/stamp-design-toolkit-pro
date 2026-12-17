@@ -37,6 +37,13 @@ PRO_NAV_CONFIG: list[dict] = [
         ],
     },
     {
+        "group": "0.3散粒插片项目",
+        "expanded": True,
+        "items": [
+            {"key": "die_3d_center", "label": "3D 仿真中心"},
+        ],
+    },
+    {
         "group": "业务管理",
         "expanded": True,
         "items": [

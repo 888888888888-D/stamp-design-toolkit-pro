@@ -67,13 +67,13 @@ class ThreeScene {
 
   async _init() {
     try {
-      // 加载 Three.js 核心库
+      // 加载 Three.js 核心库（本地资源，离线可用）
       if (typeof THREE === 'undefined') {
-        await this._loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
+        await this._loadScript('/static/vendor/three/r128/three.min.js');
       }
       // 加载 OrbitControls
       if (typeof THREE.OrbitControls === 'undefined') {
-        await this._loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js');
+        await this._loadScript('/static/vendor/three/r128/OrbitControls.js');
       }
       this._threejsReady = true;
       this._initScene();
@@ -88,7 +88,7 @@ class ThreeScene {
     } catch (e) {
       console.error('[3D] Three.js 初始化失败:', e);
       const loading = document.getElementById('three-loading');
-      if (loading) loading.innerHTML = '<span style="color:#ff4d4f;">3D 引擎加载失败，请检查网络连接</span>';
+      if (loading) loading.innerHTML = '<span style="color:#ff4d4f;">3D 引擎加载失败，请检查本地资源文件是否完整</span>';
     }
   }
 
@@ -684,6 +684,13 @@ class ThreeScene {
    Alpine.js 页面组件工厂
    ============================================================ */
 function mold3dVisPage() {
+  // 标记对象跳过 Alpine/Vue 响应式代理，避免 THREE 对象被 Proxy 包裹后渲染报错
+  const raw = (obj) => {
+    if (obj && typeof obj === 'object') {
+      try { Object.defineProperty(obj, '__v_skip', { value: true, configurable: true }); } catch (e) { /* ignore */ }
+    }
+    return obj;
+  };
   return {
     // 状态
     threeScene: null,
@@ -712,7 +719,7 @@ function mold3dVisPage() {
 
     async init() {
       // 初始化 Three.js 场景
-      this.threeScene = new ThreeScene('three-container');
+      this.threeScene = raw(new ThreeScene('three-container'));
 
       // 等待 Three.js 就绪
       await this._waitForThree();

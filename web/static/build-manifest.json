@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
   "mode": "prod",
-  "generated_at": "2026-08-30T12:25:14+08:00",
+  "generated_at": "2026-12-17T21:51:02+08:00",
   "use_bundle": true,
   "fingerprints": {
     "css/base.css": "0eba7b54",
@@ -14,9 +14,9 @@
     "css/terminal_drawings.css": "02d7cba2",
     "css/tokens.css": "d052f7a3",
     "js/api.js": "82587aaa",
-    "js/app.bundle.js": "6045a1b0",
+    "js/app.bundle.js": "277d8597",
     "js/app.js": "ab84a159",
-    "js/components.js": "306b17ef",
+    "js/components.js": "dd0c4c48",
     "js/smart_presets.js": "8bd7075b",
     "js/lib/alpine-collapse.min.js": "85c5844e",
     "js/lib/alpine.min.js": "7ee8826f",
@@ -42,8 +42,8 @@
     },
     "js": {
       "output": "web/static/js/app.bundle.js",
-      "source_size_bytes": 114101,
-      "bundle_size_bytes": 80149,
+      "source_size_bytes": 114179,
+      "bundle_size_bytes": 80223,
       "minified": true,
       "source_files": [
         "api.js",
