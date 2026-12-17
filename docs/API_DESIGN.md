@@ -414,4 +414,4 @@ def get_one(material_id: int):
 - [OpenAPI 3.0 规范](https://spec.openapis.org/oas/v3.0.3)
 - [Swagger UI 文档](https://swagger.io/tools/swagger-ui/)
 - [RESTful API 设计指南](https://restfulapi.net/)
-- 项目内：`项目优化AI提示词完整体系.md` 任务九
+- 项目内：[项目优化AI提示词完整体系.md](prompts/项目优化AI提示词完整体系.md) 任务九

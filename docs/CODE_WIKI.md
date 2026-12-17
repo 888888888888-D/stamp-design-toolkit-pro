@@ -35,7 +35,7 @@
 - **AI 助手**：LLM 对话（多提供商适配）、AI 绘图审查、AI 工作台
 - **3D 冲压中心**：参数化建模、冲压仿真、STL 导出
 
-技术演进：项目由 PySide6 桌面版迁移为 **Web 桌面版**（详见 `.trae/documents/PySide6到Web技术迁移方案.md`），后端服务层零改动复用，前端 25+ 个页面消费 131 个 API 端点。
+技术演进：项目由 PySide6 桌面版迁移为 **Web 桌面版**（详见 `.trae/documents/PySide6到Web技术迁移方案.md`），后端服务层零改动复用，前端 30 个页面消费 131 个 API 端点。
 
 ---
 
@@ -53,7 +53,7 @@
 │  25+ 页面 · 统一 API 封装 (api.js)                   │
 ├──────────────────────── HTTP ───────────────────────┤
 │  Flask API 层 (webapp/)                             │
-│  应用工厂 create_app() · 16 蓝图 · 统一响应/CORS     │
+│  应用工厂 create_app() · 17 蓝图 · 统一响应/CORS     │
 │  认证装饰器 · 请求ID中间件 · Swagger 文档            │
 ├─────────────────────────────────────────────────────┤
 │  MVVM 服务层 (app/)                                  │
@@ -112,7 +112,7 @@
 │   ├── drawing_tools/      #   DXF 预览与 3D 转换
 │   ├── material/           #   材料知识库
 │   ├── quality/            #   质量控制
-│   ├── stamping_3d/        #   3D 冲压建模与导出
+│   ├── stamping_3d/        #   3D 冲压建模、仿真与导出
 │   ├── tools/              #   辅助工具与工具箱引擎
 │   └── *.py                #   尚未归类的独立模块（见 §6.3）
 │
@@ -129,11 +129,11 @@
 │   ├── auth_decorator.py   #   require_permission 认证装饰器
 │   ├── cors.py             #   CORS 安装
 │   ├── api_doc.py          #   Swagger 文档路由
-│   └── api/                #   16 个蓝图模块
+│   └── api/                #   17 个蓝图模块（smart 主蓝图下挂 5 个子模块）
 │
 ├── web/                    # 前端资源
 │   ├── templates/index.html#   SPA 主模板
-│   ├── pages/              #   28 个功能页面 HTML
+│   ├── pages/              #   30 个功能页面 HTML
 │   └── static/
 │       ├── css/            #   tokens/components/layout/pages…
 │       ├── js/
@@ -142,7 +142,12 @@
 │       │   ├── components.js / smart_presets.js
 │       │   ├── pages/      #   各页面 JS
 │       │   └── lib/        #   alpine/chart/lucide/marked/purify
+│       ├── vendor/three/   #   three.js r128 / r147（本地化，3D 页面按需加载）
+│       ├── die-viewer/     #   0.3散粒插片 3D 静态视图页（5 个 HTML，供 3D 仿真中心 iframe 嵌入）
 │       └── build-manifest.json
+│
+├── die-3d-viewer/         # 0.3散粒插片 3D 模具查看器原型/迭代版 HTML（设计源文件，非运行时依赖）
+├── progressive-die-sim/   # 级进模仿真原型 HTML（设计源文件，非运行时依赖）
 │
 ├── config/                 # 领域配置数据
 │   ├── ai_prompts.py       #   AI 提示词
@@ -157,7 +162,12 @@
 ├── tests/                  # pytest 测试
 ├── tools/                  # 构建脚本（build_frontend.py 等）
 ├── scripts/                # 运维脚本（dev.ps1 / check_db.py 等）
-└── docs/                   # 已有文档（API_DESIGN.md 等）
+└── docs/                   # 项目文档（导航索引见 docs/README.md）
+    ├── README.md           #   文档索引
+    ├── CODE_WIKI.md / API_DESIGN.md
+    ├── prompts/            #   AI 提示词体系（3 份）
+    ├── manuals/            #   端子设计手册 / 修模手册
+    └── archive/            #   归档文档（PySide6 时期分析文档）
 ```
 
 ---
@@ -367,8 +377,9 @@ $env:FRONTEND_MODE = 'prod'; python main.py     # 当前会话生效
 | `constants.py` / `common.py` / `common_data.py` | — | 常量与公共数据 |
 | `terminal_data.py` / `furniture_terminal_data.py` | — | 端子/小家具端子内置数据 |
 | `db_maintenance.py` | — | 数据库维护（VACUUM 等） |
-| `locale_manager.py` | — | 国际化（`locales/en.json` / `zh.json`） |
 | `result_labels.py` | — | 计算结果展示标签 |
+
+> 国际化文案位于根目录 `locales/en.json` / `zh.json`。
 
 ---
 
@@ -394,8 +405,8 @@ $env:FRONTEND_MODE = 'prod'; python main.py     # 当前会话生效
 
 - `model_builder.py` — 参数化建模
 - `geometry_utils.py` — 几何工具（shapely/numpy）
-- `exporter.py` — 3D 导出（STL）
-- 冲压仿真与几何分析能力
+- `exporter.py` — 3D 导出（STL/OBJ/Three.js/JSON）
+- `stamping_simulation.py` — 冲压仿真
 
 ### 6.3 backend 根目录独立模块（迁移中间态）
 
@@ -403,16 +414,15 @@ $env:FRONTEND_MODE = 'prod'; python main.py     # 当前会话生效
 
 | 模块 | 职责 |
 |------|------|
-| `calculation_engine.py` / `base_calculation_engine.py` / `unfold_calculation_engine.py` / `expression_parser.py` | 通用计算引擎框架、展开计算、表达式解析 |
+| `calculation_engine.py` / `unfold_calculation_engine.py` / `expression_parser.py` | 通用计算引擎框架、展开计算、表达式解析 |
 | `high_speed_progressive_die.py` | 高速级进模设计 |
 | `mold_base_selector.py` / `nitrogen_spring_selector.py` | 模架选型 / 氮气弹簧选型 |
-| `punch_die_generator.py` / `springback_model.py` | 冲针模具生成 / 回弹模型 |
+| `punch_die_generator.py` | 冲针模具生成 |
 | `quotation_engine.py` / `quotation_manager.py` / `quotation_database.py` / `quotation_template_manager.py` / `cost_estimator.py` | 报价体系 |
 | `ai_integration.py` / `ai_cad_center.py` / `ai_drawing_review.py` / `ai_workbench.py` / `skill_handlers.py` | AI 集成（对话、CAD 中心、图纸审查、工作台、技能） |
 | `auto_cad_drawer.py` / `drawing_manager.py` / `batch_export_engine.py` / `export_engine.py` | 自动绘图、图纸管理、批量/统一导出 |
 | `auth_manager.py` / `system_manager.py` / `notification_manager.py` / `backup_manager.py` / `update_checker.py` | 系统服务（认证、系统、通知、备份、更新） |
 | `project_manager.py` / `history_analyzer.py` / `statistics_manager.py` / `report_generator.py` / `review_manager.py` | 业务管理 |
-| `erp_integration.py` / `business_integration.py` | 外部系统集成 |
 | `handbook_knowledge.py` / `validation_engine.py` / `mcp_3d_service.py` / `query_repository.py` | 设计手册、校验引擎、MCP 3D 服务、查询仓储 |
 
 ---
@@ -470,7 +480,7 @@ $env:FRONTEND_MODE = 'prod'; python main.py     # 当前会话生效
 1. 模板/静态目录指向 `web/templates`、`web/static`
 2. 注册默认服务（`register_default_services()`）
 3. 安装 CORS（`webapp/cors.py`）
-4. 注册 16 个蓝图（`register_blueprints()`）
+4. 注册 17 个蓝图（`register_blueprints()`）
 5. 注册全局错误处理器（400/404/405/413/500/未捕获异常；错误详情仅写日志）
 6. 注册 Swagger 文档路由（`/api/docs`、`/api/openapi.json`，仅开发模式）
 7. 注入静态资源版本号（context_processor：`use_bundle` / `static_version` / `fp()` 指纹函数）
@@ -493,7 +503,7 @@ $env:FRONTEND_MODE = 'prod'; python main.py     # 当前会话生效
 | `history` | `/api/history` | 计算历史 |
 | `cad` | `/api/cad` | CAD 工具 |
 | `nav` | `/api` | 导航配置 |
-| `smart` | `/api/smart` | 智能化功能 |
+| `smart` | `/api/smart` | 智能化功能（主蓝图 33 行，挂载 5 个子模块：`smart_diagnose` / `smart_knowledge` / `smart_mold_knowledge` / `smart_project` / `smart_recommend`） |
 | `terminal` | `/api/terminal` | 端子模块 |
 | `furniture_terminal` | `/api/furniture_terminal` | 小家具端子手册 |
 | `terminal_designer` | `/api/terminal_designer` | 端子设计器 |
@@ -519,7 +529,7 @@ API 设计规范详见 [docs/API_DESIGN.md](API_DESIGN.md)：统一响应 `{succ
 ### 9.1 页面组织
 
 - **主模板** `web/templates/index.html`：SPA 壳，侧边栏按 `navGroups` 分组渲染（Alpine.js `x-for`），顶部 Tab 导航切换分组
-- **页面文件** `web/pages/*.html`：28 个功能页面片段，经 `/pages/<name>` 路由按需加载
+- **页面文件** `web/pages/*.html`：30 个功能页面片段，经 `/pages/<name>` 路由按需加载（白名单 `_ALLOWED_PAGES` 位于 `webapp/api/pages.py`）
 - **页面 JS** `web/static/js/pages/*.js`：每页一个控制器
 
 页面与导航分组（`app/nav_config.py`）：
@@ -528,7 +538,8 @@ API 设计规范详见 [docs/API_DESIGN.md](API_DESIGN.md)：统一响应 `{succ
 |------|------|
 | 设计核心 | dashboard / engineering / progressive_die / cad_tools / drawing_management |
 | 高级设计 | stamping_expert / terminal_design / terminal_toolbox / terminal_library / terminal_drawings / furniture_terminal_handbook / die_life / stamping_3d_center / mold_3d / mold_3d_visualization |
-| 业务管理 | quotation / project / material / statistics / business_integration |
+| 0.3散粒插片项目 | die_3d_center（3D 仿真中心：标签切换 `/static/die-viewer/` 下 5 个静态 3D 视图，快捷键 1–5 / R / F） |
+| 业务管理 | quotation / project / material / statistics |
 | AI 助手 | ai_chat / ai_settings |
 | 系统管理 | history / export_center / notification_center / system_admin / health_check / help_center / backup |
 | 独立 | settings |
@@ -542,6 +553,8 @@ API 设计规范详见 [docs/API_DESIGN.md](API_DESIGN.md)：统一响应 `{succ
 | `components.js` | 公共组件 |
 | `smart_presets.js` | 智能预设 |
 | `lib/` | alpine.min.js / chart.min.js / lucide.min.js / marked.min.js / purify.min.js |
+| `../vendor/three/` | three.js r128 / r147 + OrbitControls（`mold_3d_visualization`、`stamping_3d_center` 等 3D 页面按需加载） |
+| `../die-viewer/` | 0.3散粒插片 5 个静态 3D 视图（`real_structure` / `bom_assembly` / `grinding` / `wirecut` / `ultimate_sim`），由 `die_3d_center` 页面以 iframe 嵌入 |
 | `app.bundle.js` / `production.bundle.css` | prod 模式合并产物（`tools/build_frontend.py` 生成） |
 
 ### 9.3 CSS 架构（`web/static/css/`）
@@ -631,7 +644,7 @@ Python ≥ 3.10（开发环境为 3.13）。
 
 ### 11.3 前端依赖（本地 vendored，`web/static/js/lib/`）
 
-Alpine.js（响应式）、Chart.js（图表）、Lucide（图标）、marked + DOMPurify（Markdown 渲染与 XSS 防护）。
+Alpine.js（响应式）、Chart.js（图表）、Lucide（图标）、marked + DOMPurify（Markdown 渲染与 XSS 防护）；3D 页面额外使用本地化的 three.js（`web/static/vendor/three/`，r128 供页面运行时加载，r147 备用）。
 
 ---
 
@@ -639,9 +652,10 @@ Alpine.js（响应式）、Chart.js（图表）、Lucide（图标）、marked + 
 
 - **框架**：pytest（`tests/`），标记：`unit` / `integration` / `e2e` / `slow`
 - **结构**：
-  - `tests/unit/` — 21 个单元测试文件（auth、backup、common、config_manager、database_crud、engineering、expression_parser、frontend_build、logger、migrations、performance、project_manager、quotation_engine、response、review_manager、sql_security、statistics_manager、system_manager、update_checker、validation_engine）
+  - `tests/unit/` — 24 个单元测试文件（auth_decorator、auth_manager、backup_manager、bugfix_regression、common、config_manager、database_crud、die_3d_center、engineering、expression_parser、frontend_build、logger_enhanced、migrations、notification_manager、performance、project_manager、quotation_engine、response、review_manager、sql_security、statistics_manager、system_manager、update_checker、validation_engine）
   - `tests/` 根 — 集成测试（ai_integration、calculations、llm_providers、terminal_cad_drawer）
   - `tests/conftest.py` — 公共 fixture
+  - 截至 2026-12-17 共收集 891 个用例
 - **覆盖率**：coverage source = `core/backend/webapp/app`，`fail_under = 9`（渐进提升：20 → 40 → 60）；核心模块已达 expression_parser 96% / config_manager 87% / database 60%
 - **安全扫描**：bandit（跳过 B101/B311）、pip-audit
 
@@ -679,27 +693,24 @@ Alpine.js（响应式）、Chart.js（图表）、Lucide（图标）、marked + 
 
 ## 14. 项目优化与改进分析
 
-> 基于 2026-08-28 的代码静态分析与数据度量（文件规模、重复结构、测试覆盖、仓库状态）。
+> 基于 2026-08-28 的代码静态分析与数据度量（文件规模、重复结构、测试覆盖、仓库状态）；2026-12-17 更新完成状态。
 
 ### 14.1 P0 — 工程基础设施（最紧急）
 
-**① 版本控制缺失**
+**① 版本控制缺失 — ✅ 已解决**
 
-项目未初始化 Git 仓库，直接后果：
+仓库已初始化 Git，`.gitignore` 生效，CI 配置就绪。
 
-- `.github/workflows/ci.yml` 与 `build.yml` 从未运行过，CI 配置形同虚设
-- 无版本历史、无回滚能力、无分支协作，大型项目风险极高
-- 现有 `.gitignore` 就绪但从未生效
-
-**② 仓库卫生**
+**② 仓库卫生 — ✅ 已整理（2026-12-17）**
 
 | 类型 | 示例 | 处置 |
 |------|------|------|
 | 临时调试脚本 | 根目录 `_tmp_diag_endpoint.py`、`_tmp_diag_preview.py`、`_tmp_flask_test.py` | 已删除 |
-| 运行时产物 | `_data/logs/` 15+ 日志、`calculation_history.db-wal/-shm` | `.gitignore` 覆盖 |
-| IDE/工具缓存 | `.idea/`、`.pytest_cache/`、`.ruff_cache/`、`__pycache__/` | `.gitignore` 覆盖 |
+| 运行时产物 | `_data/logs/` 日志、`calculation_history.db-wal/-shm` | `.gitignore` 覆盖 |
+| IDE/工具缓存 | `.idea/`、`.pytest_cache/`、`.ruff_cache/`、`__pycache__/`、`.cache/` | `.gitignore` 覆盖 |
 | 双日志目录 | `core/logs/` 与 `_data/logs/` 并存 | 迁移后清理旧目录 |
-| 覆盖率产物 | `.coverage`、`coverage.json` 散落根目录 | `.gitignore` 覆盖 |
+| 覆盖率产物 | `.coverage`、`coverage.json` | 已删除（可再生），`.gitignore` 覆盖 |
+| 根目录散落文件 | `trae_*.png` 截图、`output.dxf`、4 份根目录 Markdown | 截图移至 `.screenshots/`（忽略）；`output.dxf` 移至 `_data/exports/`；文档归入 `docs/` 子目录（见 `docs/README.md`） |
 
 ### 14.2 P1 — 架构与代码组织
 
@@ -720,11 +731,12 @@ Alpine.js（响应式）、Chart.js（图表）、Lucide（图标）、marked + 
 
 | 文件 | 规模 | 建议 |
 |------|------|------|
-| `webapp/api/smart.py` | 1321 行 | 按功能拆为 3-4 个子蓝图，且无对应测试 |
 | `backend/calculation/engine.py` | 1389 行 | 按计算类型拆分（展开/回弹/接触力） |
 | `backend/handbook_knowledge.py` | 816 行 | 手册知识改为 JSON/YAML 数据文件驱动 |
 | `web/static/js/pages/furniture_terminal_handbook.js` | 56.5 KB | 前端最大文件，见 §14.4 |
 | `backend/database/terminal_repo.py` + `schema.py` | 383 + 494 行 | 表定义集中膨胀，见 §14.3 |
+
+> `webapp/api/smart.py`（曾 1321 行）已拆分为主蓝图（33 行）+ 5 个子模块（`smart_diagnose` / `smart_knowledge` / `smart_mold_knowledge` / `smart_project` / `smart_recommend`）。
 
 **⑤ 数据库层设计隐患**
 
@@ -736,17 +748,17 @@ Alpine.js（响应式）、Chart.js（图表）、Lucide（图标）、marked + 
 
 `run_web.py` 手动调用 `register_default_services()` + `init_database()`，而 `create_app()` 内部又会再注册一次（幂等但冗余）。**建议**：初始化逻辑全部收敛进 `create_app()`，入口只保留参数解析。
 
-**⑦ 认证兼容回退风险**
+**⑦ 认证兼容回退风险 — ✅ 已解决**
 
-`webapp/auth_decorator.py` 保留了 `_current_user` 共享内存回退（注释自标注为多线程认证混淆来源）。建议设定移除期限，强制全量 token 化。
+`webapp/auth_decorator.py` 已移除 `_current_user` 共享内存回退，改为从请求解析 Bearer token 校验后注入 `request.current_user` / `g.current_user`。
 
 ### 14.3 P1 — 测试体系
 
 **⑧ 覆盖率基线过低**
 
 - `fail_under = 9`（即 9%），注释里的目标 20→40→60 尚未启动
-- 大模块零测试：`smart.py`（1321 行）、`handbook_knowledge.py`（816 行）、`drawing_manager.py`（709 行）
-- 已有测试质量不错（21 个单测文件覆盖安全/配置/迁移），问题在**广度**而非深度
+- 大模块零测试：`handbook_knowledge.py`（816 行）、`drawing_manager.py`（709 行）
+- 已有测试质量不错（24 个单测文件覆盖安全/配置/迁移，当前共 891 个用例），问题在**广度**而非深度
 - **建议**：优先给「有状态、有 IO」的模块补测（database repos、drawing_manager）；每次迁移双轨模块时同步补测，目标半年内到 30%
 
 ### 14.4 P2 — 前端工程化
@@ -774,10 +786,10 @@ Alpine.js（响应式）、Chart.js（图表）、Lucide（图标）、marked + 
 | 阶段 | 内容 | 状态 |
 |------|------|------|
 | 第 1 步 | git init + 仓库清理 + `.gitignore` 完善，让 CI 真正跑起来 | ✅ 已完成（本次） |
-| 第 2 步 | 拆分 smart.py；移除 auth 回退逻辑；收敛启动链路 | 待办 |
+| 第 2 步 | 拆分 smart.py；移除 auth 回退逻辑；收敛启动链路 | 部分完成（smart.py 已拆分、auth 回退已移除；启动链路收敛待办） |
 | 第 3 步 | backend 双轨收编（每次一个模块 + 补测试），覆盖率 9% → 20% | 待办 |
 | 第 4 步 | 数据库 Repository 化；前端 Vite 化改造 | 待办 |
 
 ---
 
-*文档生成时间：2026-08-28 · 基于代码库当前状态静态分析*
+*文档生成时间：2026-08-28 · 2026-12-17 更新（目录结构、页面/蓝图/测试数量、3D 仿真中心、优化项完成状态）· 基于代码库当前状态静态分析*

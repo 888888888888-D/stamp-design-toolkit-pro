@@ -43,9 +43,11 @@ coverage.json
 *.spec.bak
 *.manifest
 
-# IDE
+# IDE 与本地缓存
 .vscode/
 .idea/
+.cache/
+.screenshots/
 
 # 系统文件
 Thumbs.db
