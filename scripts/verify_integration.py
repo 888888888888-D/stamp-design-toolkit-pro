@@ -1,8 +1,6 @@
 """验证所有模块集成完整性"""
 
 def main():
-    errors = []
-
     # 1. 验证单例函数
     from backend.ai.llm_adapter import get_llm_adapter
     from backend.ai_cad_center import get_ai_center

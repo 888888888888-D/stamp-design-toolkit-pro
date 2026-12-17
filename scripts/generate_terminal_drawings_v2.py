@@ -713,7 +713,6 @@ def generate_assembly_drawing_v2(series_id, params):
     zthick = 2
     z_body_id = ziw + 2
     z_body_od = ziw + 6
-    zy = 0
 
     # 公端插片
     svg += '<rect x="-30" y="%g" width="60" height="%g" fill="#bbdefb" stroke="#1565c0" stroke-width="0.6"/>\n' % (-ziw/2, ziw)

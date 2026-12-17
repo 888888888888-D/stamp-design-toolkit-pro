@@ -194,16 +194,26 @@ class SystemService:
     def backup(self, dest_dir: str = "") -> str | None:
         """执行备份，返回备份文件路径"""
         try:
-            if self.backup_manager and hasattr(self.backup_manager, "backup"):
-                return self.backup_manager.backup(dest_dir)
+            if self.backup_manager and hasattr(self.backup_manager, "create_backup"):
+                if dest_dir:
+                    logger.warning(f"备份目录固定为默认备份目录，忽略 dest_dir={dest_dir!r}")
+                result = self.backup_manager.create_backup()
+                if result.get("error"):
+                    logger.warning(f"备份失败: {result['error']}")
+                    return None
+                return result.get("backup_path")
         except Exception as e:
             logger.warning(f"备份失败: {e}")
         return None
 
     def restore(self, backup_path: str) -> bool:
         try:
-            if self.backup_manager and hasattr(self.backup_manager, "restore"):
-                return self.backup_manager.restore(backup_path)
+            if self.backup_manager and hasattr(self.backup_manager, "restore_backup"):
+                result = self.backup_manager.restore_backup(backup_path)
+                if result.get("error"):
+                    logger.warning(f"恢复备份失败: {result['error']}")
+                    return False
+                return True
         except Exception as e:
             logger.warning(f"恢复备份失败: {e}")
         return False

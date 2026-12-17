@@ -8,6 +8,10 @@
     P0-4  clear_chat_history 空会话 ID 不触发全表删除
     新增  _tool_get_standard 接入手册知识库，返回真实查询结果
     新增  安规接地端子计算结果包含导电率
+
+锁定 2026-08-30 修复：
+    新增  SystemService 备份/恢复与 BackupManager 方法契约对齐
+    新增  3D 模型下载端点拒绝路径穿越（含反斜杠变体）
 """
 
 from __future__ import annotations
@@ -147,3 +151,88 @@ class TestGroundTerminalConductivity:
         result = engine.calc_safety_ground_terminal("C5191", 1.0, contact_area=50)
         assert "conductivity" in result
         assert result["conductivity"] > 0
+
+
+# ==================== 新增：备份/恢复服务层契约对齐 ====================
+
+class TestBackupServiceContract:
+    """修复前：SystemService 用 hasattr(manager, "backup"/"restore") 守卫，
+    而 BackupManager 实际方法名是 create_backup/restore_backup，
+    /api/system/backup 与 /restore 因此永久静默失败。"""
+
+    def test_real_manager_exposes_guarded_methods(self):
+        """服务层守卫的每个方法必须在真实 BackupManager 上存在。"""
+        from backend.backup_manager import BackupManager
+        for name in ("create_backup", "restore_backup", "list_backups", "delete_backup"):
+            assert hasattr(BackupManager, name), \
+                f"BackupManager 缺少 {name}，服务层守卫将退化为静默失败"
+
+    @pytest.fixture
+    def service_with_fake(self):
+        from app.services.system_service import SystemService
+
+        class _FakeBackupManager:
+            def __init__(self):
+                self.calls = []
+
+            def create_backup(self, description=""):
+                self.calls.append("create_backup")
+                return {"id": 1, "backup_path": "/backups/backup_x.db"}
+
+            def restore_backup(self, backup_path):
+                self.calls.append(("restore_backup", backup_path))
+                return {"backup_path": backup_path, "restored_to": "db"}
+
+        svc = SystemService()
+        fake = _FakeBackupManager()
+        svc._backup_mgr = fake
+        return svc, fake
+
+    def test_backup_returns_path(self, service_with_fake):
+        svc, fake = service_with_fake
+        assert svc.backup() == "/backups/backup_x.db"
+        assert fake.calls == ["create_backup"]
+
+    def test_restore_returns_true(self, service_with_fake):
+        svc, _ = service_with_fake
+        assert svc.restore("/backups/backup_x.db") is True
+
+    def test_error_dict_maps_to_failure(self):
+        from app.services.system_service import SystemService
+
+        class _FailingManager:
+            def create_backup(self, description=""):
+                return {"error": "数据库文件不存在"}
+
+            def restore_backup(self, backup_path):
+                return {"error": "备份文件不存在"}
+
+        svc = SystemService()
+        svc._backup_mgr = _FailingManager()
+        assert svc.backup() is None
+        assert svc.restore("/backups/x.db") is False
+
+
+# ==================== 新增：3D 下载路径穿越防护 ====================
+
+class TestStamping3DDownloadTraversal:
+    """修复前：/api/stamping-3d/download/<filename> 直接 os.path.join，
+    Windows 下 ..%5C 形式的反斜杠遍历可逃出导出目录读取任意文件。"""
+
+    @pytest.fixture
+    def client(self, fresh_db):
+        from webapp import create_app
+        return create_app().test_client()
+
+    @pytest.mark.parametrize("payload", [
+        "..%5C..%5C..%5Cconfig.json",   # 反斜杠：由 ensure_within_dir 拒绝 → 400
+        "..%2F..%2F..%2Fconfig.json",   # 正斜杠：%2F 解码为路径分隔符，路由层直接 404
+    ])
+    def test_traversal_rejected(self, client, payload):
+        resp = client.get(f"/api/stamping-3d/download/{payload}")
+        assert resp.status_code in (400, 404), \
+            f"路径穿越应被拒绝，实际 {resp.status_code}"
+
+    def test_missing_file_returns_404(self, client):
+        resp = client.get("/api/stamping-3d/download/no_such_model.stl")
+        assert resp.status_code == 404

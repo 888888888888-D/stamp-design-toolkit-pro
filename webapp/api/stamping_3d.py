@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 
 from flask import Blueprint, request, send_file
 
@@ -148,6 +149,13 @@ def export_model():
         return fail("assembly 不能为空")
     if format_type not in ("stl", "obj", "threejs", "three", "json"):
         return fail(f"不支持的格式: {format_type}")
+    if not isinstance(filename, str):
+        return fail("filename 必须为字符串", 400)
+    # 防路径穿越：只保留文件名部分并做白名单清洗
+    filename = filename.strip().replace("\\", "/").rsplit("/", 1)[-1]
+    filename = re.sub(r"[^\w\u4e00-\u9fff.\- ]", "_", filename)[:100].strip(". ")
+    if not filename:
+        filename = "stamping_die"
 
     try:
         # 导出到临时目录
@@ -170,11 +178,14 @@ def export_model():
 def download_file(filename):
     """下载导出的 3D 文件"""
     try:
-        from core.app_paths import get_app_root
-        filepath = os.path.join(get_app_root(), "_data", "exports", "3d", filename)
+        from core.app_paths import ensure_within_dir, get_app_root
+        output_dir = os.path.join(get_app_root(), "_data", "exports", "3d")
+        filepath = ensure_within_dir(os.path.join(output_dir, filename), output_dir)
         if not os.path.exists(filepath):
             return fail("文件不存在", 404)
-        return send_file(filepath, as_attachment=True, download_name=filename)
+        return send_file(filepath, as_attachment=True, download_name=os.path.basename(filepath))
+    except ValueError:
+        return fail("文件名不合法", 400)
     except Exception:
         logger.exception("下载失败")
         return fail("下载失败", 500)

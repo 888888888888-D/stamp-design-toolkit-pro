@@ -43,7 +43,7 @@ def install_cors(app: Flask) -> None:
                 resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization, X-Requested-With"
                 resp.headers["Access-Control-Max-Age"] = "600"
                 resp.headers["X-Content-Type-Options"] = "nosniff"
-                resp.headers["X-Frame-Options"] = "DENY"
+                resp.headers["X-Frame-Options"] = "SAMEORIGIN"
                 resp.headers["Referrer-Policy"] = "no-referrer"
                 return resp
             return Response("", status=403)
@@ -59,7 +59,7 @@ def install_cors(app: Flask) -> None:
             resp.headers["Access-Control-Max-Age"] = "600"
 
         resp.headers["X-Content-Type-Options"] = "nosniff"
-        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["X-Frame-Options"] = "SAMEORIGIN"
         resp.headers["Referrer-Policy"] = "no-referrer"
 
         if request.path.startswith("/static/") or request.path.startswith("/pages/"):

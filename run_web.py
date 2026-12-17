@@ -16,8 +16,8 @@ ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from core.logger import logger
-from webapp import create_app
+from core.logger import logger  # noqa: E402
+from webapp import create_app  # noqa: E402
 
 
 def main() -> int:

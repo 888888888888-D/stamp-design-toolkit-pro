@@ -150,7 +150,6 @@ def generate_male_part_drawing(series_id, params):
     scale = 20
     cx, cy = W // 2, H // 2 - 30
     iw = params["insert_width"] * scale
-    it = params["insert_thickness"] * scale
     tl = params["total_length_male"] * scale
     lw = iw * 1.5
     x0, y0 = cx - tl / 2, cy
